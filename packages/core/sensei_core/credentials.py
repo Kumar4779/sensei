@@ -17,6 +17,7 @@ import subprocess
 
 KEYCHAIN_ACCOUNT = "sensei"
 KIMI_KEY_SERVICE = "sensei-kimi-api-key"
+ANTHROPIC_KEY_SERVICE = "sensei-anthropic-api-key"  # SenseiBench Slice 2: the Claude reference backend
 
 
 def keychain_secret(service: str, account: str = KEYCHAIN_ACCOUNT, *, timeout: float = 10.0) -> str | None:

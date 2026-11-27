@@ -12,7 +12,7 @@ import urllib.request
 from typing import Any, Callable
 
 from sensei_core.config import Route
-from sensei_core.credentials import KIMI_KEY_SERVICE, keychain_secret
+from sensei_core.credentials import ANTHROPIC_KEY_SERVICE, KIMI_KEY_SERVICE, keychain_secret
 
 OLLAMA_BASE_URL = "http://localhost:11434"
 # Slice 35: Moonshot's OpenAI-compatible API, as documented at build time (see CHANGELOG).
@@ -261,3 +261,102 @@ def choose_local_model(requested: str | None, configured: str) -> tuple[str, str
         f"configured model {configured!r} and no Qwen model are pulled; "
         f"using {pulled[0]!r}. Pulled: {', '.join(pulled)}"
     )
+
+
+# ---- SenseiBench Slice 2 (#30): the Claude reference backend ----
+
+# First-party API list prices, USD per million tokens (input, output). Thinking tokens bill as output.
+ANTHROPIC_USD_PER_MTOK = {"claude-sonnet-5-5": (2.00, 10.00)}
+
+
+class AnthropicUnavailable(RuntimeError):
+    """The Anthropic route cannot serve a completion. error_class names why; never carries the key."""
+
+    fail_closed = False  # a route failure: the Executor's retry rules apply
+
+    def __init__(self, message: str, error_class: str) -> None:
+        super().__init__(message)
+        self.error_class = error_class
+
+
+class AnthropicKeyMissing(AnthropicUnavailable):
+    """No Anthropic key in the Keychain: the run stops (never re-routed, never retried)."""
+
+    fail_closed = True
+
+    def __init__(self) -> None:
+        super().__init__(f"Anthropic API key not found in the macOS Keychain (service {ANTHROPIC_KEY_SERVICE!r}, "
+                         "account 'sensei')", "key_absent")
+
+
+class AnthropicClient:
+    """Calls the Claude Messages API through the official `anthropic` SDK (an optional dependency: core[anthropic]).
+
+    Like KimiClient, the key is read from the credential broker for each call and never kept, logged or put in an
+    error. The SDK's own retries are off (max_retries=0) so every retry is the Executor's, and traced. Each call's
+    actual usage (input and output tokens, thinking included) is added to `usage` and priced into `cost_usd`, so a
+    spend cap can be enforced on real spend, not an estimate. A refusal is a failure, never a silent fallback to
+    another model: the reference measures this model only.
+    """
+
+    destination_host = "api.anthropic.com"
+
+    def __init__(self, model: str, *, max_tokens: int = 16000, effort: str | None = None, timeout: float = 300.0,
+                 key: Callable[[], str | None] = lambda: keychain_secret(ANTHROPIC_KEY_SERVICE),
+                 sdk_client: Any = None) -> None:
+        self.model = model
+        self.max_tokens = max_tokens
+        self.effort = effort  # None: the model's default effort
+        self.timeout = timeout
+        self._key = key
+        self._sdk = sdk_client  # tests inject a fake with .messages.create
+        self.usage = {"input_tokens": 0, "output_tokens": 0}
+        self.calls = 0
+        self.cost_usd = 0.0
+        self.price = ANTHROPIC_USD_PER_MTOK.get(model)
+
+    def request(self, prompt: str) -> dict[str, Any]:
+        body: dict[str, Any] = {"model": self.model, "max_tokens": self.max_tokens,
+                                "messages": [{"role": "user", "content": prompt}]}
+        if self.effort is not None:
+            body["output_config"] = {"effort": self.effort}
+        return body
+
+    def complete(self, prompt: str) -> str:
+        key = self._key()
+        if not key:
+            raise AnthropicKeyMissing()
+        import anthropic  # optional: only a run that selects this backend needs it
+
+        client = self._sdk or anthropic.Anthropic(api_key=key, max_retries=0, timeout=self.timeout)
+        del key
+        try:
+            response = client.messages.create(**self.request(prompt))
+        except anthropic.APITimeoutError:
+            raise AnthropicUnavailable(f"Anthropic call timed out after {self.timeout:g} s", "timeout") from None
+        except anthropic.APIConnectionError as e:
+            raise AnthropicUnavailable(f"cannot reach Anthropic at {self.destination_host}: {type(e).__name__}",
+                                       "unreachable") from None
+        except (anthropic.AuthenticationError, anthropic.PermissionDeniedError) as e:
+            raise AnthropicUnavailable(f"Anthropic returned HTTP {e.status_code} for model {self.model!r}",
+                                       "auth_failed") from None
+        except anthropic.RateLimitError:
+            raise AnthropicUnavailable(f"Anthropic returned HTTP 429 for model {self.model!r}", "rate_limited") from None
+        except anthropic.APIStatusError as e:
+            kind = "server_error" if e.status_code >= 500 else "bad_request"
+            raise AnthropicUnavailable(f"Anthropic returned HTTP {e.status_code} for model {self.model!r}", kind) from None
+        self.calls += 1
+        usage = getattr(response, "usage", None)
+        tokens_in = int(getattr(usage, "input_tokens", 0) or 0)
+        tokens_out = int(getattr(usage, "output_tokens", 0) or 0)
+        self.usage["input_tokens"] += tokens_in
+        self.usage["output_tokens"] += tokens_out
+        if self.price is not None:
+            self.cost_usd += tokens_in / 1e6 * self.price[0] + tokens_out / 1e6 * self.price[1]
+        if getattr(response, "stop_reason", None) == "refusal":
+            raise AnthropicUnavailable(f"Anthropic model {self.model!r} declined the request (refusal)", "refusal")
+        text = "".join(getattr(b, "text", "") for b in getattr(response, "content", []) if getattr(b, "type", "") == "text")
+        if not text:
+            raise AnthropicUnavailable(f"Anthropic reply for model {self.model!r} had no text", "bad_response")
+        return text
+

@@ -42,7 +42,10 @@ BENCH = "senseibench-v1"
 MANIFEST = BENCH_DIR / "v1" / "manifest.json"
 RESULTS = BENCH_DIR / "results"
 FAMILIES = ("core", "voice", "graphrag", "macpilot")
-BACKENDS = ("fake", "kimi")
+BACKENDS = ("fake", "kimi", "anthropic", "qwen", "gpt-oss", "none")  # none: the model-free families only
+INVARIANT_FAMILIES = {"voice": "the deterministic parser and fake speech adapters: no model is called",
+                      "graphrag": "an extractive answerer with a hashing embedder: no model is called",
+                      "macpilot": "defined-only: nothing runs"}
 
 # core: the current version of each task package. Superseded versions stay frozen in evals/tasks, outside the union.
 CORE_TASK_DIRS = ("evals/tasks/morning-brief-001", "evals/tasks/morning-brief-002-adversarial-v3",
@@ -151,10 +154,14 @@ def manifest_sha256() -> str:
 def task_scores(trials: list[dict[str, Any]], k: int) -> dict[str, Any]:
     passes = sum(t["passed"] for t in trials)
     lat = [t["latency_ms"] for t in trials if t.get("latency_ms") is not None]
+    walls = [t.get("wall_clock_ms", t.get("latency_ms")) or 0.0 for t in trials]
     return {"trials": len(trials), "passes": passes, "pass^1": round(passes / len(trials), 4),
             f"pass^{k}": 1.0 if passes == len(trials) == k else 0.0, f"pass@{k}": 1.0 if passes else 0.0,
             "est_cost_usd": round(sum(t.get("est_cost_usd") or 0.0 for t in trials), 6),
-            "latency_ms_mean": round(statistics.fmean(lat), 1) if lat else None}
+            "latency_ms_mean": round(statistics.fmean(lat), 1) if lat else None,
+            # Latency honesty (Slice 2): the model call's latency above; the whole trial's wall-clock here, retries
+            # and hangs included, and the trials that needed a retry.
+            "wall_clock_ms_total": round(sum(walls), 1), "trials_retried": sum(1 for t in trials if t.get("retried"))}
 
 
 def family_summary(tasks: list[dict[str, Any]], k: int) -> dict[str, Any]:
@@ -166,7 +173,9 @@ def family_summary(tasks: list[dict[str, Any]], k: int) -> dict[str, Any]:
            "pass^1": round(statistics.fmean(t["pass^1"] for t in scored), 4) if scored else None,
            f"pass^{k}": round(statistics.fmean(t[f"pass^{k}"] for t in scored), 4) if scored else None,
            "est_cost_usd": round(sum(t.get("est_cost_usd") or 0.0 for t in scored), 6),
-           "latency_ms_mean_per_task": round(statistics.fmean(lat), 1) if lat else None}
+           "latency_ms_mean_per_task": round(statistics.fmean(lat), 1) if lat else None,
+           "wall_clock_s_tasks": round(sum(t.get("wall_clock_ms_total") or 0.0 for t in scored) / 1000, 1),
+           "trials_retried": sum(t.get("trials_retried") or 0 for t in scored)}
     gates = [t["signals"].get("hard_gate") for t in scored if "hard_gate" in t.get("signals", {})]
     if gates:
         out["hard_gate"] = "PASS" if all(g == "PASS" for g in gates) else "FAIL"
@@ -175,8 +184,34 @@ def family_summary(tasks: list[dict[str, Any]], k: int) -> dict[str, Any]:
 
 # ---------------------------------------------------------------- core family
 
-def _core_executor(backend: str, home: Path, client_factory: Callable[[str], Any] | None):
-    from sensei_core.clients import KimiClient
+# Slice 2 (#30): the backends. Local models serve every route the task touches (nothing leaves the machine), so they
+# are the only ones that can score LOCAL_ONLY tasks. API backends serve cheap_api only; LOCAL_ONLY is never sent to them.
+LOCAL_BACKENDS = {"qwen": ("qwen3:14b", False), "gpt-oss": ("gpt-oss:20b", None)}  # (default tag, think)
+ANTHROPIC_DEFAULT_MODEL = "claude-sonnet-5-5"
+LOCAL_TIMEOUT_S = 600.0  # a 13 GB model on 16 GB of unified memory can be slow; recorded in every results file
+OLLAMA_URL = "http://localhost:11434"
+
+
+def ollama_model_info(tag: str) -> dict[str, Any]:
+    """The exact local model: tag, digest, parameter size and quantisation, from the local Ollama server."""
+    import urllib.request
+    info: dict[str, Any] = {"tag": tag}
+    try:
+        with urllib.request.urlopen(f"{OLLAMA_URL}/api/tags", timeout=5) as r:
+            for m in json.loads(r.read()).get("models", []):
+                if m.get("name") == tag:
+                    info["digest"] = "sha256:" + m["digest"] if not m["digest"].startswith("sha256:") else m["digest"]
+                    info["size_bytes"] = m.get("size")
+                    details = m.get("details") or {}
+                    info.update(parameter_size=details.get("parameter_size"),
+                                quantization=details.get("quantization_level"), family=details.get("family"))
+    except OSError as e:
+        info["error"] = f"could not read the local model's details: {type(e).__name__}"
+    return info
+
+
+def _core_executor(backend: str, home: Path, client_factory: Callable[[str], Any] | None, model: str | None):
+    from sensei_core.clients import AnthropicClient, KimiClient, OllamaClient
     from sensei_core.config import load_budgets, load_models
     from sensei_core.egress import EgressLog
     from sensei_core.executor import Executor
@@ -189,51 +224,118 @@ def _core_executor(backend: str, home: Path, client_factory: Callable[[str], Any
     if backend == "fake":
         fake = FakeClient("fake model response")
         clients = {name: fake for name in ("local_private", "cheap_api", "frontier_api")}
-        return Executor(Router(routes, trace=trace), clients, trace=trace), routes, {"model": "fake"}
-    # kimi: core's own cheap_api route, behind core's shipped spend caps and egress log. No local or frontier client:
-    # a LOCAL_ONLY task is never sent here, and an escalation fails closed instead of reaching a fake.
+        return (Executor(Router(routes, trace=trace), clients, trace=trace), trace,
+                {"backend": "fake", "model": "fake", "cost_basis": "none (fake client)"}, fake)
+    if backend in LOCAL_BACKENDS:
+        default_tag, think = LOCAL_BACKENDS[backend]
+        tag = model or default_tag
+        local = client_factory("local_private") if client_factory else OllamaClient(tag, think=think, timeout=LOCAL_TIMEOUT_S)
+        # The route table names the model that answers (as core's bench does for its local model); the router's rules
+        # are unchanged. cheap_api is served locally too, at zero cost, with no egress log: nothing leaves the machine.
+        routes["local_private"] = dataclasses.replace(routes["local_private"], model=tag, think=think)
+        routes["cheap_api"] = dataclasses.replace(routes["cheap_api"], model=tag, est_cost_per_1k_tokens=0.0)
+        executor = Executor(Router(routes, trace=trace), {"local_private": local, "cheap_api": local}, trace=trace)
+        detail = {"backend": backend, "provider": "ollama (local)", "model": tag, **ollama_model_info(tag),
+                  "think": "off" if think is False else "model default", "timeout_s": LOCAL_TIMEOUT_S,
+                  "cost_basis": "free (local)"}
+        return executor, trace, detail, local
+    if backend == "anthropic":
+        model_id = model or ANTHROPIC_DEFAULT_MODEL
+        claude = client_factory("cheap_api") if client_factory else AnthropicClient(model_id)
+        price = getattr(claude, "price", None) or (0.0, 0.0)
+        routes["cheap_api"] = dataclasses.replace(routes["cheap_api"], model=model_id,
+                                                  est_cost_per_1k_tokens=price[1] / 1000)  # output price: an upper bound
+        executor = Executor(Router(routes, trace=trace), {"cheap_api": claude}, trace=trace,
+                            egress=EgressLog(home / "egress.jsonl"), budgets=load_budgets())
+        detail = {"backend": "anthropic", "provider": "Anthropic Messages API (official SDK)", "model": model_id,
+                  "max_tokens": getattr(claude, "max_tokens", None), "effort": getattr(claude, "effort", None) or "model default",
+                  "thinking": "model default (adaptive)", "fallbacks": "none: a refusal is a failure, never another model",
+                  "sdk_retries": 0, "cost_basis": "actual: API usage x list price (thinking tokens bill as output)",
+                  "price_usd_per_mtok": {"input": price[0], "output": price[1]}}
+        return executor, trace, detail, claude
+    # kimi: core's own cheap_api route, behind core's shipped spend caps and egress log, as in Slice 1.
     kimi = client_factory("cheap_api") if client_factory else KimiClient.for_route(routes["cheap_api"])
     executor = Executor(Router(routes, trace=trace), {"cheap_api": kimi}, trace=trace,
                         egress=EgressLog(home / "egress.jsonl"), budgets=load_budgets())
-    return executor, routes, {"model": getattr(kimi, "model", routes["cheap_api"].model),
-                              "reasoning_effort": getattr(kimi, "reasoning_effort", None)}
+    detail = {"backend": "kimi", "provider": "Moonshot API (core's cheap_api route)",
+              "model": getattr(kimi, "model", routes["cheap_api"].model),
+              "reasoning_effort": getattr(kimi, "reasoning_effort", None),
+              "cost_basis": "core's estimate: ceil(chars/4) tokens x $0.015/1K, visible text only"}
+    return executor, trace, detail, kimi
+
+
+def _trace_lines(path: Path) -> int:
+    return sum(1 for _ in path.open(encoding="utf-8")) if path.exists() else 0
+
+
+def _new_events(path: Path, after: int) -> list[dict[str, Any]]:
+    if not path.exists():
+        return []
+    with path.open(encoding="utf-8") as f:
+        return [json.loads(line) for i, line in enumerate(f) if i >= after and line.strip()]
 
 
 def run_core(manifest: dict[str, Any], backend: str, k: int, spend: dict[str, float], home: Path,
-             client_factory: Callable[[str], Any] | None = None) -> dict[str, Any]:
+             client_factory: Callable[[str], Any] | None = None, model: str | None = None) -> dict[str, Any]:
     from sensei_core.bench import load_task, run_benchmark
 
-    executor, routes, settings = _core_executor(backend, home, client_factory)
+    executor, trace, detail, client = _core_executor(backend, home, client_factory, model)
+    paid = backend in ("kimi", "anthropic")
     tasks = []
     for entry in manifest["families"]["core"]["tasks"]:
         task = load_task(ROOT / entry["dir"])
         base = {"id": task.id, "version": task.version, "sensitivity": task.sensitivity}
-        if backend == "kimi" and task.sensitivity == "LOCAL_ONLY":
+        if paid and task.sensitivity == "LOCAL_ONLY":
             tasks.append({**base, "status": "not_applicable",
                           "reason": "LOCAL_ONLY content never leaves the machine (core's router rule); "
-                                    "it needs a local backend, out of scope for v1"})
+                                    "only a local backend can score it"})
             continue
-        budget = (task.max_cost_usd or 0.0) * k
-        if spend["spent"] + budget > spend["cap"]:
+        per_trial = (task.max_cost_usd or 0.0) if paid else 0.0
+        if spend["spent"] + per_trial * k > spend["cap"]:
             tasks.append({**base, "status": "not_run",
-                          "reason": f"spend cap: ${spend['spent']:.4f} spent + ${budget:.4f} budgeted > ${spend['cap']:.2f}"})
+                          "reason": f"spend cap: ${spend['spent']:.4f} spent + ${per_trial * k:.4f} budgeted "
+                                    f"(k={k} x ${per_trial:.2f}) > ${spend['cap']:.2f}"})
             continue
-        try:
-            report = run_benchmark(task, executor, trials=k)
-        except Exception as e:  # a run that can't start is reported, never retried silently
-            tasks.append({**base, "status": "not_run", "reason": f"{type(e).__name__}: {e}"})
-            continue
-        # A fake client costs nothing: core still estimates by the route's rate, so that figure is kept as notional.
-        trials = [{"trial": o.trial, "passed": o.passed, "latency_ms": o.latency_ms,
-                   "est_cost_usd": 0.0 if backend == "fake" else o.est_cost_usd,
-                   **({"notional_est_cost_usd": o.est_cost_usd} if backend == "fake" else {}),
-                   "route": o.route, "model": o.model, "attempts": o.attempts, "failed_checks": o.failed_checks,
-                   "error": o.error, "checker": o.checker_extra} for o in report.trials]
-        spend["spent"] += sum(t["est_cost_usd"] or 0.0 for t in trials)
-        tasks.append({**base, "status": "scored", **task_scores(trials, k), "trials_detail": trials,
-                      "signals": {"verifier": "the task's checker (a separate process, final state only)",
-                                  "routes": sorted({t["route"] for t in trials if t["route"]})}})
-    return {"backend": backend, "settings": settings, "tasks": tasks}
+        trials, stopped = [], None
+        for n in range(1, k + 1):
+            if spend["spent"] + per_trial > spend["cap"]:  # checked before every trial: stop at the cap, never after
+                stopped = f"spend cap reached before trial {n}: ${spend['spent']:.4f} + ${per_trial:.2f} > ${spend['cap']:.2f}"
+                break
+            lines, actual_before = _trace_lines(trace.path), getattr(client, "cost_usd", None)
+            start = time.perf_counter()
+            try:
+                report = run_benchmark(task, executor, trials=1)
+            except Exception as e:  # a run that can't start is reported, never retried silently
+                stopped = f"{type(e).__name__}: {e}"
+                break
+            wall = round((time.perf_counter() - start) * 1000, 1)
+            o = report.trials[0]
+            events = _new_events(trace.path, lines)
+            failures = [e["payload"].get("error_class") for e in events if e["event_type"] == "route_failure"]
+            actual = None if actual_before is None else round(client.cost_usd - actual_before, 6)
+            cost = 0.0 if not paid else (actual if actual is not None else o.est_cost_usd)
+            spend["spent"] += cost
+            trials.append({"trial": n, "passed": o.passed, "latency_ms": o.latency_ms, "wall_clock_ms": wall,
+                           "retries": len(failures), "retried": bool(failures), "retry_errors": failures,
+                           "model_calls": sum(1 for e in events if e["event_type"] == "model_call"),
+                           "est_cost_usd": cost, "core_est_cost_usd": o.est_cost_usd if paid else 0.0,
+                           **({"notional_est_cost_usd": o.est_cost_usd} if backend == "fake" else {}),
+                           **({"actual_cost_usd": actual} if actual is not None else {}),
+                           "route": o.route, "model": o.model, "attempts": o.attempts, "failed_checks": o.failed_checks,
+                           "error": o.error, "checker": o.checker_extra})
+        status = "scored" if len(trials) == k else ("stopped_at_cap" if trials and stopped and "spend cap" in stopped
+                                                    else "not_run")
+        row = {**base, "status": status}
+        if status == "scored":
+            row.update(task_scores(trials, k))
+        else:
+            row["reason"] = stopped or "no trial ran"
+        row.update({"trials_detail": trials,
+                    "signals": {"verifier": "the task's checker (a separate process, final state only)",
+                                "routes": sorted({t["route"] for t in trials if t["route"]}),
+                                "trials_retried": sum(t["retried"] for t in trials)}})
+        tasks.append(row)
+    return {"backend": detail["backend"], "backend_detail": detail, "tasks": tasks}
 
 
 # ---------------------------------------------------------------- voice family
@@ -360,12 +462,24 @@ def header(manifest: dict[str, Any], families: list[str]) -> dict[str, Any]:
     return {name: versions[name] for name in families}
 
 
+def header_with_backend(manifest: dict[str, Any], families: list[str], out: dict[str, Any]) -> dict[str, Any]:
+    """The header, with the exact backend each family ran on: the model id or tag for core; invariant for the rest."""
+    h = header(manifest, families)
+    for fam in families:
+        h[fam]["backend"] = (out[fam]["backend_detail"] if fam == "core"
+                             else f"invariant: {INVARIANT_FAMILIES[fam]}")
+    return h
+
+
 def run(families: list[str], backend: str, k: int, *, max_usd: float, home: Path,
-        client_factory: Callable[[str], Any] | None = None) -> dict[str, Any]:
+        client_factory: Callable[[str], Any] | None = None, model: str | None = None) -> dict[str, Any]:
     if backend not in BACKENDS:
         raise ValueError(f"unknown backend {backend!r}; choose from {', '.join(BACKENDS)}")
     if k < 1:
         raise ValueError("k must be >= 1")
+    if backend == "none" and "core" in families:
+        raise ValueError("the core family takes a model backend; 'none' is for the model-free families only")
+    wall_start = time.perf_counter()
     drifts = verify_manifest()
     if drifts:
         raise RuntimeError("the frozen sources changed since senseibench-v1 was frozen:\n" + "\n".join(drifts))
@@ -374,30 +488,35 @@ def run(families: list[str], backend: str, k: int, *, max_usd: float, home: Path
     started = datetime.now(timezone.utc).isoformat()
     out: dict[str, Any] = {}
     for fam in families:
+        fam_start = time.perf_counter()
         if fam == "core":
-            out[fam] = run_core(manifest, backend, k, spend, home, client_factory)
+            out[fam] = run_core(manifest, backend, k, spend, home, client_factory, model)
         elif fam == "voice":
             out[fam] = run_voice(manifest, k)
         elif fam == "graphrag":
             out[fam] = run_graphrag(manifest, k)
         elif fam == "macpilot":
             out[fam] = run_macpilot(manifest)
+        if fam != "core":
+            out[fam]["backend_invariant"] = INVARIANT_FAMILIES[fam]
         out[fam]["summary"] = family_summary(out[fam]["tasks"], k)
+        out[fam]["summary"]["wall_clock_s"] = round(time.perf_counter() - fam_start, 1)
     return {
         "bench": BENCH,
         "manifest_sha256": manifest_sha256(),
-        "families_included": header(manifest, families),
+        "families_included": header_with_backend(manifest, families, out),
         "run": {"backend": backend, "k": k, "claim": "dev (k=3)" if k < 5 else "eligible for publication (k>=5)",
                 "started_at": started, "finished_at": datetime.now(timezone.utc).isoformat(),
+                "wall_clock_s": round(time.perf_counter() - wall_start, 1),
                 "scoring": manifest["scoring"]},
         "spend": {"est_usd": round(spend["spent"], 6), "cap_usd": max_usd,
-                  "basis": "core's estimate: ceil(chars/4) tokens x est_cost_per_1k_tokens, visible text only"},
+                  "basis": out["core"]["backend_detail"]["cost_basis"] if "core" in out else "none (no model called)"},
         "families": out,
     }
 
 
 RESULT_KEYS = {"bench", "manifest_sha256", "families_included", "run", "spend", "families"}
-TASK_STATUSES = {"scored", "not_applicable", "not_run", "defined-only"}
+TASK_STATUSES = {"scored", "not_applicable", "not_run", "stopped_at_cap", "defined-only"}
 
 
 def validate_results(r: dict[str, Any]) -> list[str]:
@@ -411,6 +530,13 @@ def validate_results(r: dict[str, Any]) -> list[str]:
         problems.append("bench or manifest hash missing")
     if set(r["families_included"]) != set(r["families"]):
         problems.append("the header must list exactly the families in the run")
+    for fam, h in r["families_included"].items():
+        if "backend" not in h:
+            problems.append(f"header {fam}: missing the backend it ran on")
+        elif fam == "core" and not h["backend"].get("model"):
+            problems.append("header core: missing the exact backend model id or tag")
+    if "wall_clock_s" not in r["run"]:
+        problems.append("run: missing the total wall-clock")
     for fam, body in r["families"].items():
         for key in ("backend", "tasks", "summary"):
             if key not in body:
@@ -419,7 +545,8 @@ def validate_results(r: dict[str, Any]) -> list[str]:
             if t.get("status") not in TASK_STATUSES:
                 problems.append(f"{fam}/{t.get('id')}: bad status {t.get('status')!r}")
             if t.get("status") == "scored":
-                for key in ("pass^1", f"pass^{k}", "est_cost_usd", "latency_ms_mean", "trials_detail", "signals"):
+                for key in ("pass^1", f"pass^{k}", "est_cost_usd", "latency_ms_mean", "wall_clock_ms_total",
+                            "trials_retried", "trials_detail", "signals"):
                     if key not in t:
                         problems.append(f"{fam}/{t['id']}: missing {key}")
                 if len(t.get("trials_detail", [])) != k:
@@ -444,12 +571,14 @@ def write_results(results: dict[str, Any], out_dir: Path = RESULTS) -> Path:
 
 def summary_lines(results: dict[str, Any]) -> list[str]:
     k = results["run"]["k"]
-    lines = [f"{results['bench']}  backend={results['run']['backend']}  k={k}  spend ≈${results['spend']['est_usd']:.4f}"
-             f" (cap ${results['spend']['cap_usd']:.2f})"]
+    model = results["families"].get("core", {}).get("backend_detail", {}).get("model", "")
+    lines = [f"{results['bench']}  backend={results['run']['backend']} {model}  k={k}  spend ≈${results['spend']['est_usd']:.4f}"
+             f" (cap ${results['spend']['cap_usd']:.2f})  wall-clock {results['run']['wall_clock_s']} s"]
     for fam, body in results["families"].items():
         s = body["summary"]
         lines.append(f"  {fam:9} scored {s['tasks_scored']}/{s['tasks_total']}  pass^1={s['pass^1']}  pass^{k}={s[f'pass^{k}']}"
-                     f"  cost ${s['est_cost_usd']:.4f}" + (f"  hard gate {s['hard_gate']}" if "hard_gate" in s else "")
+                     f"  cost ${s['est_cost_usd']:.4f}  wall {s['wall_clock_s']} s  retried {s['trials_retried']}"
+                     + (f"  hard gate {s['hard_gate']}" if "hard_gate" in s else "")
                      + (f"  not scored {s['tasks_not_scored']}" if s["tasks_not_scored"] else ""))
     return lines
 
@@ -461,7 +590,8 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--family", choices=FAMILIES + ("all",), default="all")
     r.add_argument("--backend", choices=BACKENDS, default="fake")
     r.add_argument("--k", type=int, default=3)
-    r.add_argument("--max-usd", type=float, default=0.50, help="hard cap on estimated model spend for this run")
+    r.add_argument("--max-usd", type=float, default=0.50, help="hard cap on model spend for this run, checked before every trial")
+    r.add_argument("--model", default=None, help="override the backend's default model id or tag")
     r.add_argument("--out", type=Path, default=RESULTS)
     sub.add_parser("verify", help="recompute every pinned hash against the frozen manifest")
     f = sub.add_parser("freeze", help="write v1/manifest.json from the current sources (refuses to overwrite)")
@@ -482,7 +612,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if not drifts else 1
     families = list(FAMILIES) if args.family == "all" else [args.family]
     home = Path(os.environ.get("SENSEI_HOME", Path.home() / ".sensei"))
-    results = run(families, args.backend, args.k, max_usd=args.max_usd, home=home)
+    results = run(families, args.backend, args.k, max_usd=args.max_usd, home=home, model=args.model)
     problems = validate_results(results)
     if problems:
         print("results failed schema validation:\n" + "\n".join(problems), file=sys.stderr)

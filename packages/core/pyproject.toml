@@ -18,6 +18,10 @@ dependencies = [
 dev = [
     "pytest>=7.4",
     "httpx>=0.27",
+    "anthropic>=2.0",  # the AnthropicClient's offline tests
+]
+anthropic = [
+    "anthropic>=2.0",  # SenseiBench Slice 2's Claude reference backend (AnthropicClient)
 ]
 
 [tool.setuptools]

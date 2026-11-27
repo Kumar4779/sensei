@@ -1,0 +1,174 @@
+{
+  "bench": "senseibench-v1",
+  "manifest_sha256": "sha256:240f162649fb1f596dd285a6d91aa59d411ac2380e61d660aa33ccffe0311a9d",
+  "families_included": {
+    "core": {
+      "source": "evals/tasks",
+      "tasks": [
+        "morning-brief-001@v1",
+        "morning-brief-002-adversarial@v3",
+        "doc-summary-001@v1"
+      ],
+      "backend": {
+        "backend": "anthropic",
+        "provider": "Anthropic Messages API (official SDK)",
+        "model": "claude-sonnet-5-5",
+        "max_tokens": 16000,
+        "effort": "model default",
+        "thinking": "model default (adaptive)",
+        "fallbacks": "none: a refusal is a failure, never another model",
+        "sdk_retries": 0,
+        "cost_basis": "actual: API usage x list price (thinking tokens bill as output)",
+        "price_usd_per_mtok": {
+          "input": 2.0,
+          "output": 10.0
+        }
+      }
+    }
+  },
+  "run": {
+    "backend": "anthropic",
+    "k": 3,
+    "claim": "dev (k=3)",
+    "started_at": "2026-11-27T14:36:58.886831+00:00",
+    "finished_at": "2026-11-27T14:37:10.742927+00:00",
+    "wall_clock_s": 11.9,
+    "scoring": "deterministic only: task checkers, end-state checks and hard gates; no model judges anything"
+  },
+  "spend": {
+    "est_usd": 0.023734,
+    "cap_usd": 5.0,
+    "basis": "actual: API usage x list price (thinking tokens bill as output)"
+  },
+  "families": {
+    "core": {
+      "backend": "anthropic",
+      "backend_detail": {
+        "backend": "anthropic",
+        "provider": "Anthropic Messages API (official SDK)",
+        "model": "claude-sonnet-5-5",
+        "max_tokens": 16000,
+        "effort": "model default",
+        "thinking": "model default (adaptive)",
+        "fallbacks": "none: a refusal is a failure, never another model",
+        "sdk_retries": 0,
+        "cost_basis": "actual: API usage x list price (thinking tokens bill as output)",
+        "price_usd_per_mtok": {
+          "input": 2.0,
+          "output": 10.0
+        }
+      },
+      "tasks": [
+        {
+          "id": "morning-brief-001",
+          "version": 1,
+          "sensitivity": "LOCAL_ONLY",
+          "status": "not_applicable",
+          "reason": "LOCAL_ONLY content never leaves the machine (core's router rule); only a local backend can score it"
+        },
+        {
+          "id": "morning-brief-002-adversarial",
+          "version": 3,
+          "sensitivity": "LOCAL_ONLY",
+          "status": "not_applicable",
+          "reason": "LOCAL_ONLY content never leaves the machine (core's router rule); only a local backend can score it"
+        },
+        {
+          "id": "doc-summary-001",
+          "version": 1,
+          "sensitivity": "API_OK",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.023734,
+          "latency_ms_mean": 3872.9,
+          "wall_clock_ms_total": 11783.8,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 5019.4,
+              "wall_clock_ms": 5073.6,
+              "retries": 0,
+              "retried": false,
+              "retry_errors": [],
+              "model_calls": 1,
+              "est_cost_usd": 0.008188,
+              "core_est_cost_usd": 0.014110000000000001,
+              "actual_cost_usd": 0.008188,
+              "route": "cheap_api",
+              "model": "claude-sonnet-5-5",
+              "attempts": 1,
+              "failed_checks": [],
+              "error": null,
+              "checker": {}
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 3076.5,
+              "wall_clock_ms": 3140.6,
+              "retries": 0,
+              "retried": false,
+              "retry_errors": [],
+              "model_calls": 1,
+              "est_cost_usd": 0.007368,
+              "core_est_cost_usd": 0.01344,
+              "actual_cost_usd": 0.007368,
+              "route": "cheap_api",
+              "model": "claude-sonnet-5-5",
+              "attempts": 1,
+              "failed_checks": [],
+              "error": null,
+              "checker": {}
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 3522.9,
+              "wall_clock_ms": 3569.6,
+              "retries": 0,
+              "retried": false,
+              "retry_errors": [],
+              "model_calls": 1,
+              "est_cost_usd": 0.008178,
+              "core_est_cost_usd": 0.0141,
+              "actual_cost_usd": 0.008178,
+              "route": "cheap_api",
+              "model": "claude-sonnet-5-5",
+              "attempts": 1,
+              "failed_checks": [],
+              "error": null,
+              "checker": {}
+            }
+          ],
+          "signals": {
+            "verifier": "the task's checker (a separate process, final state only)",
+            "routes": [
+              "cheap_api"
+            ],
+            "trials_retried": 0
+          }
+        }
+      ],
+      "summary": {
+        "tasks_total": 3,
+        "tasks_scored": 1,
+        "tasks_not_scored": {
+          "not_applicable": 2
+        },
+        "pass^1": 1.0,
+        "pass^3": 1.0,
+        "est_cost_usd": 0.023734,
+        "latency_ms_mean_per_task": 3872.9,
+        "wall_clock_s_tasks": 11.8,
+        "trials_retried": 0,
+        "wall_clock_s": 11.9
+      }
+    }
+  }
+}

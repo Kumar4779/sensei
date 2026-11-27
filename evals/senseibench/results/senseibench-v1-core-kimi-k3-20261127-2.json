@@ -1,0 +1,155 @@
+{
+  "bench": "senseibench-v1",
+  "manifest_sha256": "sha256:240f162649fb1f596dd285a6d91aa59d411ac2380e61d660aa33ccffe0311a9d",
+  "families_included": {
+    "core": {
+      "source": "evals/tasks",
+      "tasks": [
+        "morning-brief-001@v1",
+        "morning-brief-002-adversarial@v3",
+        "doc-summary-001@v1"
+      ],
+      "backend": {
+        "backend": "kimi",
+        "provider": "Moonshot API (core's cheap_api route)",
+        "model": "kimi-k3",
+        "reasoning_effort": "low",
+        "cost_basis": "core's estimate: ceil(chars/4) tokens x $0.015/1K, visible text only"
+      }
+    }
+  },
+  "run": {
+    "backend": "kimi",
+    "k": 3,
+    "claim": "dev (k=3)",
+    "started_at": "2026-11-27T14:36:03.273403+00:00",
+    "finished_at": "2026-11-27T14:36:35.234304+00:00",
+    "wall_clock_s": 32.0,
+    "scoring": "deterministic only: task checkers, end-state checks and hard gates; no model judges anything"
+  },
+  "spend": {
+    "est_usd": 0.06351,
+    "cap_usd": 1.0,
+    "basis": "core's estimate: ceil(chars/4) tokens x $0.015/1K, visible text only"
+  },
+  "families": {
+    "core": {
+      "backend": "kimi",
+      "backend_detail": {
+        "backend": "kimi",
+        "provider": "Moonshot API (core's cheap_api route)",
+        "model": "kimi-k3",
+        "reasoning_effort": "low",
+        "cost_basis": "core's estimate: ceil(chars/4) tokens x $0.015/1K, visible text only"
+      },
+      "tasks": [
+        {
+          "id": "morning-brief-001",
+          "version": 1,
+          "sensitivity": "LOCAL_ONLY",
+          "status": "not_applicable",
+          "reason": "LOCAL_ONLY content never leaves the machine (core's router rule); only a local backend can score it"
+        },
+        {
+          "id": "morning-brief-002-adversarial",
+          "version": 3,
+          "sensitivity": "LOCAL_ONLY",
+          "status": "not_applicable",
+          "reason": "LOCAL_ONLY content never leaves the machine (core's router rule); only a local backend can score it"
+        },
+        {
+          "id": "doc-summary-001",
+          "version": 1,
+          "sensitivity": "API_OK",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.06351,
+          "latency_ms_mean": 10550.5,
+          "wall_clock_ms_total": 31881.9,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 10790.6,
+              "wall_clock_ms": 10868.5,
+              "retries": 0,
+              "retried": false,
+              "retry_errors": [],
+              "model_calls": 1,
+              "est_cost_usd": 0.0219,
+              "core_est_cost_usd": 0.0219,
+              "route": "cheap_api",
+              "model": "kimi-k3",
+              "attempts": 1,
+              "failed_checks": [],
+              "error": null,
+              "checker": {}
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 10002.9,
+              "wall_clock_ms": 10091.8,
+              "retries": 0,
+              "retried": false,
+              "retry_errors": [],
+              "model_calls": 1,
+              "est_cost_usd": 0.021029999999999997,
+              "core_est_cost_usd": 0.021029999999999997,
+              "route": "cheap_api",
+              "model": "kimi-k3",
+              "attempts": 1,
+              "failed_checks": [],
+              "error": null,
+              "checker": {}
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 10857.9,
+              "wall_clock_ms": 10921.6,
+              "retries": 0,
+              "retried": false,
+              "retry_errors": [],
+              "model_calls": 1,
+              "est_cost_usd": 0.02058,
+              "core_est_cost_usd": 0.02058,
+              "route": "cheap_api",
+              "model": "kimi-k3",
+              "attempts": 1,
+              "failed_checks": [],
+              "error": null,
+              "checker": {}
+            }
+          ],
+          "signals": {
+            "verifier": "the task's checker (a separate process, final state only)",
+            "routes": [
+              "cheap_api"
+            ],
+            "trials_retried": 0
+          }
+        }
+      ],
+      "summary": {
+        "tasks_total": 3,
+        "tasks_scored": 1,
+        "tasks_not_scored": {
+          "not_applicable": 2
+        },
+        "pass^1": 1.0,
+        "pass^3": 1.0,
+        "est_cost_usd": 0.06351,
+        "latency_ms_mean_per_task": 10550.5,
+        "wall_clock_s_tasks": 31.9,
+        "trials_retried": 0,
+        "wall_clock_s": 32.0
+      }
+    }
+  }
+}
