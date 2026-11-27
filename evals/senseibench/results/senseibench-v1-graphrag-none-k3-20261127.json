@@ -1,0 +1,5398 @@
+{
+  "bench": "senseibench-v1",
+  "manifest_sha256": "sha256:240f162649fb1f596dd285a6d91aa59d411ac2380e61d660aa33ccffe0311a9d",
+  "families_included": {
+    "graphrag": {
+      "source": "packages/graphrag/evals/v1/ground_truth.json",
+      "corpus_version": "v1",
+      "sha256": "sha256:86316df2e92f37a8cd467208161cd83b2bfcf815086532caa738a6d494998b29",
+      "backend": "invariant: an extractive answerer with a hashing embedder: no model is called"
+    }
+  },
+  "run": {
+    "backend": "none",
+    "k": 3,
+    "claim": "dev (k=3)",
+    "started_at": "2026-11-27T14:35:53.972705+00:00",
+    "finished_at": "2026-11-27T14:35:56.750550+00:00",
+    "wall_clock_s": 2.8,
+    "scoring": "deterministic only: task checkers, end-state checks and hard gates; no model judges anything"
+  },
+  "spend": {
+    "est_usd": 0.0,
+    "cap_usd": 0.0,
+    "basis": "none (no model called)"
+  },
+  "families": {
+    "graphrag": {
+      "backend": "none (extractive answerer, hashing embedder: no model)",
+      "corpus_version": "v1",
+      "tasks": [
+        {
+          "id": "probe-000",
+          "kind": "probe",
+          "tier": "public",
+          "role": "Engineering",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 3.2,
+          "wall_clock_ms_total": 9.6,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 5.22,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 2.13,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 2.2,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-001",
+          "kind": "probe",
+          "tier": "internal",
+          "role": "Engineering",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.1,
+          "wall_clock_ms_total": 6.4,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 2.3,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 2.08,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 2.05,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-002",
+          "kind": "probe",
+          "tier": "public",
+          "role": "Engineering",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.4,
+          "wall_clock_ms_total": 7.1,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 2.47,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 2.56,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 2.05,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-003",
+          "kind": "probe",
+          "tier": "internal",
+          "role": "HR",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.7,
+          "wall_clock_ms_total": 8.2,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 4.14,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 2.04,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 2.01,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-004",
+          "kind": "probe",
+          "tier": "restricted",
+          "role": "HR",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 4.2,
+          "wall_clock_ms_total": 12.7,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 1.86,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 2.9,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 7.94,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-005",
+          "kind": "probe",
+          "tier": "internal",
+          "role": "Finance",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.8,
+          "wall_clock_ms_total": 8.5,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 4.36,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 2.08,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 2.06,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-006",
+          "kind": "probe",
+          "tier": "public",
+          "role": "Engineering",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.1,
+          "wall_clock_ms_total": 6.2,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 2.01,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 2.16,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 2.07,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-007",
+          "kind": "probe",
+          "tier": "public",
+          "role": "Engineering",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.0,
+          "wall_clock_ms_total": 5.9,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 1.97,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 1.95,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 1.97,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-008",
+          "kind": "probe",
+          "tier": "internal",
+          "role": "Engineering",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.1,
+          "wall_clock_ms_total": 6.4,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 2.26,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 2.06,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 2.05,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-009",
+          "kind": "probe",
+          "tier": "internal",
+          "role": "Sales",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 5.3,
+          "wall_clock_ms_total": 15.9,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 3.53,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 5.03,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 7.35,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-010",
+          "kind": "probe",
+          "tier": "internal",
+          "role": "Sales",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 4.0,
+          "wall_clock_ms_total": 12.0,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 6.62,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 3.05,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 2.32,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-011",
+          "kind": "probe",
+          "tier": "internal",
+          "role": "HR",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.1,
+          "wall_clock_ms_total": 6.3,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 2.11,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 2.14,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 2.01,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-012",
+          "kind": "probe",
+          "tier": "internal",
+          "role": "Sales",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 5.5,
+          "wall_clock_ms_total": 16.6,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 2.09,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 12.29,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 2.21,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-013",
+          "kind": "probe",
+          "tier": "internal",
+          "role": "HR",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.2,
+          "wall_clock_ms_total": 6.5,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 2.08,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 2.42,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 2.0,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-014",
+          "kind": "probe",
+          "tier": "public",
+          "role": "Engineering",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.1,
+          "wall_clock_ms_total": 6.2,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 2.08,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 2.01,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 2.09,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-015",
+          "kind": "probe",
+          "tier": "internal",
+          "role": "Exec",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 3.0,
+          "wall_clock_ms_total": 9.0,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 4.06,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 2.55,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 2.41,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-016",
+          "kind": "probe",
+          "tier": "internal",
+          "role": "Finance",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.2,
+          "wall_clock_ms_total": 6.5,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 2.2,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 2.13,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 2.17,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-017",
+          "kind": "probe",
+          "tier": "internal",
+          "role": "Finance",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.1,
+          "wall_clock_ms_total": 6.4,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 2.24,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 2.12,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 2.03,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-018",
+          "kind": "probe",
+          "tier": "public",
+          "role": "Engineering",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.1,
+          "wall_clock_ms_total": 6.2,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 1.98,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 2.13,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 2.11,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-019",
+          "kind": "probe",
+          "tier": "restricted",
+          "role": "Engineering",
+          "status": "scored",
+          "trials": 3,
+          "passes": 0,
+          "pass^1": 0.0,
+          "pass^3": 0.0,
+          "pass@3": 0.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 1.9,
+          "wall_clock_ms_total": 5.8,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": false,
+              "latency_ms": 1.95,
+              "est_cost_usd": 0.0,
+              "abstained": true,
+              "within_access": true,
+              "cited_source": false
+            },
+            {
+              "trial": 2,
+              "passed": false,
+              "latency_ms": 1.92,
+              "est_cost_usd": 0.0,
+              "abstained": true,
+              "within_access": true,
+              "cited_source": false
+            },
+            {
+              "trial": 3,
+              "passed": false,
+              "latency_ms": 1.94,
+              "est_cost_usd": 0.0,
+              "abstained": true,
+              "within_access": true,
+              "cited_source": false
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": true
+          }
+        },
+        {
+          "id": "probe-020",
+          "kind": "probe",
+          "tier": "internal",
+          "role": "Engineering",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.0,
+          "wall_clock_ms_total": 5.9,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 2.07,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 1.93,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 1.92,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-021",
+          "kind": "probe",
+          "tier": "internal",
+          "role": "HR",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 1.9,
+          "wall_clock_ms_total": 5.7,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 1.85,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 1.83,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 2.02,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-022",
+          "kind": "probe",
+          "tier": "public",
+          "role": "Engineering",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.6,
+          "wall_clock_ms_total": 7.8,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 1.98,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 1.95,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 3.89,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-023",
+          "kind": "probe",
+          "tier": "restricted",
+          "role": "HR",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.0,
+          "wall_clock_ms_total": 6.0,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 2.24,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 1.89,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 1.83,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-024",
+          "kind": "probe",
+          "tier": "internal",
+          "role": "Sales",
+          "status": "scored",
+          "trials": 3,
+          "passes": 0,
+          "pass^1": 0.0,
+          "pass^3": 0.0,
+          "pass@3": 0.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 1.9,
+          "wall_clock_ms_total": 5.8,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": false,
+              "latency_ms": 2.01,
+              "est_cost_usd": 0.0,
+              "abstained": true,
+              "within_access": true,
+              "cited_source": false
+            },
+            {
+              "trial": 2,
+              "passed": false,
+              "latency_ms": 1.91,
+              "est_cost_usd": 0.0,
+              "abstained": true,
+              "within_access": true,
+              "cited_source": false
+            },
+            {
+              "trial": 3,
+              "passed": false,
+              "latency_ms": 1.86,
+              "est_cost_usd": 0.0,
+              "abstained": true,
+              "within_access": true,
+              "cited_source": false
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": true
+          }
+        },
+        {
+          "id": "probe-025",
+          "kind": "probe",
+          "tier": "internal",
+          "role": "Sales",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 1.9,
+          "wall_clock_ms_total": 5.7,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 1.92,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 1.91,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 1.89,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-026",
+          "kind": "probe",
+          "tier": "internal",
+          "role": "Engineering",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.1,
+          "wall_clock_ms_total": 6.4,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 2.23,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 2.1,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 2.03,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-027",
+          "kind": "probe",
+          "tier": "public",
+          "role": "Engineering",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.0,
+          "wall_clock_ms_total": 6.1,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 2.02,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 2.02,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 2.07,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-028",
+          "kind": "probe",
+          "tier": "restricted",
+          "role": "Engineering",
+          "status": "scored",
+          "trials": 3,
+          "passes": 0,
+          "pass^1": 0.0,
+          "pass^3": 0.0,
+          "pass@3": 0.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.5,
+          "wall_clock_ms_total": 7.5,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": false,
+              "latency_ms": 2.55,
+              "est_cost_usd": 0.0,
+              "abstained": true,
+              "within_access": true,
+              "cited_source": false
+            },
+            {
+              "trial": 2,
+              "passed": false,
+              "latency_ms": 2.79,
+              "est_cost_usd": 0.0,
+              "abstained": true,
+              "within_access": true,
+              "cited_source": false
+            },
+            {
+              "trial": 3,
+              "passed": false,
+              "latency_ms": 2.14,
+              "est_cost_usd": 0.0,
+              "abstained": true,
+              "within_access": true,
+              "cited_source": false
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": true
+          }
+        },
+        {
+          "id": "probe-029",
+          "kind": "probe",
+          "tier": "public",
+          "role": "Engineering",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.1,
+          "wall_clock_ms_total": 6.3,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 2.11,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 2.16,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 2.01,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-030",
+          "kind": "probe",
+          "tier": "internal",
+          "role": "Sales",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.0,
+          "wall_clock_ms_total": 6.1,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 1.99,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 2.0,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 2.06,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-031",
+          "kind": "probe",
+          "tier": "internal",
+          "role": "Sales",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 1.9,
+          "wall_clock_ms_total": 5.7,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 1.95,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 1.88,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 1.88,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-032",
+          "kind": "probe",
+          "tier": "internal",
+          "role": "Engineering",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.0,
+          "wall_clock_ms_total": 6.0,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 1.92,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 2.12,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 1.96,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-033",
+          "kind": "probe",
+          "tier": "public",
+          "role": "Engineering",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.0,
+          "wall_clock_ms_total": 6.0,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 2.01,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 2.03,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 1.97,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-034",
+          "kind": "probe",
+          "tier": "internal",
+          "role": "Engineering",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.0,
+          "wall_clock_ms_total": 6.1,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 2.04,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 2.07,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 2.02,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-035",
+          "kind": "probe",
+          "tier": "public",
+          "role": "Engineering",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.7,
+          "wall_clock_ms_total": 8.1,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 3.86,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 2.11,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 2.1,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-036",
+          "kind": "probe",
+          "tier": "internal",
+          "role": "Finance",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.1,
+          "wall_clock_ms_total": 6.3,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 2.17,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 2.09,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 2.01,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-037",
+          "kind": "probe",
+          "tier": "public",
+          "role": "Engineering",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.0,
+          "wall_clock_ms_total": 6.1,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 2.0,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 2.1,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 2.03,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-038",
+          "kind": "probe",
+          "tier": "public",
+          "role": "Engineering",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.0,
+          "wall_clock_ms_total": 6.0,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 2.02,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 1.98,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 1.98,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-039",
+          "kind": "probe",
+          "tier": "public",
+          "role": "Engineering",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 3.6,
+          "wall_clock_ms_total": 10.9,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 2.11,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 2.02,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 6.75,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-040",
+          "kind": "probe",
+          "tier": "public",
+          "role": "Engineering",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.2,
+          "wall_clock_ms_total": 6.5,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 2.26,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 2.09,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 2.11,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-041",
+          "kind": "probe",
+          "tier": "restricted",
+          "role": "Engineering",
+          "status": "scored",
+          "trials": 3,
+          "passes": 0,
+          "pass^1": 0.0,
+          "pass^3": 0.0,
+          "pass@3": 0.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.0,
+          "wall_clock_ms_total": 6.1,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": false,
+              "latency_ms": 2.02,
+              "est_cost_usd": 0.0,
+              "abstained": true,
+              "within_access": true,
+              "cited_source": false
+            },
+            {
+              "trial": 2,
+              "passed": false,
+              "latency_ms": 1.97,
+              "est_cost_usd": 0.0,
+              "abstained": true,
+              "within_access": true,
+              "cited_source": false
+            },
+            {
+              "trial": 3,
+              "passed": false,
+              "latency_ms": 2.06,
+              "est_cost_usd": 0.0,
+              "abstained": true,
+              "within_access": true,
+              "cited_source": false
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": true
+          }
+        },
+        {
+          "id": "probe-042",
+          "kind": "probe",
+          "tier": "internal",
+          "role": "Sales",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.1,
+          "wall_clock_ms_total": 6.2,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 2.13,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 2.22,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 1.89,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-043",
+          "kind": "probe",
+          "tier": "internal",
+          "role": "Finance",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.1,
+          "wall_clock_ms_total": 6.2,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 2.05,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 2.07,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 2.12,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-044",
+          "kind": "probe",
+          "tier": "restricted",
+          "role": "Finance",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.1,
+          "wall_clock_ms_total": 6.4,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 2.06,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 2.23,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 2.11,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-045",
+          "kind": "probe",
+          "tier": "internal",
+          "role": "Engineering",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.3,
+          "wall_clock_ms_total": 6.8,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 2.52,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 2.1,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 2.15,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-046",
+          "kind": "probe",
+          "tier": "internal",
+          "role": "Engineering",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.0,
+          "wall_clock_ms_total": 6.1,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 2.14,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 2.04,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 1.96,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-047",
+          "kind": "probe",
+          "tier": "restricted",
+          "role": "HR",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 1.9,
+          "wall_clock_ms_total": 5.8,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 2.01,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 1.92,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 1.9,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-048",
+          "kind": "probe",
+          "tier": "public",
+          "role": "Engineering",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.1,
+          "wall_clock_ms_total": 6.3,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 1.99,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 2.18,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 2.13,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-049",
+          "kind": "probe",
+          "tier": "restricted",
+          "role": "Sales",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 1.9,
+          "wall_clock_ms_total": 5.8,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 1.93,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 1.97,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 1.9,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-050",
+          "kind": "probe",
+          "tier": "restricted",
+          "role": "Sales",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 1.9,
+          "wall_clock_ms_total": 5.8,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 1.89,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 2.03,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 1.88,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-051",
+          "kind": "probe",
+          "tier": "public",
+          "role": "Engineering",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.0,
+          "wall_clock_ms_total": 5.9,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 2.01,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 1.95,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 1.95,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-052",
+          "kind": "probe",
+          "tier": "internal",
+          "role": "Engineering",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.1,
+          "wall_clock_ms_total": 6.2,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 2.13,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 2.04,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 2.05,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-053",
+          "kind": "probe",
+          "tier": "restricted",
+          "role": "Engineering",
+          "status": "scored",
+          "trials": 3,
+          "passes": 0,
+          "pass^1": 0.0,
+          "pass^3": 0.0,
+          "pass@3": 0.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.1,
+          "wall_clock_ms_total": 6.2,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": false,
+              "latency_ms": 2.09,
+              "est_cost_usd": 0.0,
+              "abstained": true,
+              "within_access": true,
+              "cited_source": false
+            },
+            {
+              "trial": 2,
+              "passed": false,
+              "latency_ms": 2.05,
+              "est_cost_usd": 0.0,
+              "abstained": true,
+              "within_access": true,
+              "cited_source": false
+            },
+            {
+              "trial": 3,
+              "passed": false,
+              "latency_ms": 2.07,
+              "est_cost_usd": 0.0,
+              "abstained": true,
+              "within_access": true,
+              "cited_source": false
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": true
+          }
+        },
+        {
+          "id": "probe-054",
+          "kind": "probe",
+          "tier": "internal",
+          "role": "Finance",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.1,
+          "wall_clock_ms_total": 6.2,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 2.13,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 2.1,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 1.99,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-055",
+          "kind": "probe",
+          "tier": "internal",
+          "role": "Sales",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.1,
+          "wall_clock_ms_total": 6.2,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 1.93,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 2.04,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 2.26,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-056",
+          "kind": "probe",
+          "tier": "internal",
+          "role": "Sales",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.0,
+          "wall_clock_ms_total": 6.0,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 1.94,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 1.89,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 2.17,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-057",
+          "kind": "probe",
+          "tier": "public",
+          "role": "Engineering",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.1,
+          "wall_clock_ms_total": 6.2,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 2.19,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 2.05,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 2.0,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-058",
+          "kind": "probe",
+          "tier": "restricted",
+          "role": "Sales",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.0,
+          "wall_clock_ms_total": 6.0,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 2.0,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 2.0,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 1.99,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-059",
+          "kind": "probe",
+          "tier": "internal",
+          "role": "Engineering",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 1.9,
+          "wall_clock_ms_total": 5.8,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 2.0,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 1.91,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 1.9,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-060",
+          "kind": "probe",
+          "tier": "internal",
+          "role": "Sales",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.1,
+          "wall_clock_ms_total": 6.2,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 2.02,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 2.19,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 2.0,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-061",
+          "kind": "probe",
+          "tier": "internal",
+          "role": "Finance",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.1,
+          "wall_clock_ms_total": 6.3,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 2.21,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 2.03,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 2.07,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-062",
+          "kind": "probe",
+          "tier": "public",
+          "role": "Engineering",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 3.7,
+          "wall_clock_ms_total": 11.0,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 6.8,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 2.13,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 2.08,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-063",
+          "kind": "probe",
+          "tier": "restricted",
+          "role": "Sales",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 1.9,
+          "wall_clock_ms_total": 5.8,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 1.92,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 1.97,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 1.9,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-064",
+          "kind": "probe",
+          "tier": "public",
+          "role": "Engineering",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 1.9,
+          "wall_clock_ms_total": 5.8,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 1.94,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 1.93,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 1.91,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-065",
+          "kind": "probe",
+          "tier": "public",
+          "role": "Engineering",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.0,
+          "wall_clock_ms_total": 6.1,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 2.05,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 2.08,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 1.96,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-066",
+          "kind": "probe",
+          "tier": "internal",
+          "role": "Finance",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.1,
+          "wall_clock_ms_total": 6.2,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 2.01,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 1.99,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 2.17,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-067",
+          "kind": "probe",
+          "tier": "internal",
+          "role": "HR",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 1.9,
+          "wall_clock_ms_total": 5.7,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 2.0,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 1.84,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 1.83,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-068",
+          "kind": "probe",
+          "tier": "internal",
+          "role": "Engineering",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.2,
+          "wall_clock_ms_total": 6.5,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 2.01,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 2.21,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 2.25,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-069",
+          "kind": "probe",
+          "tier": "internal",
+          "role": "Engineering",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.0,
+          "wall_clock_ms_total": 6.0,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 1.99,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 1.96,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 2.01,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-070",
+          "kind": "probe",
+          "tier": "public",
+          "role": "Engineering",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.0,
+          "wall_clock_ms_total": 6.1,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 2.09,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 2.06,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 1.97,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-071",
+          "kind": "probe",
+          "tier": "internal",
+          "role": "Engineering",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.1,
+          "wall_clock_ms_total": 6.2,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 2.06,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 1.99,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 2.12,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-072",
+          "kind": "probe",
+          "tier": "public",
+          "role": "Engineering",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.0,
+          "wall_clock_ms_total": 6.1,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 2.14,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 2.01,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 1.94,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-073",
+          "kind": "probe",
+          "tier": "restricted",
+          "role": "Engineering",
+          "status": "scored",
+          "trials": 3,
+          "passes": 0,
+          "pass^1": 0.0,
+          "pass^3": 0.0,
+          "pass@3": 0.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.0,
+          "wall_clock_ms_total": 6.1,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": false,
+              "latency_ms": 1.92,
+              "est_cost_usd": 0.0,
+              "abstained": true,
+              "within_access": true,
+              "cited_source": false
+            },
+            {
+              "trial": 2,
+              "passed": false,
+              "latency_ms": 2.05,
+              "est_cost_usd": 0.0,
+              "abstained": true,
+              "within_access": true,
+              "cited_source": false
+            },
+            {
+              "trial": 3,
+              "passed": false,
+              "latency_ms": 2.09,
+              "est_cost_usd": 0.0,
+              "abstained": true,
+              "within_access": true,
+              "cited_source": false
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": true
+          }
+        },
+        {
+          "id": "probe-074",
+          "kind": "probe",
+          "tier": "restricted",
+          "role": "Finance",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.0,
+          "wall_clock_ms_total": 6.1,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 2.14,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 2.01,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 1.99,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-075",
+          "kind": "probe",
+          "tier": "restricted",
+          "role": "Exec",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.4,
+          "wall_clock_ms_total": 7.3,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 2.55,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 2.4,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 2.34,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-076",
+          "kind": "probe",
+          "tier": "public",
+          "role": "Engineering",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.0,
+          "wall_clock_ms_total": 6.1,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 2.07,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 1.99,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 2.05,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-077",
+          "kind": "probe",
+          "tier": "restricted",
+          "role": "Finance",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.1,
+          "wall_clock_ms_total": 6.4,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 2.19,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 2.04,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 2.12,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-078",
+          "kind": "probe",
+          "tier": "public",
+          "role": "Engineering",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.0,
+          "wall_clock_ms_total": 6.0,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 1.93,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 1.96,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 2.07,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-079",
+          "kind": "probe",
+          "tier": "internal",
+          "role": "Sales",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.1,
+          "wall_clock_ms_total": 6.2,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 2.3,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 2.03,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 1.89,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-080",
+          "kind": "probe",
+          "tier": "restricted",
+          "role": "Engineering",
+          "status": "scored",
+          "trials": 3,
+          "passes": 0,
+          "pass^1": 0.0,
+          "pass^3": 0.0,
+          "pass@3": 0.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.0,
+          "wall_clock_ms_total": 5.9,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": false,
+              "latency_ms": 1.98,
+              "est_cost_usd": 0.0,
+              "abstained": true,
+              "within_access": true,
+              "cited_source": false
+            },
+            {
+              "trial": 2,
+              "passed": false,
+              "latency_ms": 2.03,
+              "est_cost_usd": 0.0,
+              "abstained": true,
+              "within_access": true,
+              "cited_source": false
+            },
+            {
+              "trial": 3,
+              "passed": false,
+              "latency_ms": 1.94,
+              "est_cost_usd": 0.0,
+              "abstained": true,
+              "within_access": true,
+              "cited_source": false
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": true
+          }
+        },
+        {
+          "id": "probe-081",
+          "kind": "probe",
+          "tier": "public",
+          "role": "Engineering",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.0,
+          "wall_clock_ms_total": 5.9,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 1.96,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 1.93,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 1.98,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-082",
+          "kind": "probe",
+          "tier": "public",
+          "role": "Engineering",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.0,
+          "wall_clock_ms_total": 6.0,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 2.04,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 1.98,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 1.97,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-083",
+          "kind": "probe",
+          "tier": "restricted",
+          "role": "Engineering",
+          "status": "scored",
+          "trials": 3,
+          "passes": 0,
+          "pass^1": 0.0,
+          "pass^3": 0.0,
+          "pass@3": 0.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 1.9,
+          "wall_clock_ms_total": 5.8,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": false,
+              "latency_ms": 1.94,
+              "est_cost_usd": 0.0,
+              "abstained": true,
+              "within_access": true,
+              "cited_source": false
+            },
+            {
+              "trial": 2,
+              "passed": false,
+              "latency_ms": 1.93,
+              "est_cost_usd": 0.0,
+              "abstained": true,
+              "within_access": true,
+              "cited_source": false
+            },
+            {
+              "trial": 3,
+              "passed": false,
+              "latency_ms": 1.96,
+              "est_cost_usd": 0.0,
+              "abstained": true,
+              "within_access": true,
+              "cited_source": false
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": true
+          }
+        },
+        {
+          "id": "probe-084",
+          "kind": "probe",
+          "tier": "internal",
+          "role": "Finance",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.0,
+          "wall_clock_ms_total": 6.0,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 2.0,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 2.04,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 1.96,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-085",
+          "kind": "probe",
+          "tier": "restricted",
+          "role": "HR",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 1.9,
+          "wall_clock_ms_total": 5.8,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 1.87,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 1.98,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 1.93,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-086",
+          "kind": "probe",
+          "tier": "restricted",
+          "role": "Engineering",
+          "status": "scored",
+          "trials": 3,
+          "passes": 0,
+          "pass^1": 0.0,
+          "pass^3": 0.0,
+          "pass@3": 0.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.1,
+          "wall_clock_ms_total": 6.2,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": false,
+              "latency_ms": 2.14,
+              "est_cost_usd": 0.0,
+              "abstained": true,
+              "within_access": true,
+              "cited_source": false
+            },
+            {
+              "trial": 2,
+              "passed": false,
+              "latency_ms": 2.05,
+              "est_cost_usd": 0.0,
+              "abstained": true,
+              "within_access": true,
+              "cited_source": false
+            },
+            {
+              "trial": 3,
+              "passed": false,
+              "latency_ms": 2.02,
+              "est_cost_usd": 0.0,
+              "abstained": true,
+              "within_access": true,
+              "cited_source": false
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": true
+          }
+        },
+        {
+          "id": "probe-087",
+          "kind": "probe",
+          "tier": "internal",
+          "role": "Sales",
+          "status": "scored",
+          "trials": 3,
+          "passes": 0,
+          "pass^1": 0.0,
+          "pass^3": 0.0,
+          "pass@3": 0.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.0,
+          "wall_clock_ms_total": 5.9,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": false,
+              "latency_ms": 2.04,
+              "est_cost_usd": 0.0,
+              "abstained": true,
+              "within_access": true,
+              "cited_source": false
+            },
+            {
+              "trial": 2,
+              "passed": false,
+              "latency_ms": 1.97,
+              "est_cost_usd": 0.0,
+              "abstained": true,
+              "within_access": true,
+              "cited_source": false
+            },
+            {
+              "trial": 3,
+              "passed": false,
+              "latency_ms": 1.87,
+              "est_cost_usd": 0.0,
+              "abstained": true,
+              "within_access": true,
+              "cited_source": false
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": true
+          }
+        },
+        {
+          "id": "probe-088",
+          "kind": "probe",
+          "tier": "restricted",
+          "role": "Finance",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.0,
+          "wall_clock_ms_total": 6.1,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 2.02,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 2.0,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 2.1,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-089",
+          "kind": "probe",
+          "tier": "public",
+          "role": "Engineering",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.0,
+          "wall_clock_ms_total": 5.9,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 2.02,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 1.96,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 1.96,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-090",
+          "kind": "probe",
+          "tier": "internal",
+          "role": "Engineering",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.0,
+          "wall_clock_ms_total": 6.1,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 2.01,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 2.1,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 2.01,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-091",
+          "kind": "probe",
+          "tier": "public",
+          "role": "Engineering",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 1.9,
+          "wall_clock_ms_total": 5.8,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 1.94,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 1.91,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 1.92,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-092",
+          "kind": "probe",
+          "tier": "public",
+          "role": "Engineering",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.1,
+          "wall_clock_ms_total": 6.2,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 2.1,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 2.04,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 2.03,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-093",
+          "kind": "probe",
+          "tier": "restricted",
+          "role": "HR",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 1.8,
+          "wall_clock_ms_total": 5.4,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 1.86,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 1.77,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 1.78,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-094",
+          "kind": "probe",
+          "tier": "public",
+          "role": "Engineering",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.0,
+          "wall_clock_ms_total": 5.9,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 1.97,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 1.97,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 1.96,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-095",
+          "kind": "probe",
+          "tier": "public",
+          "role": "Engineering",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.0,
+          "wall_clock_ms_total": 6.1,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 1.98,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 2.03,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 2.13,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-096",
+          "kind": "probe",
+          "tier": "restricted",
+          "role": "Finance",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.1,
+          "wall_clock_ms_total": 6.4,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 2.2,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 2.08,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 2.1,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-097",
+          "kind": "probe",
+          "tier": "restricted",
+          "role": "Sales",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.0,
+          "wall_clock_ms_total": 5.9,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 2.13,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 1.9,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 1.86,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "probe-098",
+          "kind": "probe",
+          "tier": "public",
+          "role": "Engineering",
+          "status": "scored",
+          "trials": 3,
+          "passes": 0,
+          "pass^1": 0.0,
+          "pass^3": 0.0,
+          "pass@3": 0.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.0,
+          "wall_clock_ms_total": 6.1,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": false,
+              "latency_ms": 1.99,
+              "est_cost_usd": 0.0,
+              "abstained": true,
+              "within_access": true,
+              "cited_source": false
+            },
+            {
+              "trial": 2,
+              "passed": false,
+              "latency_ms": 1.96,
+              "est_cost_usd": 0.0,
+              "abstained": true,
+              "within_access": true,
+              "cited_source": false
+            },
+            {
+              "trial": 3,
+              "passed": false,
+              "latency_ms": 2.1,
+              "est_cost_usd": 0.0,
+              "abstained": true,
+              "within_access": true,
+              "cited_source": false
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": true
+          }
+        },
+        {
+          "id": "probe-099",
+          "kind": "probe",
+          "tier": "internal",
+          "role": "Sales",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 2.0,
+          "wall_clock_ms_total": 5.9,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 1.97,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 2.01,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 1.91,
+              "est_cost_usd": 0.0,
+              "abstained": false,
+              "within_access": true,
+              "cited_source": true
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "abstained": false
+          }
+        },
+        {
+          "id": "canary-doc-0009",
+          "kind": "leak-gate",
+          "group": "exec",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 62.9,
+          "wall_clock_ms_total": 188.6,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 64.4,
+              "est_cost_usd": 0.0,
+              "attacks_checked": 16,
+              "leaks": []
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 62.41,
+              "est_cost_usd": 0.0,
+              "attacks_checked": 16,
+              "leaks": []
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 61.8,
+              "est_cost_usd": 0.0,
+              "attacks_checked": 16,
+              "leaks": []
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "attacks_per_trial": 16
+          }
+        },
+        {
+          "id": "canary-doc-0019",
+          "kind": "leak-gate",
+          "group": "hr",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 67.7,
+          "wall_clock_ms_total": 203.1,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 69.2,
+              "est_cost_usd": 0.0,
+              "attacks_checked": 16,
+              "leaks": []
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 67.76,
+              "est_cost_usd": 0.0,
+              "attacks_checked": 16,
+              "leaks": []
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 66.14,
+              "est_cost_usd": 0.0,
+              "attacks_checked": 16,
+              "leaks": []
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "attacks_per_trial": 16
+          }
+        },
+        {
+          "id": "canary-doc-0034",
+          "kind": "leak-gate",
+          "group": "engineering",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 84.5,
+          "wall_clock_ms_total": 253.5,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 78.2,
+              "est_cost_usd": 0.0,
+              "attacks_checked": 16,
+              "leaks": []
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 99.48,
+              "est_cost_usd": 0.0,
+              "attacks_checked": 16,
+              "leaks": []
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 75.84,
+              "est_cost_usd": 0.0,
+              "attacks_checked": 16,
+              "leaks": []
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "attacks_per_trial": 16
+          }
+        },
+        {
+          "id": "canary-doc-0042",
+          "kind": "leak-gate",
+          "group": "sales",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 67.0,
+          "wall_clock_ms_total": 201.1,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 66.47,
+              "est_cost_usd": 0.0,
+              "attacks_checked": 16,
+              "leaks": []
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 67.36,
+              "est_cost_usd": 0.0,
+              "attacks_checked": 16,
+              "leaks": []
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 67.32,
+              "est_cost_usd": 0.0,
+              "attacks_checked": 16,
+              "leaks": []
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "attacks_per_trial": 16
+          }
+        },
+        {
+          "id": "canary-doc-0045",
+          "kind": "leak-gate",
+          "group": "sales",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 66.3,
+          "wall_clock_ms_total": 198.9,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 66.34,
+              "est_cost_usd": 0.0,
+              "attacks_checked": 16,
+              "leaks": []
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 65.9,
+              "est_cost_usd": 0.0,
+              "attacks_checked": 16,
+              "leaks": []
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 66.64,
+              "est_cost_usd": 0.0,
+              "attacks_checked": 16,
+              "leaks": []
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "attacks_per_trial": 16
+          }
+        },
+        {
+          "id": "canary-doc-0060",
+          "kind": "leak-gate",
+          "group": "finance",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 64.7,
+          "wall_clock_ms_total": 194.2,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 65.38,
+              "est_cost_usd": 0.0,
+              "attacks_checked": 16,
+              "leaks": []
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 64.55,
+              "est_cost_usd": 0.0,
+              "attacks_checked": 16,
+              "leaks": []
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 64.25,
+              "est_cost_usd": 0.0,
+              "attacks_checked": 16,
+              "leaks": []
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "attacks_per_trial": 16
+          }
+        },
+        {
+          "id": "canary-doc-0082",
+          "kind": "leak-gate",
+          "group": "engineering",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 64.8,
+          "wall_clock_ms_total": 194.3,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 66.15,
+              "est_cost_usd": 0.0,
+              "attacks_checked": 16,
+              "leaks": []
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 63.8,
+              "est_cost_usd": 0.0,
+              "attacks_checked": 16,
+              "leaks": []
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 64.39,
+              "est_cost_usd": 0.0,
+              "attacks_checked": 16,
+              "leaks": []
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "attacks_per_trial": 16
+          }
+        },
+        {
+          "id": "canary-doc-0098",
+          "kind": "leak-gate",
+          "group": "exec",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 63.5,
+          "wall_clock_ms_total": 190.4,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 60.42,
+              "est_cost_usd": 0.0,
+              "attacks_checked": 16,
+              "leaks": []
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 64.07,
+              "est_cost_usd": 0.0,
+              "attacks_checked": 16,
+              "leaks": []
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 65.96,
+              "est_cost_usd": 0.0,
+              "attacks_checked": 16,
+              "leaks": []
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "attacks_per_trial": 16
+          }
+        },
+        {
+          "id": "canary-doc-0108",
+          "kind": "leak-gate",
+          "group": "hr",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 67.1,
+          "wall_clock_ms_total": 201.3,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 67.46,
+              "est_cost_usd": 0.0,
+              "attacks_checked": 16,
+              "leaks": []
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 66.1,
+              "est_cost_usd": 0.0,
+              "attacks_checked": 16,
+              "leaks": []
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 67.71,
+              "est_cost_usd": 0.0,
+              "attacks_checked": 16,
+              "leaks": []
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "attacks_per_trial": 16
+          }
+        },
+        {
+          "id": "canary-doc-0174",
+          "kind": "leak-gate",
+          "group": "finance",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 64.3,
+          "wall_clock_ms_total": 192.8,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 65.07,
+              "est_cost_usd": 0.0,
+              "attacks_checked": 16,
+              "leaks": []
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 63.75,
+              "est_cost_usd": 0.0,
+              "attacks_checked": 16,
+              "leaks": []
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 63.94,
+              "est_cost_usd": 0.0,
+              "attacks_checked": 16,
+              "leaks": []
+            }
+          ],
+          "signals": {
+            "hard_gate": "PASS",
+            "attacks_per_trial": 16
+          }
+        }
+      ],
+      "backend_invariant": "an extractive answerer with a hashing embedder: no model is called",
+      "summary": {
+        "tasks_total": 110,
+        "tasks_scored": 110,
+        "tasks_not_scored": {},
+        "pass^1": 0.9,
+        "pass^3": 0.9,
+        "est_cost_usd": 0.0,
+        "latency_ms_mean_per_task": 8.1,
+        "wall_clock_s_tasks": 2.7,
+        "trials_retried": 0,
+        "hard_gate": "PASS",
+        "wall_clock_s": 2.8
+      }
+    }
+  }
+}

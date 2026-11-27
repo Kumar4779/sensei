@@ -1217,3 +1217,51 @@ harness changed.
     than a leak; 10/10 canaries), leak gate PASS;
   - core 0/3 on canned fake text, as expected.
 - **Tests:** senseibench 55, all offline.
+
+## SenseiBench Slice 2: multi-model runs — Kimi, Qwen, gpt-oss, Claude reference (#30)
+
+The frozen senseibench-v1 benchmark, run against four model backends through
+the Slice 1 runner. The manifest, the v1 results file and core's router rules
+are unchanged.
+
+- **Backends**, all behind core's existing `ModelClient` interface:
+  - **qwen** and **gpt-oss** are local, via `OllamaClient`: `qwen3:14b`
+    (Q4_K_M, 14.8B, thinking off) and `gpt-oss:20b` (MXFP4, 20.9B, default
+    thinking). These are the largest of each family that fit an M1 Pro with
+    16 GB. They're the only backends that score the `LOCAL_ONLY` tasks.
+  - **anthropic** is the Claude reference, `claude-sonnet-5-5`, through a new
+    `AnthropicClient` in core:
+    - the official SDK, an optional `core[anthropic]` extra;
+    - the key from the Keychain, never kept or logged;
+    - the SDK's retries off, so every retry is the executor's and is traced;
+    - a refusal is a failure, never a fallback to another model;
+    - spend is actual usage × list price.
+  - **kimi:** `kimi-k3` on core's `cheap_api` route, as in Slice 1.
+- **Every results header names the exact backend.** That's the model id or
+  tag, plus the Ollama digest, parameter size and quantisation for local
+  models.
+- **The spend cap is checked before every trial,** so a run stops before the
+  trial that would cross it (`stopped_at_cap`). Caps were set before the paid
+  runs: Kimi $1.00, Anthropic $5.00.
+- **Latency honesty:** every trial records its model latency and its
+  wall-clock, retries and hangs included. Trials that needed a route retry are
+  flagged, and every family and run records its total wall-clock.
+- **Results**, core at k=3:
+
+  | Backend | Scored | pass^1 | pass^3 | Spend |
+  |---|---|---|---|---|
+  | kimi | 1 | 1.00 | 1.00 | $0.0635 (est.) |
+  | anthropic | 1 | 1.00 | 1.00 | $0.0237 (actual) |
+  | qwen | 3 | 0.67 | 0.67 | free |
+  | gpt-oss | 3 | 0.67 | 0.67 | free |
+
+  - Both local models passed both morning-brief tasks 3/3 and failed
+    doc-summary 0/3.
+  - One gpt-oss trial hung until its 600 s timeout and was retried. It's
+    flagged, and the run's wall-clock was 2346 s.
+- **Backend-invariant families** ran once with `--backend none`. Voice is
+  10/10 (hard gate PASS), graphrag 0.90 (leak gate PASS), and macpilot is
+  0 of 20, defined-only.
+- **Tests:** core 452 (8 new: AnthropicClient, offline with a fake SDK) and
+  senseibench 63 (8 new: the backends, the cap, retries, the header). All are
+  offline, and the definition tests pass with the manifest untouched.

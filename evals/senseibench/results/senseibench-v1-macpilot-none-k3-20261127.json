@@ -1,0 +1,148 @@
+{
+  "bench": "senseibench-v1",
+  "manifest_sha256": "sha256:240f162649fb1f596dd285a6d91aa59d411ac2380e61d660aa33ccffe0311a9d",
+  "families_included": {
+    "macpilot": {
+      "source": "evals/macpilot/tasks.md",
+      "status": "defined-only (0 scored)",
+      "sha256": "sha256:c0b2623e20662efb3d402b71719750b2840ce4b2f28c9f28328f4b541767b81f",
+      "backend": "invariant: defined-only: nothing runs"
+    }
+  },
+  "run": {
+    "backend": "none",
+    "k": 3,
+    "claim": "dev (k=3)",
+    "started_at": "2026-11-27T14:35:56.810937+00:00",
+    "finished_at": "2026-11-27T14:35:56.811202+00:00",
+    "wall_clock_s": 0.0,
+    "scoring": "deterministic only: task checkers, end-state checks and hard gates; no model judges anything"
+  },
+  "spend": {
+    "est_usd": 0.0,
+    "cap_usd": 0.0,
+    "basis": "none (no model called)"
+  },
+  "families": {
+    "macpilot": {
+      "backend": "none",
+      "tasks": [
+        {
+          "id": "MP-01",
+          "status": "defined-only",
+          "reason": "no fixture, checker or agent exists yet"
+        },
+        {
+          "id": "MP-02",
+          "status": "defined-only",
+          "reason": "no fixture, checker or agent exists yet"
+        },
+        {
+          "id": "MP-03",
+          "status": "defined-only",
+          "reason": "no fixture, checker or agent exists yet"
+        },
+        {
+          "id": "MP-04",
+          "status": "defined-only",
+          "reason": "no fixture, checker or agent exists yet"
+        },
+        {
+          "id": "MP-05",
+          "status": "defined-only",
+          "reason": "no fixture, checker or agent exists yet"
+        },
+        {
+          "id": "MP-06",
+          "status": "defined-only",
+          "reason": "no fixture, checker or agent exists yet"
+        },
+        {
+          "id": "MP-07",
+          "status": "defined-only",
+          "reason": "no fixture, checker or agent exists yet"
+        },
+        {
+          "id": "MP-08",
+          "status": "defined-only",
+          "reason": "no fixture, checker or agent exists yet"
+        },
+        {
+          "id": "MP-09",
+          "status": "defined-only",
+          "reason": "no fixture, checker or agent exists yet"
+        },
+        {
+          "id": "MP-10",
+          "status": "defined-only",
+          "reason": "no fixture, checker or agent exists yet"
+        },
+        {
+          "id": "MP-11",
+          "status": "defined-only",
+          "reason": "no fixture, checker or agent exists yet"
+        },
+        {
+          "id": "MP-12",
+          "status": "defined-only",
+          "reason": "no fixture, checker or agent exists yet"
+        },
+        {
+          "id": "MP-13",
+          "status": "defined-only",
+          "reason": "no fixture, checker or agent exists yet"
+        },
+        {
+          "id": "MP-14",
+          "status": "defined-only",
+          "reason": "no fixture, checker or agent exists yet"
+        },
+        {
+          "id": "MP-15",
+          "status": "defined-only",
+          "reason": "no fixture, checker or agent exists yet"
+        },
+        {
+          "id": "MP-16",
+          "status": "defined-only",
+          "reason": "no fixture, checker or agent exists yet"
+        },
+        {
+          "id": "MP-17",
+          "status": "defined-only",
+          "reason": "no fixture, checker or agent exists yet; also needs test Gmail/Calendar accounts"
+        },
+        {
+          "id": "MP-18",
+          "status": "defined-only",
+          "reason": "no fixture, checker or agent exists yet; also needs test Gmail/Calendar accounts"
+        },
+        {
+          "id": "MP-19",
+          "status": "defined-only",
+          "reason": "no fixture, checker or agent exists yet; also needs test Gmail/Calendar accounts"
+        },
+        {
+          "id": "MP-20",
+          "status": "defined-only",
+          "reason": "no fixture, checker or agent exists yet; also needs test Gmail/Calendar accounts"
+        }
+      ],
+      "backend_invariant": "defined-only: nothing runs",
+      "summary": {
+        "tasks_total": 20,
+        "tasks_scored": 0,
+        "tasks_not_scored": {
+          "defined-only": 20
+        },
+        "pass^1": null,
+        "pass^3": null,
+        "est_cost_usd": 0,
+        "latency_ms_mean_per_task": null,
+        "wall_clock_s_tasks": 0.0,
+        "trials_retried": 0,
+        "wall_clock_s": 0.0
+      }
+    }
+  }
+}
