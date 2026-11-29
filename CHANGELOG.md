@@ -1265,3 +1265,30 @@ are unchanged.
 - **Tests:** core 452 (8 new: AnthropicClient, offline with a fake SDK) and
   senseibench 63 (8 new: the backends, the cap, retries, the header). All are
   offline, and the definition tests pass with the manifest untouched.
+
+## SenseiBench v1: the technical report (#32)
+
+A paper-style report on senseibench-v1 at `evals/senseibench/REPORT.md`, built from the committed results files. No
+model was rerun.
+
+- **Seven sections:** Abstract, Method, Results, Analysis, Limitations, Reproducibility and Future work.
+- **Evidence labels:** every claim cites one of nine evidence files (E1–E9), each with its SHA-256, plus the family
+  version.
+  - E1–E8 are the Slice 1 Kimi smoke run and the seven Slice 2 results files.
+  - E9 is the Voice Lab harness result that holds the confirmation-echo ablation. It's cited, not re-derived.
+- **Numbers can't drift.** `evals/senseibench/report.py` renders the report from `report.template.md`, whose numbers
+  are all placeholders computed from those files.
+  - Values are quoted at their source's precision, and milliseconds are shifted to seconds exactly.
+  - Kimi's figures carry "(estimate)" automatically, wherever they appear.
+  - `report.py check` fails on a bare number in the template, on a placeholder with no source, and on a `REPORT.md`
+    that no longer matches the template and the files.
+  - The senseibench CI job runs the check, offline.
+- **Findings the files support:**
+  - **The local-vs-API gap is one task, doc-summary.** Both local models failed it in every trial by omitting a
+    `key_points` fact. qwen failed after a repair every time; gpt-oss's in-loop verifier twice accepted a draft that
+    the checker then failed, so no repair ran.
+  - **gpt-oss's wall-clock** (2346.1 s) is dominated by one retried trial, whose 603.1621 s gap matches the 600.0 s
+    timeout.
+  - **The Slice 1 Kimi file** doesn't record the retry its README describes.
+- **Tests:** senseibench 71 (8 new: the report check, bare-number detection, estimate labels, source precision,
+  provenance and drift detection).

@@ -209,3 +209,8 @@ jobs:
           if grep -qE '[0-9]+ skipped' pytest.log; then
             echo "::error::SenseiBench tests were skipped in CI"; exit 1
           fi
+
+      # The technical report (#32): every number REPORT.md quotes regenerates from the committed results files.
+      # Offline and read-only: no model is called.
+      - name: Check the SenseiBench report's numbers against the results files
+        run: python evals/senseibench/report.py check
