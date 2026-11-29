@@ -46,6 +46,15 @@ reads ground truth. The agent under test gets what it always gets: core a
 sandboxed fixture, voice the heard transcript, GraphRAG a question and a role.
 A test checks that agent code never names an eval or ground-truth path.
 
+## Technical report
+
+[`REPORT.md`](REPORT.md) is the paper-style report on senseibench-v1 (#32). It covers the method, the results per
+family × backend, the analysis, the limitations, reproducibility and future work.
+
+It's rendered from `report.template.md` by `report.py`, which takes every number from the committed results files.
+The template holds no hand-typed numbers, and CI runs `python evals/senseibench/report.py check`, so a quoted number
+can't drift from its evidence. Edit the template, never `REPORT.md`, then run `report.py render`.
+
 ## Running it
 
 ```
