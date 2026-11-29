@@ -32,6 +32,7 @@ from sensei_core.ledger import CostLedger
 from sensei_core.manifests import ManifestGuard, ManifestTamperError
 from sensei_core.runs import PROCESS_ID, ResumeDiverged, RunStore
 from sensei_core.router import ModelClient, RouteDecision, RouteRequest, Router, RoutingError
+from sensei_core.calibrated import CalibratedPolicy
 from sensei_core.shadow import COST_BASIS as SHADOW_COST_BASIS
 from sensei_core.shadow import ShadowPolicy, est_input_cost
 from sensei_core.trace import TraceWriter, read_events
@@ -133,6 +134,7 @@ class Executor:
         budgets: SpendCaps | None = None,
         kill_switch: KillSwitch | None = None,
         runs: RunStore | None = None,
+        calibrated: CalibratedPolicy | None = None,
     ) -> None:
         self._router = router
         self._clients = dict(clients)
@@ -151,6 +153,8 @@ class Executor:
         # Slice 30: decides on every run in shadow; never executed, never calls a model.
         self.shadow = ShadowPolicy(router.routes)
         self.runs = runs  # Slice 31: crash-safe run records; None = no records (tests, library use)
+        # Routing Slice 1 (#34): per-family calibrated routing. None = the rules decide everywhere (the default).
+        self.calibrated = calibrated
 
     @property
     def routes(self) -> dict[str, Route]:
@@ -278,6 +282,24 @@ class Executor:
             },
         )
 
+    def _calibrate(self, request: RouteRequest, rules: RouteDecision) -> RouteDecision:
+        """The calibrated route for an enabled, graduated family (traced with its evidence); else the rules'."""
+        if self.calibrated is None:
+            return rules
+        family = getattr(self._scope, "family", None)
+        calibrated, why = self.calibrated.decide(family, request, rules, self._router.routes, set(self._clients))
+        if calibrated is None:
+            if family in self.calibrated.enabled:  # an enabled family the rules decided after all: say why
+                self._event("calibrated_skipped", {"policy": self.calibrated.name, "task_family": family,
+                                                   "route": rules.route, "reason": why})
+            return rules
+        self._event("calibrated_decision", {
+            "policy": self.calibrated.name, "task_family": family, "route": calibrated.route,
+            "model": calibrated.model, "rules_route": rules.route, "agree": calibrated.route == rules.route,
+            "reason": calibrated.reason, "evidence": calibrated.evidence,
+        })
+        return RouteDecision(calibrated.route, calibrated.model, f"calibrated: {calibrated.reason}")
+
     def _event(self, event_type: str, payload: dict) -> None:
         if self._trace is not None:
             self._trace.write(event_type, payload)
@@ -330,8 +352,9 @@ class Executor:
         spent = 0.0
         try:
             request = RouteRequest(sensitivity_class, difficulty)
-            first = decision = self._router.decide(request)
-            self._shadow(request, first, prompt)  # Slice 30: one shadow decision per run
+            rules = self._router.decide(request)
+            first = decision = self._calibrate(request, rules)  # #34: the rules' route unless a family graduated
+            self._shadow(request, rules, prompt)  # Slice 30: one shadow decision per run, against the rules
             failures = 0
             while True:
                 try:

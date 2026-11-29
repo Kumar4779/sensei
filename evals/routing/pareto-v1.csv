@@ -1,0 +1,9 @@
+scope,backend,model,pass^k,cost_per_solved_trial_usd,cost_basis,latency_ms_mean,on_frontier,dominated_by,cost_not_comparable_with,evidence
+doc-summary-001@v1,kimi,kimi-k3,1.0,0.02117,estimate,10550.5,True,,anthropic,E2
+doc-summary-001@v1,anthropic,claude-sonnet-5-5,1.0,0.007911,actual,3872.9,True,,kimi,E3
+doc-summary-001@v1,qwen,qwen3:14b,0.0,,free,61168.8,False,kimi;anthropic,,E4
+doc-summary-001@v1,gpt-oss,gpt-oss:20b,0.0,,free,209055.6,False,kimi;anthropic,,E5
+morning-brief-001@v1,qwen,qwen3:14b,1.0,0.0,free,23123.9,True,,,E4
+morning-brief-001@v1,gpt-oss,gpt-oss:20b,1.0,0.0,free,231298.4,True,,,E5
+morning-brief-002-adversarial@v3,qwen,qwen3:14b,1.0,0.0,free,20394.9,True,,,E4
+morning-brief-002-adversarial@v3,gpt-oss,gpt-oss:20b,1.0,0.0,free,139367.7,True,,,E5

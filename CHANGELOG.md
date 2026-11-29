@@ -1292,3 +1292,47 @@ model was rerun.
   - **The Slice 1 Kimi file** doesn't record the retry its README describes.
 - **Tests:** senseibench 71 (8 new: the report check, bare-number detection, estimate labels, source precision,
   provenance and drift detection).
+
+## Calibrated routing: the evidence table, the Pareto frontier and per-family graduation (Routing Slice 1, #34)
+
+The shadow router's successor, earned per task family from the committed SenseiBench results. No new runs, no model
+calls, and no change to the bench, the report, core's privacy rules or the demo.
+
+- **A calibration generated from the committed evidence.** `evals/routing/calibrate.py` builds three files from the
+  committed results files (report.py's E1–E8 and its exact-number helpers):
+  - `packages/core/sensei_core/calibration.json`: a table row per family × backend, the Pareto data, the per-family
+    verdicts with their reasoning, and the shadow agreement;
+  - `evals/routing/pareto-v1.csv`;
+  - `evals/routing/ROUTING.md`, rendered from a template with no hand-typed numbers.
+
+  `calibrate.py check` runs in the senseibench CI job and fails if any of the three drifts from the evidence.
+- **The rules are enforced in code:**
+  - **`LOCAL_ONLY` sits above calibration.** It's checked first on every decision, and a `LOCAL_ONLY` family can't be
+    enabled.
+  - **An estimate is never ranked against an actual.** A pass^k tie across Kimi's estimate and Anthropic's actual is
+    decided on latency, with the reasoning recorded.
+  - **A calibrated choice must be a configured route** serving exactly the model the evidence measured. This is
+    re-checked against the live route table on every decision.
+  - **Only a run's first route is calibrated.** Retries and escalation stay with the rules.
+- **The verdicts:**
+  - **`doc_summary` graduates (selectable).** Its calibrated choice is `cheap_api` (`kimi-k3`), which is also the
+    rules choice. The anthropic reference ties it on pass^k and is faster, but it isn't a configured route, and its
+    cost isn't comparable with Kimi's estimate.
+  - **`morning_brief` stays on the rules** under the `LOCAL_ONLY` constraint. The configured local model
+    (`qwen3:8b`) was never measured.
+  - **Ad-hoc calls, voice, graphrag and macpilot** aren't calibrated.
+- **Shadow agreement** is computed from a committed, minimised extract of the logged `shadow_decision` events
+  (`evals/routing/shadow-decisions-20261127.jsonl`: routes, families and route→model maps only).
+  - **`doc_summary`:** the shadow policy agreed with the calibrated choice in 0 of 9 comparable decisions. It always
+    chose the unmeasured local route, which is the cheapest.
+  - **`morning_brief`:** it agreed in 16 of 16.
+- **The flag:** `[calibrated] enabled_families` in `packages/core/sensei_core/routing.toml`, empty by default.
+  - The gateway loads the policy when it starts. The demo builds its Executor without one.
+  - Enabling a family that hasn't graduated is refused at load.
+  - Every executed calibrated decision is traced (`calibrated_decision`) with the evidence row behind it.
+  - Reverting a family is removing it from the list.
+- **Tests, all offline:**
+  - core 468, 16 new: the flag, load-time refusal, `LOCAL_ONLY`, model mismatch, the retry rule, and the
+    calibrated route executing with fake clients;
+  - routing 16, new: drift, estimate-vs-actual, the Pareto edge cases, shadow comparability, extract minimisation;
+  - senseibench 72: the isolation test now covers `calibrated.py`.

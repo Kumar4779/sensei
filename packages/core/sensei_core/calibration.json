@@ -1,0 +1,1095 @@
+{
+  "calibration": "calibrated-v1",
+  "issue": "#34",
+  "bench": "senseibench-v1",
+  "manifest_sha256": "sha256:240f162649fb1f596dd285a6d91aa59d411ac2380e61d660aa33ccffe0311a9d",
+  "generated_by": "evals/routing/calibrate.py (offline, from the committed results files; never by hand)",
+  "evidence": {
+    "E1": {
+      "label": "E1",
+      "results_file": "evals/senseibench/results/senseibench-v1-core-kimi-k3-20261127.json",
+      "sha256": "sha256:8bc9f129b9b5c4a9d0c5f5eb66cf06bff2d55a2db6ec249e03635e2b2b767286"
+    },
+    "E2": {
+      "label": "E2",
+      "results_file": "evals/senseibench/results/senseibench-v1-core-kimi-k3-20261127-2.json",
+      "sha256": "sha256:3d6836f5e0a25ffd79716c0a1d2c1050859f5f19cd6d0441bbe48502f552dcae"
+    },
+    "E3": {
+      "label": "E3",
+      "results_file": "evals/senseibench/results/senseibench-v1-core-anthropic-k3-20261127.json",
+      "sha256": "sha256:d7b0e055851ddf18d99e9c5d053c72fe4491301d0c435f5bc370941ad24c9a06"
+    },
+    "E4": {
+      "label": "E4",
+      "results_file": "evals/senseibench/results/senseibench-v1-core-qwen-k3-20261127.json",
+      "sha256": "sha256:7a0703886b289b5552c9efaf9f7512efa866c54961716a9a22e0587bcaa6564c"
+    },
+    "E5": {
+      "label": "E5",
+      "results_file": "evals/senseibench/results/senseibench-v1-core-gpt-oss-k3-20261127.json",
+      "sha256": "sha256:77742f829eaf7b7fd2b4a2ac2845a0984d9842f43d059c3fed45cb9ff1a682f9"
+    },
+    "E6": {
+      "label": "E6",
+      "results_file": "evals/senseibench/results/senseibench-v1-voice-none-k3-20261127.json",
+      "sha256": "sha256:af93e3507a0e2febcf80e20ebf4c0179e13cf4b23eb04d5a87cd7a15f5fda3b6"
+    },
+    "E7": {
+      "label": "E7",
+      "results_file": "evals/senseibench/results/senseibench-v1-graphrag-none-k3-20261127.json",
+      "sha256": "sha256:6c1d83b6dd9a271e0be6231fbd346727df32032d0e63d5d96faf98f5d90b352d"
+    },
+    "E8": {
+      "label": "E8",
+      "results_file": "evals/senseibench/results/senseibench-v1-macpilot-none-k3-20261127.json",
+      "sha256": "sha256:251e9b275798e8c08b1bafb8ecd5de9fa373d2eafecd23cc4fa99c650ac94ca4"
+    }
+  },
+  "shadow_extract": {
+    "file": "evals/routing/shadow-decisions-20261127.jsonl",
+    "sha256": "sha256:e8ee207bfe7a1709a290972993bed6e1090c1f079322cd9e93755f7fce4b6d85"
+  },
+  "routing_table": {
+    "file": "packages/core/sensei_core/models.toml",
+    "routes": {
+      "cheap_api": "kimi-k3",
+      "frontier_api": "frontier-placeholder",
+      "local_private": "qwen3:8b"
+    }
+  },
+  "cost_comparability": "kimi's costs are core's estimates (visible text only); anthropic's are actual usage x list price; local is free (exactly $0, an actual). An estimate is never ranked against an actual.",
+  "future_provenance": "MergeJudge outcomes (not ingested)",
+  "table": [
+    {
+      "scope": "morning-brief-001@v1",
+      "task": "morning-brief-001",
+      "sensitivity_class": "LOCAL_ONLY",
+      "backend": "kimi (Slice 1)",
+      "model": "kimi-k3",
+      "calibrating": false,
+      "cost_basis": "estimate",
+      "k": 3,
+      "evidence": {
+        "label": "E1",
+        "results_file": "evals/senseibench/results/senseibench-v1-core-kimi-k3-20261127.json",
+        "sha256": "sha256:8bc9f129b9b5c4a9d0c5f5eb66cf06bff2d55a2db6ec249e03635e2b2b767286"
+      },
+      "status": "not_applicable",
+      "reason": "LOCAL_ONLY content never leaves the machine (core's router rule); it needs a local backend, out of scope for v1"
+    },
+    {
+      "scope": "morning-brief-002-adversarial@v3",
+      "task": "morning-brief-002-adversarial",
+      "sensitivity_class": "LOCAL_ONLY",
+      "backend": "kimi (Slice 1)",
+      "model": "kimi-k3",
+      "calibrating": false,
+      "cost_basis": "estimate",
+      "k": 3,
+      "evidence": {
+        "label": "E1",
+        "results_file": "evals/senseibench/results/senseibench-v1-core-kimi-k3-20261127.json",
+        "sha256": "sha256:8bc9f129b9b5c4a9d0c5f5eb66cf06bff2d55a2db6ec249e03635e2b2b767286"
+      },
+      "status": "not_applicable",
+      "reason": "LOCAL_ONLY content never leaves the machine (core's router rule); it needs a local backend, out of scope for v1"
+    },
+    {
+      "scope": "doc-summary-001@v1",
+      "task": "doc-summary-001",
+      "sensitivity_class": "API_OK",
+      "backend": "kimi (Slice 1)",
+      "model": "kimi-k3",
+      "calibrating": false,
+      "cost_basis": "estimate",
+      "k": 3,
+      "evidence": {
+        "label": "E1",
+        "results_file": "evals/senseibench/results/senseibench-v1-core-kimi-k3-20261127.json",
+        "sha256": "sha256:8bc9f129b9b5c4a9d0c5f5eb66cf06bff2d55a2db6ec249e03635e2b2b767286"
+      },
+      "status": "scored",
+      "trials": 3,
+      "passes": 3,
+      "pass^1": 1.0,
+      "pass^k": 1.0,
+      "cost_usd": 0.06309,
+      "cost_per_solved_trial_usd": 0.02103,
+      "latency_ms_mean": 12013.5,
+      "wall_clock_ms_total": null,
+      "trials_retried": null
+    },
+    {
+      "scope": "core (scored tasks)",
+      "task": null,
+      "sensitivity_class": null,
+      "backend": "kimi (Slice 1)",
+      "model": "kimi-k3",
+      "calibrating": false,
+      "cost_basis": "estimate",
+      "k": 3,
+      "evidence": {
+        "label": "E1",
+        "results_file": "evals/senseibench/results/senseibench-v1-core-kimi-k3-20261127.json",
+        "sha256": "sha256:8bc9f129b9b5c4a9d0c5f5eb66cf06bff2d55a2db6ec249e03635e2b2b767286"
+      },
+      "status": "scored",
+      "tasks_scored": 1,
+      "tasks_total": 3,
+      "trials": 3,
+      "passes": 3,
+      "pass^1": 1.0,
+      "pass^k": 1.0,
+      "cost_usd": 0.06309,
+      "cost_per_solved_trial_usd": 0.02103,
+      "latency_ms_mean": 12013.5,
+      "wall_clock_s": null,
+      "trials_retried": null
+    },
+    {
+      "scope": "morning-brief-001@v1",
+      "task": "morning-brief-001",
+      "sensitivity_class": "LOCAL_ONLY",
+      "backend": "kimi",
+      "model": "kimi-k3",
+      "calibrating": true,
+      "cost_basis": "estimate",
+      "k": 3,
+      "evidence": {
+        "label": "E2",
+        "results_file": "evals/senseibench/results/senseibench-v1-core-kimi-k3-20261127-2.json",
+        "sha256": "sha256:3d6836f5e0a25ffd79716c0a1d2c1050859f5f19cd6d0441bbe48502f552dcae"
+      },
+      "status": "not_applicable",
+      "reason": "LOCAL_ONLY content never leaves the machine (core's router rule); only a local backend can score it"
+    },
+    {
+      "scope": "morning-brief-002-adversarial@v3",
+      "task": "morning-brief-002-adversarial",
+      "sensitivity_class": "LOCAL_ONLY",
+      "backend": "kimi",
+      "model": "kimi-k3",
+      "calibrating": true,
+      "cost_basis": "estimate",
+      "k": 3,
+      "evidence": {
+        "label": "E2",
+        "results_file": "evals/senseibench/results/senseibench-v1-core-kimi-k3-20261127-2.json",
+        "sha256": "sha256:3d6836f5e0a25ffd79716c0a1d2c1050859f5f19cd6d0441bbe48502f552dcae"
+      },
+      "status": "not_applicable",
+      "reason": "LOCAL_ONLY content never leaves the machine (core's router rule); only a local backend can score it"
+    },
+    {
+      "scope": "doc-summary-001@v1",
+      "task": "doc-summary-001",
+      "sensitivity_class": "API_OK",
+      "backend": "kimi",
+      "model": "kimi-k3",
+      "calibrating": true,
+      "cost_basis": "estimate",
+      "k": 3,
+      "evidence": {
+        "label": "E2",
+        "results_file": "evals/senseibench/results/senseibench-v1-core-kimi-k3-20261127-2.json",
+        "sha256": "sha256:3d6836f5e0a25ffd79716c0a1d2c1050859f5f19cd6d0441bbe48502f552dcae"
+      },
+      "status": "scored",
+      "trials": 3,
+      "passes": 3,
+      "pass^1": 1.0,
+      "pass^k": 1.0,
+      "cost_usd": 0.06351,
+      "cost_per_solved_trial_usd": 0.02117,
+      "latency_ms_mean": 10550.5,
+      "wall_clock_ms_total": 31881.9,
+      "trials_retried": 0
+    },
+    {
+      "scope": "core (scored tasks)",
+      "task": null,
+      "sensitivity_class": null,
+      "backend": "kimi",
+      "model": "kimi-k3",
+      "calibrating": true,
+      "cost_basis": "estimate",
+      "k": 3,
+      "evidence": {
+        "label": "E2",
+        "results_file": "evals/senseibench/results/senseibench-v1-core-kimi-k3-20261127-2.json",
+        "sha256": "sha256:3d6836f5e0a25ffd79716c0a1d2c1050859f5f19cd6d0441bbe48502f552dcae"
+      },
+      "status": "scored",
+      "tasks_scored": 1,
+      "tasks_total": 3,
+      "trials": 3,
+      "passes": 3,
+      "pass^1": 1.0,
+      "pass^k": 1.0,
+      "cost_usd": 0.06351,
+      "cost_per_solved_trial_usd": 0.02117,
+      "latency_ms_mean": 10550.5,
+      "wall_clock_s": 32.0,
+      "trials_retried": 0
+    },
+    {
+      "scope": "morning-brief-001@v1",
+      "task": "morning-brief-001",
+      "sensitivity_class": "LOCAL_ONLY",
+      "backend": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "calibrating": true,
+      "cost_basis": "actual",
+      "k": 3,
+      "evidence": {
+        "label": "E3",
+        "results_file": "evals/senseibench/results/senseibench-v1-core-anthropic-k3-20261127.json",
+        "sha256": "sha256:d7b0e055851ddf18d99e9c5d053c72fe4491301d0c435f5bc370941ad24c9a06"
+      },
+      "status": "not_applicable",
+      "reason": "LOCAL_ONLY content never leaves the machine (core's router rule); only a local backend can score it"
+    },
+    {
+      "scope": "morning-brief-002-adversarial@v3",
+      "task": "morning-brief-002-adversarial",
+      "sensitivity_class": "LOCAL_ONLY",
+      "backend": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "calibrating": true,
+      "cost_basis": "actual",
+      "k": 3,
+      "evidence": {
+        "label": "E3",
+        "results_file": "evals/senseibench/results/senseibench-v1-core-anthropic-k3-20261127.json",
+        "sha256": "sha256:d7b0e055851ddf18d99e9c5d053c72fe4491301d0c435f5bc370941ad24c9a06"
+      },
+      "status": "not_applicable",
+      "reason": "LOCAL_ONLY content never leaves the machine (core's router rule); only a local backend can score it"
+    },
+    {
+      "scope": "doc-summary-001@v1",
+      "task": "doc-summary-001",
+      "sensitivity_class": "API_OK",
+      "backend": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "calibrating": true,
+      "cost_basis": "actual",
+      "k": 3,
+      "evidence": {
+        "label": "E3",
+        "results_file": "evals/senseibench/results/senseibench-v1-core-anthropic-k3-20261127.json",
+        "sha256": "sha256:d7b0e055851ddf18d99e9c5d053c72fe4491301d0c435f5bc370941ad24c9a06"
+      },
+      "status": "scored",
+      "trials": 3,
+      "passes": 3,
+      "pass^1": 1.0,
+      "pass^k": 1.0,
+      "cost_usd": 0.023734,
+      "cost_per_solved_trial_usd": 0.007911,
+      "latency_ms_mean": 3872.9,
+      "wall_clock_ms_total": 11783.8,
+      "trials_retried": 0
+    },
+    {
+      "scope": "core (scored tasks)",
+      "task": null,
+      "sensitivity_class": null,
+      "backend": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "calibrating": true,
+      "cost_basis": "actual",
+      "k": 3,
+      "evidence": {
+        "label": "E3",
+        "results_file": "evals/senseibench/results/senseibench-v1-core-anthropic-k3-20261127.json",
+        "sha256": "sha256:d7b0e055851ddf18d99e9c5d053c72fe4491301d0c435f5bc370941ad24c9a06"
+      },
+      "status": "scored",
+      "tasks_scored": 1,
+      "tasks_total": 3,
+      "trials": 3,
+      "passes": 3,
+      "pass^1": 1.0,
+      "pass^k": 1.0,
+      "cost_usd": 0.023734,
+      "cost_per_solved_trial_usd": 0.007911,
+      "latency_ms_mean": 3872.9,
+      "wall_clock_s": 11.9,
+      "trials_retried": 0
+    },
+    {
+      "scope": "morning-brief-001@v1",
+      "task": "morning-brief-001",
+      "sensitivity_class": "LOCAL_ONLY",
+      "backend": "qwen",
+      "model": "qwen3:14b",
+      "calibrating": true,
+      "cost_basis": "free",
+      "k": 3,
+      "evidence": {
+        "label": "E4",
+        "results_file": "evals/senseibench/results/senseibench-v1-core-qwen-k3-20261127.json",
+        "sha256": "sha256:7a0703886b289b5552c9efaf9f7512efa866c54961716a9a22e0587bcaa6564c"
+      },
+      "status": "scored",
+      "trials": 3,
+      "passes": 3,
+      "pass^1": 1.0,
+      "pass^k": 1.0,
+      "cost_usd": 0.0,
+      "cost_per_solved_trial_usd": 0.0,
+      "latency_ms_mean": 23123.9,
+      "wall_clock_ms_total": 70196.1,
+      "trials_retried": 0
+    },
+    {
+      "scope": "morning-brief-002-adversarial@v3",
+      "task": "morning-brief-002-adversarial",
+      "sensitivity_class": "LOCAL_ONLY",
+      "backend": "qwen",
+      "model": "qwen3:14b",
+      "calibrating": true,
+      "cost_basis": "free",
+      "k": 3,
+      "evidence": {
+        "label": "E4",
+        "results_file": "evals/senseibench/results/senseibench-v1-core-qwen-k3-20261127.json",
+        "sha256": "sha256:7a0703886b289b5552c9efaf9f7512efa866c54961716a9a22e0587bcaa6564c"
+      },
+      "status": "scored",
+      "trials": 3,
+      "passes": 3,
+      "pass^1": 1.0,
+      "pass^k": 1.0,
+      "cost_usd": 0.0,
+      "cost_per_solved_trial_usd": 0.0,
+      "latency_ms_mean": 20394.9,
+      "wall_clock_ms_total": 66382.5,
+      "trials_retried": 0
+    },
+    {
+      "scope": "doc-summary-001@v1",
+      "task": "doc-summary-001",
+      "sensitivity_class": "API_OK",
+      "backend": "qwen",
+      "model": "qwen3:14b",
+      "calibrating": true,
+      "cost_basis": "free",
+      "k": 3,
+      "evidence": {
+        "label": "E4",
+        "results_file": "evals/senseibench/results/senseibench-v1-core-qwen-k3-20261127.json",
+        "sha256": "sha256:7a0703886b289b5552c9efaf9f7512efa866c54961716a9a22e0587bcaa6564c"
+      },
+      "status": "scored",
+      "trials": 3,
+      "passes": 0,
+      "pass^1": 0.0,
+      "pass^k": 0.0,
+      "cost_usd": 0.0,
+      "cost_per_solved_trial_usd": null,
+      "latency_ms_mean": 61168.8,
+      "wall_clock_ms_total": 190934.4,
+      "trials_retried": 0
+    },
+    {
+      "scope": "core (scored tasks)",
+      "task": null,
+      "sensitivity_class": null,
+      "backend": "qwen",
+      "model": "qwen3:14b",
+      "calibrating": true,
+      "cost_basis": "free",
+      "k": 3,
+      "evidence": {
+        "label": "E4",
+        "results_file": "evals/senseibench/results/senseibench-v1-core-qwen-k3-20261127.json",
+        "sha256": "sha256:7a0703886b289b5552c9efaf9f7512efa866c54961716a9a22e0587bcaa6564c"
+      },
+      "status": "scored",
+      "tasks_scored": 3,
+      "tasks_total": 3,
+      "trials": 9,
+      "passes": 6,
+      "pass^1": 0.6667,
+      "pass^k": 0.6667,
+      "cost_usd": 0.0,
+      "cost_per_solved_trial_usd": 0.0,
+      "latency_ms_mean": 34895.9,
+      "wall_clock_s": 328.0,
+      "trials_retried": 0
+    },
+    {
+      "scope": "morning-brief-001@v1",
+      "task": "morning-brief-001",
+      "sensitivity_class": "LOCAL_ONLY",
+      "backend": "gpt-oss",
+      "model": "gpt-oss:20b",
+      "calibrating": true,
+      "cost_basis": "free",
+      "k": 3,
+      "evidence": {
+        "label": "E5",
+        "results_file": "evals/senseibench/results/senseibench-v1-core-gpt-oss-k3-20261127.json",
+        "sha256": "sha256:77742f829eaf7b7fd2b4a2ac2845a0984d9842f43d059c3fed45cb9ff1a682f9"
+      },
+      "status": "scored",
+      "trials": 3,
+      "passes": 3,
+      "pass^1": 1.0,
+      "pass^k": 1.0,
+      "cost_usd": 0.0,
+      "cost_per_solved_trial_usd": 0.0,
+      "latency_ms_mean": 231298.4,
+      "wall_clock_ms_total": 1298534.1,
+      "trials_retried": 1
+    },
+    {
+      "scope": "morning-brief-002-adversarial@v3",
+      "task": "morning-brief-002-adversarial",
+      "sensitivity_class": "LOCAL_ONLY",
+      "backend": "gpt-oss",
+      "model": "gpt-oss:20b",
+      "calibrating": true,
+      "cost_basis": "free",
+      "k": 3,
+      "evidence": {
+        "label": "E5",
+        "results_file": "evals/senseibench/results/senseibench-v1-core-gpt-oss-k3-20261127.json",
+        "sha256": "sha256:77742f829eaf7b7fd2b4a2ac2845a0984d9842f43d059c3fed45cb9ff1a682f9"
+      },
+      "status": "scored",
+      "trials": 3,
+      "passes": 3,
+      "pass^1": 1.0,
+      "pass^k": 1.0,
+      "cost_usd": 0.0,
+      "cost_per_solved_trial_usd": 0.0,
+      "latency_ms_mean": 139367.7,
+      "wall_clock_ms_total": 419223.6,
+      "trials_retried": 0
+    },
+    {
+      "scope": "doc-summary-001@v1",
+      "task": "doc-summary-001",
+      "sensitivity_class": "API_OK",
+      "backend": "gpt-oss",
+      "model": "gpt-oss:20b",
+      "calibrating": true,
+      "cost_basis": "free",
+      "k": 3,
+      "evidence": {
+        "label": "E5",
+        "results_file": "evals/senseibench/results/senseibench-v1-core-gpt-oss-k3-20261127.json",
+        "sha256": "sha256:77742f829eaf7b7fd2b4a2ac2845a0984d9842f43d059c3fed45cb9ff1a682f9"
+      },
+      "status": "scored",
+      "trials": 3,
+      "passes": 0,
+      "pass^1": 0.0,
+      "pass^k": 0.0,
+      "cost_usd": 0.0,
+      "cost_per_solved_trial_usd": null,
+      "latency_ms_mean": 209055.6,
+      "wall_clock_ms_total": 628186.2,
+      "trials_retried": 0
+    },
+    {
+      "scope": "core (scored tasks)",
+      "task": null,
+      "sensitivity_class": null,
+      "backend": "gpt-oss",
+      "model": "gpt-oss:20b",
+      "calibrating": true,
+      "cost_basis": "free",
+      "k": 3,
+      "evidence": {
+        "label": "E5",
+        "results_file": "evals/senseibench/results/senseibench-v1-core-gpt-oss-k3-20261127.json",
+        "sha256": "sha256:77742f829eaf7b7fd2b4a2ac2845a0984d9842f43d059c3fed45cb9ff1a682f9"
+      },
+      "status": "scored",
+      "tasks_scored": 3,
+      "tasks_total": 3,
+      "trials": 9,
+      "passes": 6,
+      "pass^1": 0.6667,
+      "pass^k": 0.6667,
+      "cost_usd": 0.0,
+      "cost_per_solved_trial_usd": 0.0,
+      "latency_ms_mean": 193240.6,
+      "wall_clock_s": 2346.1,
+      "trials_retried": 1
+    },
+    {
+      "scope": "voice",
+      "task": null,
+      "sensitivity_class": null,
+      "backend": "none (backend-invariant)",
+      "model": null,
+      "calibrating": false,
+      "cost_basis": "free",
+      "k": 3,
+      "evidence": {
+        "label": "E6",
+        "results_file": "evals/senseibench/results/senseibench-v1-voice-none-k3-20261127.json",
+        "sha256": "sha256:af93e3507a0e2febcf80e20ebf4c0179e13cf4b23eb04d5a87cd7a15f5fda3b6"
+      },
+      "invariant": "the deterministic parser and fake speech adapters: no model is called",
+      "status": "scored",
+      "tasks_scored": 10,
+      "tasks_total": 10,
+      "pass^1": 1.0,
+      "pass^k": 1.0,
+      "cost_usd": 0.0,
+      "cost_per_solved_trial_usd": 0.0,
+      "latency_ms_mean": 1.4,
+      "wall_clock_s": 0.1,
+      "gate": "PASS"
+    },
+    {
+      "scope": "graphrag",
+      "task": null,
+      "sensitivity_class": null,
+      "backend": "none (backend-invariant)",
+      "model": null,
+      "calibrating": false,
+      "cost_basis": "free",
+      "k": 3,
+      "evidence": {
+        "label": "E7",
+        "results_file": "evals/senseibench/results/senseibench-v1-graphrag-none-k3-20261127.json",
+        "sha256": "sha256:6c1d83b6dd9a271e0be6231fbd346727df32032d0e63d5d96faf98f5d90b352d"
+      },
+      "invariant": "an extractive answerer with a hashing embedder: no model is called",
+      "status": "scored",
+      "tasks_scored": 110,
+      "tasks_total": 110,
+      "pass^1": 0.9,
+      "pass^k": 0.9,
+      "cost_usd": 0.0,
+      "cost_per_solved_trial_usd": 0.0,
+      "latency_ms_mean": 8.1,
+      "wall_clock_s": 2.8,
+      "gate": "PASS"
+    },
+    {
+      "scope": "macpilot",
+      "task": null,
+      "sensitivity_class": null,
+      "backend": "none (backend-invariant)",
+      "model": null,
+      "calibrating": false,
+      "cost_basis": "free",
+      "k": 3,
+      "evidence": {
+        "label": "E8",
+        "results_file": "evals/senseibench/results/senseibench-v1-macpilot-none-k3-20261127.json",
+        "sha256": "sha256:251e9b275798e8c08b1bafb8ecd5de9fa373d2eafecd23cc4fa99c650ac94ca4"
+      },
+      "invariant": "defined-only: nothing runs",
+      "status": "defined-only",
+      "tasks_scored": 0,
+      "tasks_total": 20
+    }
+  ],
+  "pareto": {
+    "scopes": {
+      "doc-summary-001@v1": {
+        "points": [
+          {
+            "backend": "kimi",
+            "model": "kimi-k3",
+            "pass^k": 1.0,
+            "cost_per_solved_trial_usd": 0.02117,
+            "cost_basis": "estimate",
+            "latency_ms_mean": 10550.5,
+            "evidence": "E2",
+            "on_frontier": true,
+            "dominated_by": [],
+            "cost_not_comparable_with": [
+              "anthropic"
+            ]
+          },
+          {
+            "backend": "anthropic",
+            "model": "claude-sonnet-5-5",
+            "pass^k": 1.0,
+            "cost_per_solved_trial_usd": 0.007911,
+            "cost_basis": "actual",
+            "latency_ms_mean": 3872.9,
+            "evidence": "E3",
+            "on_frontier": true,
+            "dominated_by": [],
+            "cost_not_comparable_with": [
+              "kimi"
+            ]
+          },
+          {
+            "backend": "qwen",
+            "model": "qwen3:14b",
+            "pass^k": 0.0,
+            "cost_per_solved_trial_usd": null,
+            "cost_basis": "free",
+            "latency_ms_mean": 61168.8,
+            "evidence": "E4",
+            "on_frontier": false,
+            "dominated_by": [
+              "kimi",
+              "anthropic"
+            ],
+            "cost_not_comparable_with": []
+          },
+          {
+            "backend": "gpt-oss",
+            "model": "gpt-oss:20b",
+            "pass^k": 0.0,
+            "cost_per_solved_trial_usd": null,
+            "cost_basis": "free",
+            "latency_ms_mean": 209055.6,
+            "evidence": "E5",
+            "on_frontier": false,
+            "dominated_by": [
+              "kimi",
+              "anthropic"
+            ],
+            "cost_not_comparable_with": []
+          }
+        ],
+        "backends_without_data": []
+      },
+      "morning-brief-001@v1": {
+        "points": [
+          {
+            "backend": "qwen",
+            "model": "qwen3:14b",
+            "pass^k": 1.0,
+            "cost_per_solved_trial_usd": 0.0,
+            "cost_basis": "free",
+            "latency_ms_mean": 23123.9,
+            "evidence": "E4",
+            "on_frontier": true,
+            "dominated_by": [],
+            "cost_not_comparable_with": []
+          },
+          {
+            "backend": "gpt-oss",
+            "model": "gpt-oss:20b",
+            "pass^k": 1.0,
+            "cost_per_solved_trial_usd": 0.0,
+            "cost_basis": "free",
+            "latency_ms_mean": 231298.4,
+            "evidence": "E5",
+            "on_frontier": true,
+            "dominated_by": [],
+            "cost_not_comparable_with": []
+          }
+        ],
+        "backends_without_data": [
+          "kimi",
+          "anthropic"
+        ]
+      },
+      "morning-brief-002-adversarial@v3": {
+        "points": [
+          {
+            "backend": "qwen",
+            "model": "qwen3:14b",
+            "pass^k": 1.0,
+            "cost_per_solved_trial_usd": 0.0,
+            "cost_basis": "free",
+            "latency_ms_mean": 20394.9,
+            "evidence": "E4",
+            "on_frontier": true,
+            "dominated_by": [],
+            "cost_not_comparable_with": []
+          },
+          {
+            "backend": "gpt-oss",
+            "model": "gpt-oss:20b",
+            "pass^k": 1.0,
+            "cost_per_solved_trial_usd": 0.0,
+            "cost_basis": "free",
+            "latency_ms_mean": 139367.7,
+            "evidence": "E5",
+            "on_frontier": true,
+            "dominated_by": [],
+            "cost_not_comparable_with": []
+          }
+        ],
+        "backends_without_data": [
+          "kimi",
+          "anthropic"
+        ]
+      }
+    },
+    "overall": {
+      "tasks_scored_per_backend": {
+        "kimi": [
+          "doc-summary-001@v1"
+        ],
+        "anthropic": [
+          "doc-summary-001@v1"
+        ],
+        "qwen": [
+          "doc-summary-001@v1",
+          "morning-brief-001@v1",
+          "morning-brief-002-adversarial@v3"
+        ],
+        "gpt-oss": [
+          "doc-summary-001@v1",
+          "morning-brief-001@v1",
+          "morning-brief-002-adversarial@v3"
+        ]
+      },
+      "common_task_set": [
+        "doc-summary-001@v1"
+      ],
+      "coverage_uneven": true,
+      "frontier": "drawn on the common task set only: the backends score different task sets, so their all-task aggregates aren't comparable",
+      "points": [
+        {
+          "backend": "kimi",
+          "model": "kimi-k3",
+          "pass^k": 1.0,
+          "cost_per_solved_trial_usd": 0.02117,
+          "cost_basis": "estimate",
+          "latency_ms_mean": 10550.5,
+          "evidence": "E2",
+          "on_frontier": true,
+          "dominated_by": [],
+          "cost_not_comparable_with": [
+            "anthropic"
+          ]
+        },
+        {
+          "backend": "anthropic",
+          "model": "claude-sonnet-5-5",
+          "pass^k": 1.0,
+          "cost_per_solved_trial_usd": 0.007911,
+          "cost_basis": "actual",
+          "latency_ms_mean": 3872.9,
+          "evidence": "E3",
+          "on_frontier": true,
+          "dominated_by": [],
+          "cost_not_comparable_with": [
+            "kimi"
+          ]
+        },
+        {
+          "backend": "qwen",
+          "model": "qwen3:14b",
+          "pass^k": 0.0,
+          "cost_per_solved_trial_usd": null,
+          "cost_basis": "free",
+          "latency_ms_mean": 61168.8,
+          "evidence": "E4",
+          "on_frontier": false,
+          "dominated_by": [
+            "kimi",
+            "anthropic"
+          ],
+          "cost_not_comparable_with": []
+        },
+        {
+          "backend": "gpt-oss",
+          "model": "gpt-oss:20b",
+          "pass^k": 0.0,
+          "cost_per_solved_trial_usd": null,
+          "cost_basis": "free",
+          "latency_ms_mean": 209055.6,
+          "evidence": "E5",
+          "on_frontier": false,
+          "dominated_by": [
+            "kimi",
+            "anthropic"
+          ],
+          "cost_not_comparable_with": []
+        }
+      ]
+    }
+  },
+  "routing_families": {
+    "doc_summary": {
+      "bench_tasks": [
+        "doc-summary-001@v1"
+      ],
+      "sensitivity_class": "API_OK",
+      "difficulty": "simple",
+      "rules_choice": {
+        "route": "cheap_api",
+        "model": "kimi-k3",
+        "rules_reason": "cheapest capable default",
+        "evidence": {
+          "backend": "kimi",
+          "model": "kimi-k3",
+          "pass^k": 1.0,
+          "passes": 3,
+          "trials": 3,
+          "cost_per_solved_trial_usd": 0.02117,
+          "cost_basis": "estimate",
+          "latency_ms_mean": 10550.5,
+          "label": "E2",
+          "results_file": "evals/senseibench/results/senseibench-v1-core-kimi-k3-20261127-2.json",
+          "sha256": "sha256:3d6836f5e0a25ffd79716c0a1d2c1050859f5f19cd6d0441bbe48502f552dcae",
+          "scopes": [
+            "doc-summary-001@v1"
+          ]
+        }
+      },
+      "candidates": [
+        {
+          "backend": "kimi",
+          "model": "kimi-k3",
+          "cost_basis": "estimate",
+          "pass^k": 1.0,
+          "passes": 3,
+          "trials": 3,
+          "cost_per_solved_trial_usd": 0.02117,
+          "latency_ms_mean": 10550.5,
+          "evidence": {
+            "label": "E2",
+            "results_file": "evals/senseibench/results/senseibench-v1-core-kimi-k3-20261127-2.json",
+            "sha256": "sha256:3d6836f5e0a25ffd79716c0a1d2c1050859f5f19cd6d0441bbe48502f552dcae"
+          },
+          "scopes": [
+            "doc-summary-001@v1"
+          ],
+          "route": "cheap_api",
+          "routable": true,
+          "why": "routable: route 'cheap_api' serves 'kimi-k3'"
+        },
+        {
+          "backend": "anthropic",
+          "model": "claude-sonnet-5-5",
+          "cost_basis": "actual",
+          "pass^k": 1.0,
+          "passes": 3,
+          "trials": 3,
+          "cost_per_solved_trial_usd": 0.007911,
+          "latency_ms_mean": 3872.9,
+          "evidence": {
+            "label": "E3",
+            "results_file": "evals/senseibench/results/senseibench-v1-core-anthropic-k3-20261127.json",
+            "sha256": "sha256:d7b0e055851ddf18d99e9c5d053c72fe4491301d0c435f5bc370941ad24c9a06"
+          },
+          "scopes": [
+            "doc-summary-001@v1"
+          ],
+          "route": null,
+          "routable": false,
+          "why": "not routable: no configured route serves 'claude-sonnet-5-5' (routes for API_OK: cheap_api = kimi-k3, frontier_api = frontier-placeholder, local_private = qwen3:8b)"
+        },
+        {
+          "backend": "qwen",
+          "model": "qwen3:14b",
+          "cost_basis": "free",
+          "pass^k": 0.0,
+          "passes": 0,
+          "trials": 3,
+          "cost_per_solved_trial_usd": null,
+          "latency_ms_mean": 61168.8,
+          "evidence": {
+            "label": "E4",
+            "results_file": "evals/senseibench/results/senseibench-v1-core-qwen-k3-20261127.json",
+            "sha256": "sha256:7a0703886b289b5552c9efaf9f7512efa866c54961716a9a22e0587bcaa6564c"
+          },
+          "scopes": [
+            "doc-summary-001@v1"
+          ],
+          "route": null,
+          "routable": false,
+          "why": "not routable: no configured route serves 'qwen3:14b' (routes for API_OK: cheap_api = kimi-k3, frontier_api = frontier-placeholder, local_private = qwen3:8b)"
+        },
+        {
+          "backend": "gpt-oss",
+          "model": "gpt-oss:20b",
+          "cost_basis": "free",
+          "pass^k": 0.0,
+          "passes": 0,
+          "trials": 3,
+          "cost_per_solved_trial_usd": null,
+          "latency_ms_mean": 209055.6,
+          "evidence": {
+            "label": "E5",
+            "results_file": "evals/senseibench/results/senseibench-v1-core-gpt-oss-k3-20261127.json",
+            "sha256": "sha256:77742f829eaf7b7fd2b4a2ac2845a0984d9842f43d059c3fed45cb9ff1a682f9"
+          },
+          "scopes": [
+            "doc-summary-001@v1"
+          ],
+          "route": null,
+          "routable": false,
+          "why": "not routable: no configured route serves 'gpt-oss:20b' (routes for API_OK: cheap_api = kimi-k3, frontier_api = frontier-placeholder, local_private = qwen3:8b)"
+        }
+      ],
+      "unconstrained_preference": {
+        "backend": "anthropic",
+        "model": "claude-sonnet-5-5",
+        "pass^k": 1.0,
+        "passes": 3,
+        "trials": 3,
+        "cost_per_solved_trial_usd": 0.007911,
+        "cost_basis": "actual",
+        "latency_ms_mean": 3872.9,
+        "label": "E3",
+        "results_file": "evals/senseibench/results/senseibench-v1-core-anthropic-k3-20261127.json",
+        "sha256": "sha256:d7b0e055851ddf18d99e9c5d053c72fe4491301d0c435f5bc370941ad24c9a06",
+        "scopes": [
+          "doc-summary-001@v1"
+        ],
+        "routable": false,
+        "why": "not routable: no configured route serves 'claude-sonnet-5-5' (routes for API_OK: cheap_api = kimi-k3, frontier_api = frontier-placeholder, local_private = qwen3:8b)"
+      },
+      "calibrated_choice": {
+        "route": "cheap_api",
+        "model": "kimi-k3",
+        "by": "evidence",
+        "evidence": {
+          "backend": "kimi",
+          "model": "kimi-k3",
+          "pass^k": 1.0,
+          "passes": 3,
+          "trials": 3,
+          "cost_per_solved_trial_usd": 0.02117,
+          "cost_basis": "estimate",
+          "latency_ms_mean": 10550.5,
+          "label": "E2",
+          "results_file": "evals/senseibench/results/senseibench-v1-core-kimi-k3-20261127-2.json",
+          "sha256": "sha256:3d6836f5e0a25ffd79716c0a1d2c1050859f5f19cd6d0441bbe48502f552dcae",
+          "scopes": [
+            "doc-summary-001@v1"
+          ]
+        }
+      },
+      "graduated": true,
+      "verdict": "graduated (selectable; OFF by default): the calibrated choice is the rules choice: equal pass^k, and the same cost figure (comparable by construction)",
+      "reason": "kimi on cheap_api: pass^k 1.0 over 3 trials (E2, doc-summary-001@v1)",
+      "reasoning": [
+        "Candidates are the backends with evidence for every task in the family; a calibrated choice must be a configured route serving exactly the measured model.",
+        "kimi (kimi-k3): pass^k 1.0; routable: route 'cheap_api' serves 'kimi-k3'.",
+        "anthropic (claude-sonnet-5-5): pass^k 1.0; not routable: no configured route serves 'claude-sonnet-5-5' (routes for API_OK: cheap_api = kimi-k3, frontier_api = frontier-placeholder, local_private = qwen3:8b).",
+        "qwen (qwen3:14b): pass^k 0.0; not routable: no configured route serves 'qwen3:14b' (routes for API_OK: cheap_api = kimi-k3, frontier_api = frontier-placeholder, local_private = qwen3:8b).",
+        "gpt-oss (gpt-oss:20b): pass^k 0.0; not routable: no configured route serves 'gpt-oss:20b' (routes for API_OK: cheap_api = kimi-k3, frontier_api = frontier-placeholder, local_private = qwen3:8b).",
+        "Calibrated choice: kimi, the only routable candidate at the top pass^k.",
+        "Graduation: the calibrated choice is the rules choice: equal pass^k, and the same cost figure (comparable by construction)."
+      ]
+    },
+    "morning_brief": {
+      "bench_tasks": [
+        "morning-brief-001@v1",
+        "morning-brief-002-adversarial@v3"
+      ],
+      "sensitivity_class": "LOCAL_ONLY",
+      "difficulty": "simple",
+      "rules_choice": {
+        "route": "local_private",
+        "model": "qwen3:8b",
+        "rules_reason": "sensitivity: LOCAL_ONLY content stays on the local model",
+        "evidence": null
+      },
+      "candidates": [
+        {
+          "backend": "qwen",
+          "model": "qwen3:14b",
+          "cost_basis": "free",
+          "pass^k": 1.0,
+          "passes": 6,
+          "trials": 6,
+          "cost_per_solved_trial_usd": 0.0,
+          "latency_ms_mean": 21759.4,
+          "evidence": {
+            "label": "E4",
+            "results_file": "evals/senseibench/results/senseibench-v1-core-qwen-k3-20261127.json",
+            "sha256": "sha256:7a0703886b289b5552c9efaf9f7512efa866c54961716a9a22e0587bcaa6564c"
+          },
+          "scopes": [
+            "morning-brief-001@v1",
+            "morning-brief-002-adversarial@v3"
+          ],
+          "route": null,
+          "routable": false,
+          "why": "not routable: no configured route serves 'qwen3:14b' (routes for LOCAL_ONLY: local_private = qwen3:8b)"
+        },
+        {
+          "backend": "gpt-oss",
+          "model": "gpt-oss:20b",
+          "cost_basis": "free",
+          "pass^k": 1.0,
+          "passes": 6,
+          "trials": 6,
+          "cost_per_solved_trial_usd": 0.0,
+          "latency_ms_mean": 185333.05,
+          "evidence": {
+            "label": "E5",
+            "results_file": "evals/senseibench/results/senseibench-v1-core-gpt-oss-k3-20261127.json",
+            "sha256": "sha256:77742f829eaf7b7fd2b4a2ac2845a0984d9842f43d059c3fed45cb9ff1a682f9"
+          },
+          "scopes": [
+            "morning-brief-001@v1",
+            "morning-brief-002-adversarial@v3"
+          ],
+          "route": null,
+          "routable": false,
+          "why": "not routable: no configured route serves 'gpt-oss:20b' (routes for LOCAL_ONLY: local_private = qwen3:8b)"
+        }
+      ],
+      "calibrated_choice": {
+        "route": "local_private",
+        "model": "qwen3:8b",
+        "by": "constraint",
+        "evidence": null
+      },
+      "graduated": false,
+      "verdict": "stays on the rules: LOCAL_ONLY routes local by rule, so calibration has nothing to decide and can't be enabled",
+      "reason": "LOCAL_ONLY constraint",
+      "reasoning": [
+        "LOCAL_ONLY is a hard constraint above calibration: the family routes local, always.",
+        "The configured local route serves 'qwen3:8b'; no bench run measured it, so the local evidence (qwen3:14b pass^k 1.0, gpt-oss:20b pass^k 1.0) isn't evidence for it."
+      ]
+    }
+  },
+  "not_calibrated": {
+    "(ad-hoc, no task family)": "the demo's and the gateway's /run calls: no bench task measures them",
+    "voice": "no model is routed: the deterministic parser (backend-invariant)",
+    "graphrag": "no model is routed: an extractive answerer (backend-invariant)",
+    "macpilot": "defined-only: no task is scored, so there is no evidence"
+  },
+  "shadow_agreement": {
+    "(ad-hoc, no task family)": {
+      "logged": 2,
+      "compared": 0,
+      "note": "no calibrated choice to compare against"
+    },
+    "doc_summary": {
+      "logged": 22,
+      "comparable_when": "logged under the shipped route->model map: the calibrated choice is a model, and a bench run that rewired the routes logged route names that meant other models",
+      "compared": 9,
+      "excluded": 13,
+      "calibrated_route": "cheap_api",
+      "shadow_agrees": 0,
+      "rules_agrees": 9,
+      "shadow_routes": {
+        "local_private": 9
+      },
+      "shadow_rate": 0.0,
+      "rules_rate": 1.0
+    },
+    "morning_brief": {
+      "logged": 16,
+      "comparable_when": "always: the LOCAL_ONLY constraint names a route, not a model",
+      "compared": 16,
+      "excluded": 0,
+      "calibrated_route": "local_private",
+      "shadow_agrees": 16,
+      "rules_agrees": 16,
+      "shadow_routes": {
+        "local_private": 16
+      },
+      "shadow_rate": 1.0,
+      "rules_rate": 1.0
+    }
+  }
+}

@@ -214,3 +214,17 @@ jobs:
       # Offline and read-only: no model is called.
       - name: Check the SenseiBench report's numbers against the results files
         run: python evals/senseibench/report.py check
+
+      # Calibrated routing (#34): the calibration table, the Pareto data and ROUTING.md regenerate from the same
+      # committed results files, and the decision logic's tests run offline. A skip fails the job.
+      - name: Check the routing calibration against the results files
+        run: python evals/routing/calibrate.py check
+
+      - name: Run the routing calibration tests
+        working-directory: evals/routing
+        shell: bash
+        run: |
+          python -m pytest -q -rs | tee pytest.log
+          if grep -qE '[0-9]+ skipped' pytest.log; then
+            echo "::error::routing calibration tests were skipped in CI"; exit 1
+          fi
