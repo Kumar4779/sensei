@@ -355,6 +355,7 @@ def create_app(
 
 def local_setup(home: Path) -> tuple[Executor, TraceWriter, KillSwitch]:
     """The real executor over a Sensei home: Ollama for local_private, Kimi for cheap_api, a fake frontier."""
+    from sensei_core.calibrated import CalibratedPolicy
     from sensei_core.clients import KimiClient, OllamaClient
     from sensei_core.config import load_budgets, load_models
     from sensei_core.router import FakeClient, Router
@@ -378,6 +379,7 @@ def local_setup(home: Path) -> tuple[Executor, TraceWriter, KillSwitch]:
         budgets=load_budgets(),
         kill_switch=switch,
         runs=RunStore(home / "runs"),
+        calibrated=CalibratedPolicy.load(),  # #34: None unless routing.toml enables a graduated family
     )
     return executor, trace, switch
 
