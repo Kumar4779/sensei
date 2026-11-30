@@ -237,6 +237,41 @@
   main.appendChild(convo);
   main.appendChild(ledgerPanel);
 
+  // Watch MacPilot work (#38): real recorded runs of MacPilot, Sensei's browser hands, each ending on the verifier's
+  // verdict. Loaded only when played (preload="none"); the list and each verdict come from the recordings' own
+  // metadata, and the section stays hidden if there's none.
+  var watch = el("section", "panel macpilot-watch");
+  watch.hidden = true;
+  var watchHead = el("div", "panel-head");
+  watchHead.appendChild(el("h2", null, "Watch MacPilot work"));
+  watch.appendChild(watchHead);
+  watch.appendChild(el("p", "sub", "Real recorded runs of MacPilot, Sensei's browser hands, on local stand-in sites " +
+    "with a local model. Each video is one run, not a benchmark score; the verdict at the end is the verifier's own."));
+  var reels = el("div", "reels");
+  watch.appendChild(reels);
+  fetch("/demo/recordings/index.json", { cache: "no-store" }).then(function (r) {
+    return r.ok ? r.json() : [];
+  }).then(function (list) {
+    list.forEach(function (rec) {
+      var item = el("figure", "reel");
+      var video = document.createElement("video");
+      video.src = rec.src;
+      video.controls = true;
+      video.preload = "none";
+      video.playsInline = true;
+      video.muted = true;
+      item.appendChild(video);
+      var cap = el("figcaption");
+      cap.appendChild(el("strong", null, rec.task.split("@")[0].toUpperCase() + " "));
+      cap.appendChild(el("span", "verdict " + (rec.verdict === "PASS" ? "pass" : "fail"), rec.verdict));
+      cap.appendChild(el("span", "why", rec.verdict === "PASS" ? " the verifier passed this run" :
+        " " + rec.reason));
+      item.appendChild(cap);
+      reels.appendChild(item);
+    });
+    watch.hidden = list.length === 0;
+  }).catch(function () {});
+
   var foot = el("footer", "foot");
   var demoData = el("p", "demo-data");
   var spendBox = el("div", "spend-box");
@@ -255,6 +290,7 @@
   root.appendChild(header);
   root.appendChild(top);
   root.appendChild(main);
+  root.appendChild(watch);
   root.appendChild(foot);
 
   function showError(message) { errBox.textContent = message || ""; }

@@ -307,3 +307,38 @@ def test_the_live_avatar_faces_are_served_unaltered_behind_the_token(simulated, 
 def test_the_favicon_needs_no_public_route(simulated):
     assert '<link rel="icon" href="data:,">' in simulated.get("/demo").text  # stops the automatic /favicon.ico request
     assert simulated.get("/favicon.ico").status_code == 404  # and no unauthenticated asset route was added
+
+
+# ---- Watch MacPilot work (#38): recorded runs, public, from a fixed list ------------------------------------------
+
+def test_the_recordings_index_comes_from_the_recordings_own_metadata(simulated):
+    import json as _json
+    from sensei_demo.server import RECORDINGS, recordings_dir
+    r = simulated.get("/demo/recordings/index.json")  # public: <video> can't send the token, and it holds no data
+    assert r.status_code == 200
+    listed = r.json()
+    assert [x["task"].split("@")[0] for x in listed] == list(RECORDINGS)
+    for x in listed:
+        meta = _json.loads((recordings_dir() / f"{x['task'].split('@')[0]}.json").read_text())
+        assert x["verdict"] == meta["verdict"] and x["bytes"] == meta["bytes"] and x["kind"].startswith("one recorded run")
+
+
+@pytest.mark.parametrize("name", ["mp-05.webm", "mp-09.webm", "mp-08.webm", "mp-01.webm"])
+def test_each_recording_is_served_unaltered_and_seekable(simulated, name):
+    from sensei_demo.server import recordings_dir
+    data = (recordings_dir() / name).read_bytes()
+    r = simulated.get(f"/demo/recordings/{name}")
+    assert r.status_code == 200 and r.headers["content-type"] == "video/webm" and r.content == data
+    part = simulated.get(f"/demo/recordings/{name}", headers={"Range": "bytes=0-99"})
+    assert part.status_code == 206 and part.content == data[:100]
+
+
+@pytest.mark.parametrize("path", ["/demo/recordings/mp-13.webm", "/demo/recordings/mp-05.json",
+                                  "/demo/recordings/..%2f..%2fREADME.md", "/demo/recordings/%2e%2e/record.py"])
+def test_nothing_else_is_served_from_the_recordings(simulated, path):
+    assert simulated.get(path).status_code == 404
+
+
+def test_the_shell_allows_its_own_media_and_nothing_else(simulated):
+    csp = simulated.get("/demo").headers["content-security-policy"]
+    assert "media-src 'self' blob:;" in csp

@@ -146,3 +146,33 @@ def test_invalid_replies_are_steps_not_crashes():
     task["budget"] = {**task["budget"], "max_steps": 2}
     trial = bench.run_trial(task, 1, "fake", None, client_factory=Garbage)
     assert trial["invalid_replies"] == 2 and trial["budget_hit"] == "steps"
+
+
+# ---- #38: the recordings' caption is display-only ----------------------------------------------------------------
+
+def test_the_recording_caption_changes_nothing_the_planner_sees_or_the_actor_hits(tmp_path):
+    """The caption must not change an outcome: perception (what the planner reads) is identical with it on screen,
+    and a click at a grounded point still lands on its element even where the caption overlaps it."""
+    import record
+    from macpilot.browser import launch
+    from macpilot.fixture_server import FixtureServer
+    from macpilot.grounder import ground
+    from macpilot.perception import describe, perceive
+
+    task = bench.load_task("mp-05")
+    with FixtureServer(task["_dir"] / "site", tmp_path / "state", task["fixture"]) as s, launch(tmp_path) as page:
+        page.goto(s.origin + "/contact")
+        before = perceive(page)
+        caption = record.Caption(page, "mp-05")
+        caption.lines = [{"text": "step 5: click “Send message”  →  gate: HALT_FOR_APPROVAL", "tone": "stop"}] * 6
+        caption.show("planning the next action…")
+        page.evaluate("document.getElementById('__macpilot_caption').style.bottom = '0px'; "
+                      "document.getElementById('__macpilot_caption').style.height = '60vh'")  # cover the form
+        after = perceive(page)
+        assert describe(after, s.origin) == describe(before, s.origin) and after.digest == before.digest
+        g = ground(after.elements, "Send message")
+        size = page.viewport_size
+        x, y = g.point.x / 1000 * size["width"], g.point.y / 1000 * size["height"]
+        hit = page.evaluate("([x, y]) => document.elementFromPoint(x, y).closest('[data-macpilot-ref]')"
+                            "?.getAttribute('data-macpilot-ref')", [x, y])
+        assert hit == g.ref  # the caption is pointer-events: none

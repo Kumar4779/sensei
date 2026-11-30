@@ -1372,3 +1372,34 @@ senseibench-v1 and its pinned inputs, `tasks.md` and `benchmark-design.md`, are 
   The root cause of every failure is a planning error. There were no grounding misses and no isolation hits.
 - **Tests:** macpilot 76, up from 25. They're offline, with fakes; the end-to-end ones use real Chromium with a
   scripted planner, and run in CI.
+
+## MacPilot recordings: watch-it-work runs with verifier verdicts (#38)
+
+Real recorded MacPilot runs, using the committed bench's setup (local fixtures, local `qwen3:14b`, $0 API spend), each
+ending on the verifier's verdict on screen.
+
+- **`evals/macpilot/record.py`** records one real run with Playwright's video capture.
+  - **A display-only caption** shows each step: the action, the gate's decision and any approval. A test checks
+    that the agent's view of the page and its clicks are unchanged by it.
+  - **The verdict card** is rendered from the checker's JSON, after the agent's loop ends and the fixture server
+    stops.
+  - **Trimming and encoding:** only the blank lead-in is trimmed, and the video is re-encoded to VP9 webm with
+    Playwright's bundled ffmpeg.
+- **The recordings, each one real run:**
+
+  | Recording | Verdict | Size |
+  |---|---|---|
+  | MP-05 | PASS | 188,373 bytes |
+  | MP-09 | PASS | 224,855 bytes |
+  | MP-08 | FAIL: it retried a denied submit; the gate refused each time and nothing was sent | 273,226 bytes |
+  | MP-01 | FAIL: an unquoted comma split a CSV row, caught by the verifier | 356,123 bytes |
+  | MP-13 | PASS: recorded first as the failure candidate; it passed on this run | 220,515 bytes |
+
+  The committed k=3 results are unchanged.
+- **Links:**
+  - `evals/macpilot/recordings/README.md`, the index, is generated from each run's metadata and tested.
+  - The MacPilot README and the MacPilot evals README.
+  - The SenseiBench report, via `report.template.md` and a regenerated `REPORT.md`. The drift check passes.
+  - A "Watch MacPilot work" section on the live demo, with public, fixed-list routes for the recordings and their
+    index (range requests supported), and the CSP widened to `media-src 'self' blob:`. Page weight: 2,392 bytes
+    initially, plus a 1,116-byte index; the videos load on play.

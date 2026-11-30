@@ -13,6 +13,10 @@ An independent verifier, each task's `checker.py`, grades the fixture's end stat
 20 benchmark tasks are scorable: MP-01, MP-05, MP-08, MP-09 and MP-13. They're in
 [`evals/macpilot/`](../../evals/macpilot/README.md), with their results.
 
+**Watch it work:** [recorded runs](../../evals/macpilot/recordings/README.md) of MP-05, MP-09, MP-08, MP-01 and
+MP-13 (#38), each with the verifier's verdict on screen at the end. Each is one real run, labelled with its actual
+verdict; the committed k=3 results are the measurement.
+
 ## Place in the architecture
 
 MacPilot is a tool in the [DESIGN.md](../../DESIGN.md) §2 Tools layer

@@ -291,3 +291,23 @@ LIVE SPEECH mode, with the same substitute microphone as in Slice 1:
 - Accounts or multiple users. Sessions are in memory, at most 8.
 - Real mail and calendar connectors: the demo uses the synthetic World.
 - Speech calls in core's egress log (#19).
+
+## Watch MacPilot work (#38)
+
+A small section below the conversation plays recorded runs of MacPilot, Sensei's browser hands, on local stand-in
+sites with a local model: MP-05 and MP-09 (passes), MP-08 (the gate refusing a denied submit) and MP-01 (a failure
+the verifier catches).
+- **What each video is:** one real run, ending on the verifier's own verdict. It isn't a benchmark score; the scored
+  k=3 results live in `evals/macpilot/results/`.
+- **Source:** the list and each verdict come from the recordings' metadata (`/demo/recordings/index.json`), never
+  restated in the page.
+- **Routes:** `/demo/recordings/<task>.webm` and `index.json` are public, because `<video>` can't send the token and
+  the files hold no data: synthetic fixture sites only. They're served from a fixed list (MP-05, MP-09, MP-08,
+  MP-01), and range requests work for seeking. The shell's CSP now allows `media-src 'self' blob:`.
+- **Image:** the recordings are copied in from `evals/macpilot/recordings/` (`SENSEI_DEMO_RECORDINGS_DIR`). From a
+  checkout, the repo's copy is used.
+- **Page weight:**
+  - **Initial load:** **2,392 bytes** added (`app.js` +1,766, `app.css` +626), plus a **1,116-byte** `index.json`
+    fetched after sign-in.
+  - **Videos:** **1,042,577 bytes (about 1.04 MB)** in total (MP-05 188,373, MP-09 224,855, MP-08 273,226, MP-01
+    356,123). They use `preload="none"`, so a video's bytes load only when it's played.

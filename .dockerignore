@@ -4,6 +4,9 @@
 !packages/core/
 !packages/voice/
 !packages/demo/
+# The MacPilot recordings the demo's "Watch MacPilot work" section plays (#38): the files only.
+!evals/macpilot/recordings/*.webm
+!evals/macpilot/recordings/*.json
 **/__pycache__
 **/*.pyc
 **/*.egg-info
