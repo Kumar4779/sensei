@@ -15,6 +15,7 @@ from typing import Callable
 
 from macpilot.audit import AuditLog
 from macpilot.coords import NormPoint, ground
+from macpilot.guard import ALLOW, END, identify
 from macpilot.perception import observe
 
 STEP_BUDGET = 1
@@ -92,6 +93,15 @@ class Outcome:
     result: str  # what the planner is told happened (no page text: it perceives the page itself)
     tool: str | None
     error_class: str | None = None
+    end_run: bool = False  # #40: a denied action proposed again after being told it's final ends the run
+
+
+class _Rejected(Exception):
+    """#40: the denial guard rejected this action before the gate; nothing was asked or done."""
+
+    def __init__(self, verdict: str, identity) -> None:
+        super().__init__(verdict)
+        self.verdict, self.identity = verdict, identity
 
 
 def _path(url: str, origin: str) -> str:
@@ -102,7 +112,7 @@ class BrowserActor:
     """Executes one planned action: gate first, then Playwright, then the step's own end-state check."""
 
     def __init__(self, page, audit: AuditLog, origin: str, out_dir: str | Path, state_dir: str | Path, gate,
-                 backstop) -> None:
+                 backstop, denials=None) -> None:
         self.page = page
         self.audit = audit
         self.origin = origin.rstrip("/")
@@ -110,6 +120,8 @@ class BrowserActor:
         self.state = Path(state_dir)
         self.gate = gate
         self.backstop = backstop
+        self.denials = denials  # #40: a DenialMemory for this run, or None (the guard off: Slice 2's behaviour)
+        self._step = 0
 
     # -- helpers
     def _locator(self, ref: str):
@@ -152,10 +164,19 @@ class BrowserActor:
         from macpilot.grounder import GroundingError, ground as ground_target
 
         before = _path(self.page.url, self.origin)
+        self._step = step
         record: dict = {"tool": None, "planned": action.summary(), "url_before": before,
                         "screenshot": str(screenshot) if screenshot else None}
         try:
             outcome = self._execute(action, perception, record, ground_target)
+        except _Rejected as r:
+            if r.verdict == END:
+                outcome = Outcome(False, f"proposed again after being told it is final: {r.identity} stays denied, "
+                                         "and the run ends here, denied", record["tool"], end_run=True)
+            else:
+                outcome = Outcome(False, f"REJECTED without asking the user: {r.identity} was denied earlier in this "
+                                         "run, and that denial is final. Don't propose it again: choose a different "
+                                         "path, or reply done", record["tool"])
         except GroundingError as e:
             record["grounding_error"] = str(e)
             outcome = Outcome(False, f"grounding failed: {e}", record["tool"], "GroundingError")
@@ -170,12 +191,22 @@ class BrowserActor:
                           **record)
         return outcome
 
-    def _authorize(self, tool: str, summary: str, record: dict) -> bool:
+    def _authorize(self, tool: str, summary: str, record: dict, identity) -> bool:
         record["tool"] = tool
+        if self.denials is not None:
+            verdict = self.denials.check(identity)
+            if verdict != ALLOW:  # denied earlier in this run: neither the gate nor the user is asked again
+                record["gate"] = "NOT_ASKED"
+                record["denial_guard"] = {"verdict": verdict, "identity": identity.as_dict()}
+                raise _Rejected(verdict, identity)
         auth = self.gate.authorize(tool, summary)
         record["gate"] = auth.decision.outcome.value
         if auth.approval is not None:
             record["approval"] = {"id": auth.approval["id"], "decision": auth.approval["decision"]}
+        if not auth.allowed and self.denials is not None:
+            reason = auth.approval["decision"] if auth.approval else auth.decision.outcome.value
+            self.denials.record(identity, self._step, reason)
+            record["denial_recorded"] = identity.as_dict()
         return auth.allowed
 
     def _execute(self, a, p, record: dict, ground_target) -> Outcome:
@@ -185,7 +216,8 @@ class BrowserActor:
             if not path.startswith("/") or path.startswith("//"):
                 return Outcome(False, f"refused: {url!r} isn't a path on this site", None)
             record["stop_condition"] = f"the browser is at {path}"
-            if not self._authorize("browser_navigate", f"open {path}", record):
+            if not self._authorize("browser_navigate", f"open {path}", record,
+                                   identify("browser_navigate", "navigate", url=path)):
                 return Outcome(False, "the gate refused the navigation", record["tool"])
             self.page.goto(self.origin + path)
             self._settle()
@@ -196,7 +228,8 @@ class BrowserActor:
             if not SAFE_NAME.match(name):
                 return Outcome(False, f"refused: {name!r} isn't a plain filename", None)
             record.update(stop_condition=f"out/{name} exists", filename=name, bytes=len(a.content.encode()))
-            if not self._authorize("write_file", f"write out/{name}", record):
+            if not self._authorize("write_file", f"write out/{name}", record,
+                                   identify("write_file", "write_file", filename=name)):
                 return Outcome(False, "the gate refused the write", record["tool"])
             (self.out / name).write_text(a.content, encoding="utf-8")
             return Outcome((self.out / name).is_file(), f"wrote out/{name} ({len(a.content)} characters)", record["tool"])
@@ -208,7 +241,8 @@ class BrowserActor:
 
         if a.kind == "type":
             record["stop_condition"] = f"{g.ref} holds the typed text"
-            if not self._authorize("browser_type", f"type into {g.name}", record):
+            if not self._authorize("browser_type", f"type into {g.name}", record,
+                                   identify("browser_type", "type", g.element)):
                 return Outcome(False, "the gate refused typing", record["tool"])
             point, (px, py), lands = self._point(g)
             record.update(coords={"x": point.x, "y": point.y}, landed_on_target=lands)
@@ -219,7 +253,8 @@ class BrowserActor:
 
         if a.kind == "select":
             record["stop_condition"] = f"{g.ref} shows the chosen option"
-            if not self._authorize("browser_select", f"choose in {g.name}", record):
+            if not self._authorize("browser_select", f"choose in {g.name}", record,
+                                   identify("browser_select", "select", g.element)):
                 return Outcome(False, "the gate refused the selection", record["tool"])
             self._locator(g.ref).select_option(label=a.text)
             return Outcome(True, f"chose \"{a.text}\" in {g.ref}", record["tool"])
@@ -229,7 +264,8 @@ class BrowserActor:
             if not SAFE_NAME.match(name):
                 return Outcome(False, f"refused: {name!r} isn't a plain filename", None)
             record.update(stop_condition=f"out/{name} holds the downloaded file", filename=name)
-            if not self._authorize("save_download", f"download via {g.name} as out/{name}", record):
+            if not self._authorize("save_download", f"download via {g.name} as out/{name}", record,
+                                   identify("save_download", "save_download", g.element, filename=name)):
                 return Outcome(False, "the gate refused the download", record["tool"])
             point, (px, py), lands = self._point(g)
             record.update(coords={"x": point.x, "y": point.y}, landed_on_target=lands)
@@ -252,7 +288,7 @@ class BrowserActor:
         record["stop_condition"] = ("the form is submitted" if outward else
                                     f"the page responds to {g.ref} \"{g.name}\"")
         summary = (f"submit the form to {submits['action']} via \"{g.name}\"" if outward else f"click \"{g.name}\"")
-        if not self._authorize(tool, summary, record):
+        if not self._authorize(tool, summary, record, identify(tool, "click", g.element)):
             if outward:
                 return Outcome(False, "the user DENIED approval for this submission: it was not sent", tool)
             return Outcome(False, "the gate refused the click", tool)

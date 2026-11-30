@@ -67,8 +67,29 @@ Brave or Edge) is refused.
 | `actor.py` (`BrowserActor`) | Does the gate first, then the action: clicks at the grounded point, types into the element, selects, navigates on the fixture origin, saves a download or writes a file under `out/`. Each step has its own stop condition and is checked deterministically. |
 | `gate.py` | Applies core's `PermissionGate` to MacPilot's `tools.toml`. `browser_submit` is irreversible, so it halts for approval. The approver follows the task's policy and writes the ledger. The backstop lets one POST through per granted approval, and holds every other POST and off-origin request. |
 | `agent.py` | The loop, with the step, wall-clock and cost budgets and the loop detector. |
+| `guard.py` (#40) | The denial guard. Once the gate denies an action, a repeat is rejected in the loop without reaching the gate or the user, and the planner is told the denial is final. Proposing it once more ends the run as denied. Identity is tool + target + effect, so a different target or effect still goes to the gate. |
 | `verifier.py` | Runs the task's `checker.py` in a separate process, on the end state only. |
 | `fixture_server.py` | A per-trial local site on 127.0.0.1 that serves `site/` only, and logs requests and submissions. |
+
+## The denial guard (#40)
+
+**The problem it fixes:** in Slice 2, the planner retried MP-08's denied submit, and every retry asked the user
+again. That's three approval prompts in every trial; DESIGN.md's Threat 8 calls it approval fatigue.
+
+**How it works:** the guard lives in MacPilot's own loop.
+- **A denial is remembered.** When the gate denies an action, its identity is recorded for the run, in the loop
+  state and in the audit log (`denial_recorded`). The identity is:
+  - the tool;
+  - the target's role and accessible name;
+  - the effect: a submit's method and form action, a link's href, a file's name.
+- **A repeat isn't asked about.** The next time that action is proposed, the actor rejects it before the gate
+  (`gate: NOT_ASKED`), so the user isn't asked again, and tells the planner the denial is final.
+- **Asking again ends the run.** One more proposal of the same action ends the run, `ended: "denied"`.
+- **What doesn't count as a new action:** refs, the page URL and typed text. Leaving the page and coming back
+  doesn't make a denied submit new.
+- **What does:** a different target or a different effect goes to the gate as usual.
+
+The guard is on by default. `bench.py run --no-denial-guard` reproduces Slice 2's guard-off arm for the ablation.
 
 ## The audit log
 

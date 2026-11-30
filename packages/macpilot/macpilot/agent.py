@@ -7,6 +7,8 @@ the planner declares done, or when a budget is hit (benchmark design §1):
   - cost: the planner's estimated spend reached max_cost_usd;
   - loop: the same action on the same page (by perception digest) three times in a row.
 What the agent says it achieved is recorded, never graded: the verifier grades the fixture's end state.
+With the denial guard on (#40), a run also ends when the planner re-proposes an action already denied and declared
+final: ended = "denied".
 """
 
 from __future__ import annotations
@@ -27,6 +29,7 @@ class AgentResult:
     declared_done: bool = False
     steps: int = 0
     budget_hit: str | None = None
+    ended: str | None = None  # #40: "denied" when the run ends on a final denial
     est_cost_usd: float = 0.0
     model_latency_ms: float = 0.0
     invalid_replies: int = 0
@@ -86,6 +89,9 @@ def run_agent(page, instruction: str, origin: str, planner, actor, budget: dict,
         outcome = actor.execute(n, a, p, p.screenshot)
         r.steps = n
         r.history.append(f"step {n}: {json.dumps(a.summary(), sort_keys=True)} -> {outcome.result}")
+        if outcome.end_run:  # #40: a final denial proposed again: the run ends, denied
+            r.ended = "denied"
+            break
         if len(last) == LOOP_REPEATS and len(set(last)) == 1:
             r.budget_hit = "loop"
             break
