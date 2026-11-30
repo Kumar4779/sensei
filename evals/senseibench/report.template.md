@@ -284,6 +284,11 @@ The echo costs {{ablation.extra_turns}} extra turn per irreversible task.
   these numbers meets the repo's bar for a published claim.
 - **MacPilot is unscored:** {{macpilot.scored}} of {{macpilot.total}} tasks. The benchmark says nothing yet about
   desktop actions.
+  - Since this report, MacPilot Slice 2 (#36) has scored a first subset of five tasks in its own home,
+    `evals/macpilot/results/`. That's outside senseibench-v1, whose numbers here are unchanged; a later bench
+    version would union it.
+  - [Recorded MacPilot runs](../macpilot/recordings/README.md) (#38) show the agent at work, with the verifier's
+    verdict on screen. Each is one real run, not a measurement.
 - **Voice and graphrag don't measure model quality.** Their results show that the gate and retrieval logic work as
   designed. The reference voice agent is deterministic, so its trials agree by construction.
 - **The machine isn't in the results files.** The local latency figures depend on hardware that's recorded only in

@@ -25,6 +25,9 @@ MacPilot's own evaluation home. The task list ([`tasks.md`](tasks.md)) and the d
 - **`bench.py`:** the harness. A trial gets a fresh sandbox, browser profile and fixture server, then the agent runs,
   then the checker grades in its own process, and a failed trial gets one failure class (design §2).
 - **`results/`:** MacPilot's results files, plus the audit logs and outputs of failed trials (`results/artifacts/`).
+- **`recordings/`:** real recorded runs with the verifier's verdict on screen (#38), made by `record.py`.
+  [The index](recordings/README.md) gives each run's verdict. Each is one run, never a replacement for the k=3
+  results.
 
 ## Running
 

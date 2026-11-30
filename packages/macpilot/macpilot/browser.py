@@ -55,10 +55,13 @@ def reset_profile(root: str | Path | None = None) -> Path:
 
 @contextmanager
 def launch(root: str | Path | None = None, *, headless: bool = True,
-           viewport: Viewport = DEFAULT_VIEWPORT, accept_downloads: bool = False) -> Iterator[object]:
+           viewport: Viewport = DEFAULT_VIEWPORT, accept_downloads: bool = False,
+           record_video_dir: str | Path | None = None) -> Iterator[object]:
     """Yield a Playwright Page in the disposable profile; close everything afterwards.
 
-    Downloads are refused unless accept_downloads (Slice 2's save_download, into a trial's sandbox only)."""
+    Downloads are refused unless accept_downloads (Slice 2's save_download, into a trial's sandbox only).
+    record_video_dir records the session with Playwright's video capture (#38); the file is complete once the
+    context has closed, which this does on exit."""
     from playwright.sync_api import sync_playwright
 
     path = profile_dir(root)
@@ -68,6 +71,8 @@ def launch(root: str | Path | None = None, *, headless: bool = True,
             str(path), headless=headless,
             viewport={"width": viewport.width, "height": viewport.height},
             accept_downloads=accept_downloads,
+            **({"record_video_dir": str(record_video_dir),
+                "record_video_size": {"width": viewport.width, "height": viewport.height}} if record_video_dir else {}),
         )
         try:
             page = context.pages[0] if context.pages else context.new_page()

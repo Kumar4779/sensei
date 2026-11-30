@@ -81,6 +81,10 @@ APP_FILES = {"app.js": "text/javascript", "app.css": "text/css", "sensei-avatar.
 # Self-hosted fonts (SIL OFL; licenses alongside). Public, because @font-face can't send the token and fonts hold no data.
 FONT_FILES = {"mplus1-latin.woff2": "font/woff2", "spacegrotesk-latin.woff2": "font/woff2",
               "OFL-MPLUS1.txt": "text/plain; charset=utf-8", "OFL-SpaceGrotesk.txt": "text/plain; charset=utf-8"}
+# Recorded MacPilot runs (#38) for the "Watch MacPilot work" section. Public, because <video> can't send the token,
+# and they hold no data: synthetic local fixture sites. A fixed list; no path is taken from the URL.
+RECORDINGS_ENV = "SENSEI_DEMO_RECORDINGS_DIR"
+RECORDINGS = ("mp-05", "mp-09", "mp-08", "mp-01")
 MAX_AUDIO_BYTES = 2_000_000  # about a minute of browser Opus; a push-to-talk turn is a few seconds
 MAX_TEXT_CHARS = 500
 KEEPALIVE_SECONDS = 15.0
@@ -88,7 +92,7 @@ KEEPALIVE_SECONDS = 15.0
 TTS_USD_PER_1K_CHARS = 0.06
 STT_USD_PER_MIN = 0.0043
 SHELL_CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline' blob:; style-src 'self' 'unsafe-inline'; "
-             "media-src blob:; connect-src 'self'; img-src 'self' data: blob:; font-src 'self'; frame-ancestors 'none'; "
+             "media-src 'self' blob:; connect-src 'self'; img-src 'self' data: blob:; font-src 'self'; frame-ancestors 'none'; "
              "base-uri 'none'; form-action 'none'")
 log = logging.getLogger("sensei.demo")
 
@@ -137,6 +141,27 @@ class DemoSession:
     ip: str = ""
     last_used: float = 0.0
     lock: threading.Lock = field(default_factory=threading.Lock)
+
+
+def recordings_dir() -> Path:
+    """The MacPilot recordings: $SENSEI_DEMO_RECORDINGS_DIR in the image, the repo's copy when run from a checkout."""
+    configured = os.environ.get(RECORDINGS_ENV)
+    return Path(configured) if configured else Path(__file__).resolve().parents[3] / "evals" / "macpilot" / "recordings"
+
+
+def recordings_list() -> list[dict[str, Any]]:
+    """What the page shows for each recording, read from the recording's own metadata (never restated here)."""
+    out = []
+    for task in RECORDINGS:
+        meta_path = recordings_dir() / f"{task}.json"
+        if not meta_path.is_file() or not (recordings_dir() / f"{task}.webm").is_file():
+            continue
+        m = json.loads(meta_path.read_text(encoding="utf-8"))
+        r = m["run"]
+        out.append({"task": m["task"], "src": f"/demo/recordings/{m['recording']}", "verdict": m["verdict"],
+                    "reason": r["reason"], "failure_class": r.get("failure_class"), "bytes": m["bytes"],
+                    "model": m["backend"]["model"], "kind": m["kind"]})
+    return out
 
 
 def _error(status: int, message: str, retry_after: float | None = None, **extra: Any) -> JSONResponse:
@@ -241,6 +266,17 @@ def create_app(mode: Mode, *, stt_factory: Callable[[], SpeechToText] | None = N
             return _error(404, "not found")
         return FileResponse(STATIC_DIR / "fonts" / name, media_type=FONT_FILES[name],
                             headers={"Cache-Control": "public, max-age=604800, immutable"})
+
+    @app.get("/demo/recordings/index.json", include_in_schema=False)
+    def recordings_index():
+        return JSONResponse(recordings_list(), headers={"Cache-Control": "no-store"})
+
+    @app.get("/demo/recordings/{name}", include_in_schema=False)
+    def recording_file(name: str):
+        if name not in {f"{t}.webm" for t in RECORDINGS} or not (recordings_dir() / name).is_file():
+            return _error(404, "not found")
+        return FileResponse(recordings_dir() / name, media_type="video/webm",
+                            headers={"Cache-Control": "public, max-age=86400"})
 
     @app.get("/demo/app/{name}", include_in_schema=False)
     def app_file(name: str, request: Request):

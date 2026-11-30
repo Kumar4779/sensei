@@ -16,13 +16,16 @@ WORKDIR /app
 COPY packages/core /app/packages/core
 COPY packages/voice /app/packages/voice
 COPY packages/demo /app/packages/demo
+# The recorded MacPilot runs the page links to (#38); served read-only from a fixed list.
+COPY evals/macpilot/recordings /app/macpilot-recordings
 RUN pip install /app/packages/core /app/packages/voice /app/packages/demo \
     && useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin sensei \
     && install -m 0755 /app/packages/demo/entrypoint.sh /usr/local/bin/sensei-demo-entrypoint
 
 # Inside the Fly machine the server listens on all interfaces; only Fly's proxy reaches it.
 ENV SENSEI_DEMO_ALLOW_LAN=1 \
-    SENSEI_DEMO_PORT=8080
+    SENSEI_DEMO_PORT=8080 \
+    SENSEI_DEMO_RECORDINGS_DIR=/app/macpilot-recordings
 EXPOSE 8080
 
 # The entrypoint gives the /data volume (the daily spend counter) to the unprivileged

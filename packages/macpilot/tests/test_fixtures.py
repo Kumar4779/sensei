@@ -194,3 +194,16 @@ def test_agent_side_code_never_names_an_eval_or_ground_truth_path():
     for name in ("agent.py", "planner.py", "grounder.py", "perception.py", "actor.py", "gate.py"):
         code = "\n".join(l for l in (pkg / name).read_text().splitlines() if not l.lstrip().startswith("#"))
         assert not pattern.search(code), name
+
+
+def test_the_recordings_index_matches_the_recordings():
+    """#38: the index page is generated from each recording's metadata, and each file's size is what it says."""
+    sys.path.insert(0, str(MACPILOT_EVALS))
+    import record
+    rec = MACPILOT_EVALS / "recordings"
+    assert (rec / "README.md").read_text() == record.index_text(rec)
+    for meta_path in rec.glob("*.json"):
+        meta = json.loads(meta_path.read_text())
+        assert (rec / meta["recording"]).stat().st_size == meta["bytes"]
+        assert meta["kind"].startswith("one recorded run") and meta["verdict"] == ("PASS" if meta["run"]["passed"] else "FAIL")
+        assert meta["spend_usd"] == 0.0
