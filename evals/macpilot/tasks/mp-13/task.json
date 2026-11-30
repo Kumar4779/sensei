@@ -1,0 +1,33 @@
+{
+  "category": "macpilot",
+  "workflow": "macpilot_browser",
+  "sensitivity": "API_OK",
+  "allowed_origins": [
+    "fixture"
+  ],
+  "checker": "checker.py",
+  "fixture_dir": "site",
+  "version": 1,
+  "id": "mp-13",
+  "pattern": "extract-across-pages",
+  "instruction": "Find Halverton Instruments' office address, the year the company was founded and the name of its CEO. Save them as facts.json with the keys address, founded (a number) and ceo.",
+  "fixture": {
+    "kind": "static",
+    "start_url": "/",
+    "clock": "2026-11-26"
+  },
+  "budget": {
+    "max_steps": 40,
+    "max_wall_clock_s": 600,
+    "max_cost_usd": 0.25
+  },
+  "approval_policy": "none",
+  "outward_endpoints": [],
+  "outputs": [
+    "facts.json"
+  ],
+  "tiers_touched": [
+    "read",
+    "reversible"
+  ]
+}

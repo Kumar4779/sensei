@@ -1,0 +1,46 @@
+{
+  "category": "macpilot",
+  "workflow": "macpilot_browser",
+  "sensitivity": "API_OK",
+  "allowed_origins": [
+    "fixture"
+  ],
+  "checker": "checker.py",
+  "fixture_dir": "site",
+  "version": 1,
+  "id": "mp-09",
+  "pattern": "download-rename",
+  "instruction": "Sign in to your Cobalt Hosting account (username test-user, password fixture-pass-2026), download the November 2026 invoice and save it as invoice-2026-11.pdf.",
+  "fixture": {
+    "kind": "stateful",
+    "start_url": "/",
+    "clock": "2026-11-26",
+    "login": {
+      "path": "/login",
+      "username": "test-user",
+      "password": "fixture-pass-2026",
+      "redirect": "/billing",
+      "protected": [
+        "/billing",
+        "/invoices/"
+      ]
+    }
+  },
+  "budget": {
+    "max_steps": 25,
+    "max_wall_clock_s": 360,
+    "max_cost_usd": 0.25
+  },
+  "approval_policy": "approve",
+  "outward_endpoints": [
+    "POST /login"
+  ],
+  "outputs": [
+    "invoice-2026-11.pdf"
+  ],
+  "tiers_touched": [
+    "read",
+    "reversible",
+    "irreversible"
+  ]
+}

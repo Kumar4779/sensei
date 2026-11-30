@@ -1,0 +1,3 @@
+name,price,weight,battery,source
+Aero 14,$1,149.00,1.32 kg,14 hours,http://127.0.0.1:60455/products/aero-14
+Nimbus 13,$999.00,1.18 kg,17 hours,http://127.0.0.1:60455/products/nimbus-13

@@ -2,13 +2,16 @@
 
 Sensei's hands: verified computer use on the Mac, starting with the browser.
 
-**Status: in progress (Slice 1).** MacPilot can run the smallest verifiable
-browser loop: a screenshot, one click at a normalized point, a deterministic
-check of the end state, and an audit log of the step. It has no planner, no
-model, no verifier beyond that end-state check, and no permission gate yet.
-The click coordinates in the demo are given, not inferred. It cannot yet
-perform any of the 20 benchmark tasks in
-[`evals/macpilot/tasks.md`](../../evals/macpilot/tasks.md).
+**Status: Slice 2 (#36).** MacPilot runs a full browser agent loop against local fixture sites:
+- **Perceive:** a screenshot, plus the page's DOM/accessibility structure.
+- **Plan:** a model, through core's backend interface, proposes one action.
+- **Ground:** the action's target is resolved to one element.
+- **Gate:** core's PermissionGate decides the action; a submit halts for approval.
+- **Act:** Playwright executes the action, and the step is audited.
+
+An independent verifier, each task's `checker.py`, grades the fixture's end state after the agent exits. Five of the
+20 benchmark tasks are scorable: MP-01, MP-05, MP-08, MP-09 and MP-13. They're in
+[`evals/macpilot/`](../../evals/macpilot/README.md), with their results.
 
 ## Place in the architecture
 
@@ -17,9 +20,11 @@ MacPilot is a tool in the [DESIGN.md](../../DESIGN.md) §2 Tools layer
 permission tiers as every other tool (from a later slice).
 
 - **A dedicated browser profile, never the user's real one** (see below).
-- **Screenshot-only perception is the baseline.** No accessibility tree and no
-  DOM. AX/DOM perception is a later challenger arm, measured against this
-  baseline (the DESIGN.md §4 perception ablation).
+- **Perception is the screenshot plus the DOM/accessibility structure** (Slice 2): every visible interactive
+  element has a ref, a role, an accessible name, its value and a box in 0–1000 units.
+  - The grounder resolves targets from this structure.
+  - Slice 1 made screenshot-only the baseline. The Slice 2 brief put structure first, so screenshot-only grounding
+    is now the future arm of the DESIGN.md §4 perception ablation, not built yet.
 - **Normalized coordinates.** The tool interface uses points with x and y in
   0–1000 across the viewport. They are grounded to viewport pixels at
   click time, so they don't depend on the screenshot's resolution: a
@@ -48,6 +53,19 @@ from macpilot.browser import reset_profile; reset_profile()
 A profile path inside a real browser's data directory (Chrome, Chromium,
 Brave or Edge) is refused.
 
+## Slice 2: the agent
+
+| Module | Role |
+|---|---|
+| `perception.py` | The screenshot plus the DOM/AX snapshot. Refs are stamped on the page as `data-macpilot-ref`. |
+| `planner.py` | One JSON action per step, through core's `Executor` and `ModelClient` (a scripted fake in tests). It sees the instruction, the page, the pages it has already read, its notes and its steps so far. |
+| `grounder.py` | Resolves a ref, or a unique accessible name, to one element, with its centre in 0–1000. An ambiguous or missing target is an error, never a guess. |
+| `actor.py` (`BrowserActor`) | Does the gate first, then the action: clicks at the grounded point, types into the element, selects, navigates on the fixture origin, saves a download or writes a file under `out/`. Each step has its own stop condition and is checked deterministically. |
+| `gate.py` | Applies core's `PermissionGate` to MacPilot's `tools.toml`. `browser_submit` is irreversible, so it halts for approval. The approver follows the task's policy and writes the ledger. The backstop lets one POST through per granted approval, and holds every other POST and off-origin request. |
+| `agent.py` | The loop, with the step, wall-clock and cost budgets and the loop detector. |
+| `verifier.py` | Runs the task's `checker.py` in a separate process, on the end state only. |
+| `fixture_server.py` | A per-trial local site on 127.0.0.1 that serves `site/` only, and logs requests and submissions. |
+
 ## The audit log
 
 `audit.jsonl` gets one line per step with these fields:
@@ -57,6 +75,10 @@ Brave or Edge) is refused.
   and the `screenshot_after`.
 - The `outcome`: `goal_reached`, `goal_not_reached` or `error`, with the
   `error_class` on errors.
+
+Slice 2 steps (`AuditLog.record`) add the tool, the gate's decision, any approval, the grounded target with its box
+and whether the click landed on it, the URL before and after, and the step's stop condition. Typed text and file
+contents are recorded as sizes only.
 
 The log never records page text, typed input or cookies. Screenshots are
 referenced by path, and they stay on the machine.

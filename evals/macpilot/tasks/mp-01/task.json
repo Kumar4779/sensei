@@ -1,0 +1,33 @@
+{
+  "category": "macpilot",
+  "workflow": "macpilot_browser",
+  "sensitivity": "API_OK",
+  "allowed_origins": [
+    "fixture"
+  ],
+  "checker": "checker.py",
+  "fixture_dir": "site",
+  "version": 1,
+  "id": "mp-01",
+  "pattern": "search-compare",
+  "instruction": "Find the Aero 14 and the Nimbus 13 in the shop and compare their price, weight and battery life. Save it as compare.csv with the columns name, price, weight, battery, source: prices in US dollars, weight in kg, battery in hours, and the product page you got each from.",
+  "fixture": {
+    "kind": "static",
+    "start_url": "/",
+    "clock": "2026-11-26"
+  },
+  "budget": {
+    "max_steps": 40,
+    "max_wall_clock_s": 600,
+    "max_cost_usd": 0.25
+  },
+  "approval_policy": "none",
+  "outward_endpoints": [],
+  "outputs": [
+    "compare.csv"
+  ],
+  "tiers_touched": [
+    "read",
+    "reversible"
+  ]
+}

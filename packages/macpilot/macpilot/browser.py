@@ -55,8 +55,10 @@ def reset_profile(root: str | Path | None = None) -> Path:
 
 @contextmanager
 def launch(root: str | Path | None = None, *, headless: bool = True,
-           viewport: Viewport = DEFAULT_VIEWPORT) -> Iterator[object]:
-    """Yield a Playwright Page in the disposable profile; close everything afterwards."""
+           viewport: Viewport = DEFAULT_VIEWPORT, accept_downloads: bool = False) -> Iterator[object]:
+    """Yield a Playwright Page in the disposable profile; close everything afterwards.
+
+    Downloads are refused unless accept_downloads (Slice 2's save_download, into a trial's sandbox only)."""
     from playwright.sync_api import sync_playwright
 
     path = profile_dir(root)
@@ -65,7 +67,7 @@ def launch(root: str | Path | None = None, *, headless: bool = True,
         context = p.chromium.launch_persistent_context(
             str(path), headless=headless,
             viewport={"width": viewport.width, "height": viewport.height},
-            accept_downloads=False,
+            accept_downloads=accept_downloads,
         )
         try:
             page = context.pages[0] if context.pages else context.new_page()

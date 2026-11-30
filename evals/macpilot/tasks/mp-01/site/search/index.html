@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Search — Northlake Electronics</title>
+<style>
+  body { font: 16px -apple-system, system-ui, sans-serif; margin: 0; color: #1d1d1f; }
+  header { background: #20324d; color: #fff; padding: 12px 24px; display: flex; gap: 20px; align-items: center; }
+  header a { color: #fff; }
+  main { padding: 24px; max-width: 880px; }
+  table { border-collapse: collapse; }
+  th, td { border: 1px solid #ccd; padding: 6px 10px; text-align: left; }
+  form label { display: block; margin-top: 12px; }
+  input, textarea, select { font: inherit; padding: 6px; width: 420px; }
+  button { font: inherit; padding: 8px 16px; margin-top: 16px; }
+</style>
+</head>
+<body>
+<header><strong>Northlake Electronics</strong><a href="/">Home</a><a href="/category/laptops">Laptops</a><a href="/cart">Cart (0)</a></header>
+<main>
+<h1>Search results</h1>
+<form action="/search" method="get" role="search">
+  <label for="q">Search the shop</label>
+  <input id="q" name="q" type="search">
+  <button type="submit">Search</button>
+</form>
+<p id="summary"></p>
+<ul id="results"></ul>
+<script>
+  const items = [{"slug": "aero-14", "name": "Aero 14", "price": "$1,149.00"}, {"slug": "nimbus-13", "name": "Nimbus 13", "price": "$999.00"}, {"slug": "aero-14-pro", "name": "Aero 14 Pro", "price": "$1,449.00"}, {"slug": "aero-15", "name": "Aero 15", "price": "$1,299.00"}, {"slug": "nimbus-13-2025", "name": "Nimbus 13 (2025)", "price": "$899.00"}, {"slug": "desk-lamp", "name": "Desk Lamp", "price": "$39.00"}, {"slug": "usb-c-hub", "name": "USB-C Hub", "price": "$59.00"}, {"slug": "travel-mouse", "name": "Travel Mouse", "price": "$29.00"}];
+  const q = (new URLSearchParams(location.search).get("q") || "").trim().toLowerCase();
+  document.getElementById("q").value = q;
+  const hits = q ? items.filter(p => p.name.toLowerCase().includes(q)) : [];
+  document.getElementById("summary").textContent = hits.length + " result(s) for \"" + q + "\"";
+  for (const p of hits) {
+    const li = document.createElement("li");
+    const a = document.createElement("a");
+    a.href = "/products/" + p.slug; a.textContent = p.name;
+    li.append(a, " — " + p.price);
+    document.getElementById("results").append(li);
+  }
+</script>
+</main>
+</body>
+</html>

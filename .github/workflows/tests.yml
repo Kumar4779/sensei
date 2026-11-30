@@ -57,8 +57,9 @@ jobs:
           cache: pip
           cache-dependency-path: packages/macpilot/pyproject.toml
 
-      - name: Install packages/macpilot with its test dependencies
-        run: python -m pip install -e "packages/macpilot[dev]"
+      # Slice 2 (#36): MacPilot's planner and gate use core's backend interface and PermissionGate.
+      - name: Install packages/core and packages/macpilot with its test dependencies
+        run: python -m pip install -e packages/core -e "packages/macpilot[dev]"
 
       - name: Install Playwright's Chromium
         run: python -m playwright install --with-deps chromium
@@ -73,6 +74,10 @@ jobs:
           if grep -qE '[0-9]+ skipped' pytest.log; then
             echo "::error::MacPilot tests were skipped in CI"; exit 1
           fi
+
+      # The fixture sites are generated from each task's data/: a hand-edited page fails here.
+      - name: Check the MacPilot fixture sites against their data
+        run: python evals/macpilot/build_sites.py --check
 
   graphrag:
     name: graphrag (Python ${{ matrix.python-version }})

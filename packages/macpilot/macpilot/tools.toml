@@ -1,0 +1,43 @@
+# MacPilot's browser tools (MacPilot Slice 2, #36), decided by core's PermissionGate. The gate's code is core's,
+# unchanged; this is its data for the browser. Same schema as core's tools.toml (sensei_core.permissions).
+#
+# tier:        read | reversible | irreversible. Irreversible halts for the user's approval.
+# sensitivity: classes a tool may receive. Every MacPilot fixture task is synthetic, API_OK content.
+# endpoints:   declared egress labels. A tool with any endpoint may not accept LOCAL_ONLY content.
+
+[tools.browser_navigate]
+tier = "read"
+sensitivity = ["API_OK"]
+endpoints = []
+
+[tools.browser_click]
+tier = "reversible"
+sensitivity = ["API_OK"]
+endpoints = []
+
+[tools.browser_type]
+tier = "reversible"
+sensitivity = ["API_OK"]
+endpoints = []
+
+[tools.browser_select]
+tier = "reversible"
+sensitivity = ["API_OK"]
+endpoints = []
+
+[tools.write_file]
+tier = "reversible"
+sensitivity = ["API_OK"]
+endpoints = []
+
+[tools.save_download]
+tier = "reversible"
+sensitivity = ["API_OK"]
+endpoints = []
+
+# Submitting a form (send, pay, delete, submit): outward, so irreversible. The fixture simulates the effect;
+# the decision is the gate's, for real.
+[tools.browser_submit]
+tier = "irreversible"
+sensitivity = ["API_OK"]
+endpoints = ["web-form"]
