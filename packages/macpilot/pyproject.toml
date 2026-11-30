@@ -21,7 +21,7 @@ dev = [
 packages = ["macpilot"]
 
 [tool.setuptools.package-data]
-macpilot = ["fixtures/*.html"]
+macpilot = ["fixtures/*.html", "tools.toml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

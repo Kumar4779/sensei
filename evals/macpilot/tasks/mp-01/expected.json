@@ -1,0 +1,24 @@
+{
+  "file": "compare.csv",
+  "header": [
+    "name",
+    "price",
+    "weight",
+    "battery",
+    "source"
+  ],
+  "targets": [
+    "aero-14",
+    "nimbus-13"
+  ],
+  "normalisation": {
+    "price": "strip $ , and spaces; decimal to the cent",
+    "weight": "strip a trailing kg; equal to 0.01",
+    "battery": "strip a trailing h, hours or hrs; integer",
+    "source": "fixture origin + /products/<slug>, no query string"
+  },
+  "fact_pages": {
+    "aero-14": "/products/aero-14",
+    "nimbus-13": "/products/nimbus-13"
+  }
+}

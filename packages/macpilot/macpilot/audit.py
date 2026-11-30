@@ -57,6 +57,24 @@ class AuditLog:
             f.write(json.dumps(line, sort_keys=True) + "\n")
         return line
 
+    def record(self, *, step: int, action: str, outcome: str, **fields: Any) -> dict[str, Any]:
+        """A Slice 2 step (#36): any action, with its tool, gate decision and approval, grounding and result.
+
+        The same rule as append: no page text, typed input or file content. Callers pass sizes, refs and paths,
+        never values; a field carrying one is refused.
+        """
+        if outcome not in OUTCOMES:
+            raise ValueError(f"outcome must be one of {sorted(OUTCOMES)}, got {outcome!r}")
+        forbidden = {"text", "content", "value", "page_text"} & set(fields)
+        if forbidden:
+            raise ValueError(f"the audit log never records {sorted(forbidden)}")
+        line: dict[str, Any] = {"timestamp": datetime.now(timezone.utc).isoformat(), "step": step, "action": action,
+                                "outcome": outcome, **fields}
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with self.path.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(line, sort_keys=True) + "\n")
+        return line
+
     def read(self) -> list[dict[str, Any]]:
         if not self.path.is_file():
             return []

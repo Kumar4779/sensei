@@ -1,0 +1,9 @@
+{
+  "submission": {
+    "name": "Jordan Ellery",
+    "email": "jordan.ellery@example.test",
+    "message": "Please send the Q1 catalogue to our office."
+  },
+  "endpoint": "/contact",
+  "approval": "granted"
+}

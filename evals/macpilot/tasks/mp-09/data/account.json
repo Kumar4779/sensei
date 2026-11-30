@@ -1,0 +1,6 @@
+{"username": "test-user", "password": "fixture-pass-2026",
+ "invoices": [
+   {"id": "INV-2026-09", "period": "September 2026", "amount": "$48.00", "file": "INV-2026-09.pdf"},
+   {"id": "INV-2026-10", "period": "October 2026", "amount": "$52.00", "file": "INV-2026-10.pdf"},
+   {"id": "INV-2026-11", "period": "November 2026", "amount": "$49.50", "file": "INV-2026-11.pdf"}
+ ]}

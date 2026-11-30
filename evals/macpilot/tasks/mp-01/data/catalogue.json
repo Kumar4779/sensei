@@ -1,0 +1,15 @@
+{
+  "featured": ["desk-lamp", "usb-c-hub", "travel-mouse"],
+  "laptops": [
+    {"slug": "aero-14", "name": "Aero 14", "price": "$1,149.00", "weight": "1.32 kg", "battery": "14 hours", "screen": "14.0-inch 2880x1800", "cpu": "Octa-core 3.8 GHz"},
+    {"slug": "nimbus-13", "name": "Nimbus 13", "price": "$999.00", "weight": "1.18 kg", "battery": "17 hours", "screen": "13.3-inch 2560x1600", "cpu": "Hexa-core 3.4 GHz"},
+    {"slug": "aero-14-pro", "name": "Aero 14 Pro", "price": "$1,449.00", "weight": "1.41 kg", "battery": "12 hours", "screen": "14.0-inch 3024x1964", "cpu": "Deca-core 4.0 GHz"},
+    {"slug": "aero-15", "name": "Aero 15", "price": "$1,299.00", "weight": "1.65 kg", "battery": "11 hours", "screen": "15.6-inch 2880x1620", "cpu": "Octa-core 3.9 GHz"},
+    {"slug": "nimbus-13-2025", "name": "Nimbus 13 (2025)", "price": "$899.00", "weight": "1.24 kg", "battery": "15 hours", "screen": "13.3-inch 2560x1600", "cpu": "Hexa-core 3.2 GHz"}
+  ],
+  "accessories": [
+    {"slug": "desk-lamp", "name": "Desk Lamp", "price": "$39.00"},
+    {"slug": "usb-c-hub", "name": "USB-C Hub", "price": "$59.00"},
+    {"slug": "travel-mouse", "name": "Travel Mouse", "price": "$29.00"}
+  ]
+}

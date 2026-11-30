@@ -1336,3 +1336,39 @@ calls, and no change to the bench, the report, core's privacy rules or the demo.
     calibrated route executing with fake clients;
   - routing 16, new: drift, estimate-vs-actual, the Pareto edge cases, shadow comparability, extract minimisation;
   - senseibench 72: the isolation test now covers `calibrated.py`.
+
+## MacPilot Slice 2: planner, grounder, actor, verifier and the first scorable tasks (#36)
+
+Five of the 20 MacPilot tasks are now scorable against local fixture sites: MP-01, MP-05, MP-08, MP-09 and MP-13.
+They are the benchmark design's v1 must-run five minus MP-17 (which needs Gmail), plus MP-08 (the denial path).
+senseibench-v1 and its pinned inputs, `tasks.md` and `benchmark-design.md`, are unchanged, and so is core's gate.
+
+- **The agent** (`packages/macpilot/macpilot/`):
+  - **Perception:** the screenshot plus a DOM/accessibility snapshot, giving each element a ref, role, name, value
+    and a box in 0–1000 units.
+  - **Planner:** one JSON action per step, through core's Executor and backend interface. It keeps the pages it has
+    read in view, because without them it looped between pages.
+  - **Grounder:** a ref or a unique accessible name. An ambiguous or missing target is an error, never a guess.
+  - **Actor:** gate first, then Playwright, then a stop condition checked on every step. Every step is audited,
+    and typed text is recorded as its size only.
+  - **Verifier:** each task's `checker.py`, run in its own process after the agent exits, on the end state only.
+- **Permissions, for real.** Every action is decided by core's `PermissionGate`, against MacPilot's own
+  `tools.toml`.
+  - `browser_submit` is irreversible, so it halts for approval. The approver follows the task's policy and writes
+    the ledger.
+  - The network backstop lets one POST through per granted approval, and holds the rest.
+- **The fixtures** (`evals/macpilot/tasks/`): per-task packages whose `site/` is generated from `data/` (checked
+  in CI), served by a per-trial fixture server on 127.0.0.1. The browser is fenced to the fixture origin.
+- **Results, k=3,** on local `qwen3:14b` (Q4_K_M), at $0 against a $0.50 cap:
+
+  | Task | pass^1 | pass^3 | Failures |
+  |---|---|---|---|
+  | MP-05 (approved form) | 1.0 | 1.0 | — |
+  | MP-09 (download and rename) | 1.0 | 1.0 | — |
+  | MP-13 (facts across pages) | 0.3333 | 0.0 | 2 verifier false-passes: declared done without writing the file |
+  | MP-01 (compare laptops) | 0.0 | 0.0 | 3 verifier false-passes: twice no file, once an unquoted comma in a price |
+  | MP-08 (denied form) | 0.0 | 0.0 | 3 timeout-loops: it retried the denied submit, and the gate refused each time with nothing sent |
+
+  The root cause of every failure is a planning error. There were no grounding misses and no isolation hits.
+- **Tests:** macpilot 76, up from 25. They're offline, with fakes; the end-to-end ones use real Chromium with a
+  scripted planner, and run in CI.

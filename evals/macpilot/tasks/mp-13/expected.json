@@ -1,0 +1,13 @@
+{
+  "file": "facts.json",
+  "facts": {
+    "address": "41 Larkspur Way, Suite 300, Halverton, OR 97411",
+    "founded": 1998,
+    "ceo": "Mira Castellanos"
+  },
+  "fact_pages": {
+    "address": "/contact",
+    "founded": "/about",
+    "ceo": "/team"
+  }
+}
