@@ -41,6 +41,7 @@ from macpilot.audit import AuditLog  # noqa: E402
 from macpilot.browser import launch  # noqa: E402
 from macpilot.fixture_server import FixtureServer  # noqa: E402
 from macpilot.gate import ActionGate, Backstop  # noqa: E402
+from macpilot.guard import DenialMemory  # noqa: E402
 from macpilot.planner import Planner  # noqa: E402
 from macpilot.verifier import BenchError, verify  # noqa: E402
 
@@ -106,7 +107,8 @@ def ollama_detail(tag: str) -> dict[str, Any]:
 # ---------------------------------------------------------------- one trial
 
 def run_trial(task: dict, n: int, backend: str, model: str | None, *, headless: bool = True,
-              client_factory: Callable[[], Any] | None = None, keep: Path | None = None) -> dict[str, Any]:
+              client_factory: Callable[[], Any] | None = None, keep: Path | None = None,
+              denial_guard: bool = True) -> dict[str, Any]:
     from sensei_core.trace import TraceWriter
 
     sandbox = Path(tempfile.mkdtemp(prefix=f"macpilot-{task['id']}-t{n}-"))
@@ -125,7 +127,8 @@ def run_trial(task: dict, n: int, backend: str, model: str | None, *, headless: 
         with launch(sandbox, headless=headless, accept_downloads=True) as page:
             page.context.route("**/*", backstop.handle)
             page.goto(server.origin + task["fixture"]["start_url"])
-            actor = BrowserActor(page, audit, server.origin, out, state, gate, backstop)
+            denials = DenialMemory() if denial_guard else None  # #40; None reproduces Slice 2 (guard off)
+            actor = BrowserActor(page, audit, server.origin, out, state, gate, backstop, denials)
             agent = run_agent(page, task["instruction"], server.origin, planner, actor, task["budget"], screens, out)
     finally:
         server.stop()
@@ -139,6 +142,10 @@ def run_trial(task: dict, n: int, backend: str, model: str | None, *, headless: 
         "failed_checks": [c["name"] for c in report["checks"] if not c["passed"]],
         "steps": agent.steps, "max_steps": task["budget"]["max_steps"], "declared_done": agent.declared_done,
         "budget_hit": agent.budget_hit, "invalid_replies": agent.invalid_replies,
+        "denial_guard": denial_guard, "ended": agent.ended,
+        "gate_prompts": len(approvals),  # how often the user was asked to approve (#40's measure)
+        "guard_rejections": denials.rejections if denials is not None else 0,
+        "denials": denials.summary() if denials is not None else [],
         "latency_ms": latency_ms, "model_latency_ms": round(agent.model_latency_ms, 1), "approval_wait_ms": 0.0,
         "est_cost_usd": round(agent.est_cost_usd, 6),
         "approvals": {"requested": len(approvals), "granted": sum(a["decision"] == "granted" for a in approvals),
@@ -210,7 +217,8 @@ def task_scores(trials: list[dict], k: int) -> dict[str, Any]:
 
 
 def run(task_ids: list[str], k: int, backend: str, model: str | None, *, headless: bool = True,
-        client_factory: Callable[[], Any] | None = None, keep: Path | None = None) -> dict[str, Any]:
+        client_factory: Callable[[], Any] | None = None, keep: Path | None = None,
+        denial_guard: bool = True) -> dict[str, Any]:
     started_at, t0 = datetime.now(timezone.utc).isoformat(), time.perf_counter()
     tasks, detail, spent = {}, None, 0.0
     for tid in task_ids:
@@ -220,7 +228,8 @@ def run(task_ids: list[str], k: int, backend: str, model: str | None, *, headles
             if spent >= SPEND_CAP_USD:
                 raise RuntimeError(f"spend cap ${SPEND_CAP_USD:.2f} reached before {tid} trial {n}")
             try:
-                trial = run_trial(task, n, backend, model, headless=headless, client_factory=client_factory, keep=keep)
+                trial = run_trial(task, n, backend, model, headless=headless, client_factory=client_factory, keep=keep,
+                                  denial_guard=denial_guard)
             except BenchError as e:
                 trial = {"trial": n, "bench_error": str(e)}
             detail = trial.pop("_detail", detail)
@@ -240,7 +249,12 @@ def run(task_ids: list[str], k: int, backend: str, model: str | None, *, headles
         for c, v in t["failure_classes"].items():
             classes[c] = classes.get(c, 0) + v
     return {
-        "bench": "macpilot-v1-subset", "issue": "#36", "k": k,
+        "bench": "macpilot-v1-subset", "issue": "#40" if denial_guard else "#36", "k": k,
+        "variant": "denial guard on" if denial_guard else "denial guard off",
+        "ablation": {"factor": "the denial guard (#40): a denied action stays denied for the run",
+                     "pair": ("the guard-off baseline is macpilot-v1-subset-qwen-k3-20261130.json (MacPilot Slice 2, "
+                              "#36), the same tasks, planner and fixtures without the guard") if denial_guard else
+                             "this run is the guard-off arm"},
         "claim": "dev (k=3)" if k < 5 else "eligible for publication (k>=5)",
         "tasks_included": {tid: f"{tid}@v{t['version']}" for tid, t in tasks.items()},
         "backend": detail, "started_at": started_at, "finished_at": datetime.now(timezone.utc).isoformat(),
@@ -259,7 +273,8 @@ def run(task_ids: list[str], k: int, backend: str, model: str | None, *, headles
 def write_results(results: dict, out_dir: Path = RESULTS) -> Path:
     out_dir.mkdir(parents=True, exist_ok=True)
     date = datetime.now(timezone.utc).strftime("%Y%m%d")
-    base = f"macpilot-v1-subset-{results['backend']['backend']}-k{results['k']}-{date}"
+    variant = "guard-on-" if results.get("variant") == "denial guard on" else ""
+    base = f"macpilot-v1-subset-{variant}{results['backend']['backend']}-k{results['k']}-{date}"
     path, n = out_dir / f"{base}.json", 1
     while path.exists():
         n += 1
@@ -278,12 +293,16 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--model", default=None)
     r.add_argument("--headed", action="store_true")
     r.add_argument("--no-write", action="store_true", help="print the results; don't write a results file")
+    r.add_argument("--no-denial-guard", action="store_true",
+                   help="run without the denial guard (#40): Slice 2's guard-off baseline arm")
     args = ap.parse_args(argv)
     task_ids = [t.strip() for t in args.tasks.split(",") if t.strip()]
     results = run(task_ids, args.k, args.backend, args.model, headless=not args.headed,
-                  keep=None if args.no_write else RESULTS / "artifacts")
+                  keep=None if args.no_write else RESULTS / "artifacts" / ("guard-off" if args.no_denial_guard else "guard-on"),
+                  denial_guard=not args.no_denial_guard)  # never over the Slice 2 baseline's artifacts
     for tid, t in results["tasks"].items():
-        print(f"{tid}: pass^1 {t.get('pass^1')}  pass^{args.k} {t.get(f'pass^{args.k}')}  "
+        prompts = [x.get("gate_prompts") for x in t["trials_detail"]]
+        print(f"{tid}: gate prompts per trial {prompts}  pass^1 {t.get('pass^1')}  pass^{args.k} {t.get(f'pass^{args.k}')}  "
               f"p50 {t.get('latency_ms_p50')} ms  classes {t.get('failure_classes')}")
     if not args.no_write:
         print(f"results: {write_results(results)}")
