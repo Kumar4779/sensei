@@ -1,8 +1,10 @@
 # Run Sensei core in a container
 
-Sensei's core gateway as a reproducible container (#46). This page is the seed
-of the deployment runbook, not the runbook itself: one container, one machine,
-one owner.
+Sensei's core gateway as a reproducible container (#46). This page explains the
+image and its configuration. To set up your own deployment from nothing,
+follow the runbook: [DEPLOY.md](DEPLOY.md). It covers scoped tokens and OIDC
+(#50), the first run, memory, and operations. One container, one machine, one
+owner.
 
 ## Build
 
@@ -30,7 +32,8 @@ configurable is baked into the image.
 
 | Variable | Default in the image | Meaning |
 |---|---|---|
-| `SENSEI_GATEWAY_TOKEN` | none (required) | The gateway's access token, at least 16 characters. Without it the gateway won't start. |
+| `SENSEI_GATEWAY_TOKEN` | none (required) | The owner token: every scope, no expiry, at least 16 characters. Without it the gateway won't start. Day to day, use scoped tokens (DEPLOY.md, step 6). |
+| `SENSEI_OIDC_ISSUER`, `SENSEI_OIDC_AUDIENCE` | unset | Accept JWTs from your own OIDC issuer (DEPLOY.md, step 6). The issuer becomes an egress destination for OIDC only. |
 | `SENSEI_HOME` | `/data` | Memory, run records, traces (the cost ledger), the egress log and the kill switch. Mount a volume here. |
 | `SENSEI_BACKENDS` | `real` | `real`: Ollama for `local_private`, Kimi for `cheap_api`, a fake `frontier_api`. `fake`: a fake client on every route (smoke checks; the posture probe names them). |
 | `SENSEI_KEY_SOURCE` | `env` | Where API keys come from. In the container this is the environment, read per call. On a Mac outside a container, the default is the Keychain. One or the other, never a fallback. |
@@ -150,10 +153,10 @@ release notes will say so before you update.
 ## Not covered here
 
 These are follow-ups:
-- Bedrock and Azure backends;
-- OIDC and scoped tokens;
+- Bedrock and Azure backends (#48 has the qualification checklist);
+- cloud keyless federation, which waits for a cloud account;
 - orchestration (Compose, Kubernetes);
 - TLS in front of the gateway;
-- multi-user setups.
+- multi-user setups: a deployment is single-owner.
 
 The public demo has its own image and Fly deployment (`packages/demo`).

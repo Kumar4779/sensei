@@ -1644,3 +1644,78 @@ changed:**
 
 **Tests:** routing 16 to 22, and backends 13 (new). CI's senseibench job also runs `qualify.py check` and the
 backend tests.
+
+## Scoped tokens, OIDC verification, and the second-user runbook (#50)
+
+**The audit:**
+- **Gateway auth:** one shared `SENSEI_GATEWAY_TOKEN` in `X-Sensei-Token`, compared in constant time, on every
+  endpoint but `/health` and `/ui`. Failures were traced. There were no scopes, no expiry and no revocation.
+- **The key broker:** it reads provider keys per call, from the Keychain or, in a container, the environment. It
+  never stores them, and plays no part in gateway auth.
+- **CONTAINER.md:** it explained the image and its configuration, but no operations, no scoped credentials, and
+  nothing for a second user.
+
+**Scoped tokens** (`sensei_core/tokens.py`):
+- **Format:** `sst_<id>_<secret>`, with 256 random bits.
+- **Scopes:** `run`, `memory-read`, `memory-write` and `admin`.
+- **Expiry and revocation:** an expiry of at most 365 days, and revocation.
+- **Storage:** in `<SENSEI_HOME>/tokens.json`, owner-only, as a SHA-256 of the token, never the token. It's shown
+  once.
+- **Managing them:** `python -m sensei_core.tokens issue|list|revoke`, or `POST`/`GET`/`DELETE /tokens` with
+  `admin`.
+- **Endpoint classes:**
+  - `run`: runs, briefs, resume and costs;
+  - `memory-read` and `memory-write`: the memory endpoints;
+  - `admin`: posture, revive and tokens.
+- **Kill:** any valid credential can engage it. Reviving needs `admin`.
+- **Memory in a run:** a run uses memory only for a credential holding both memory scopes, and `remember` needs
+  `memory-write`.
+- **Refusals:** 401 for a bad, expired or revoked credential (`gateway_auth_failed`, with the reason); 403 for a
+  missing scope (`gateway_scope_refused`). Neither ever records the credential.
+- **The legacy path, kept:** `SENSEI_GATEWAY_TOKEN` remains the owner's token, with every scope and no expiry. It's
+  documented as the setup and emergency credential.
+
+**OIDC** (`sensei_core/oidc.py`):
+- **Config:** with `SENSEI_OIDC_ISSUER` and `SENSEI_OIDC_AUDIENCE` set, `Authorization: Bearer <jwt>` is accepted.
+- **Signature:** RS256 or ES256, against the issuer's JWKS. Never `none`, never HMAC.
+- **Claims:** `iss`, `aud`, `exp` (30 s leeway) and `sub` are enforced.
+- **Scopes:** `sensei:<scope>` values in the scope claim map onto the same scopes, through the same path. A token
+  with no Sensei scope is refused.
+- **Egress:** the issuer, and `SENSEI_OIDC_JWKS_URL` if set, become egress destinations for backend `oidc` only:
+  https only, and only while `egress.toml`'s new `[oidc_issuer]` rule is present.
+- **Fetches:** discovery and JWKS fetches go through the guard, are logged, and are cached (10 minutes; at most
+  one refetch a minute for a rotated key).
+- **Not built:** cloud keyless federation. It waits for a cloud account (#48).
+
+**The runbook** (`packages/core/DEPLOY.md`): from nothing to a running Sensei for a second user, covering:
+- prerequisites, the image, and their own environment file and keys;
+- a first scoped token or OIDC issuer;
+- the first run and the memory check;
+- spend caps, the kill switch, revocation, restart, update, and backup and restore.
+
+It states that a deployment is single-owner.
+
+**Executed twice from a clean state** (fresh clone, image, volume and environment file), following only its text.
+- **Gaps the first pass caught**, all fixed:
+  1. The posture description was wrong about which stores `SKIP`.
+  2. The `SENSEI_GATEWAY_ALLOW_LAN` warning went unexplained.
+  3. A missing key in the container produced a macOS Keychain instruction. This was a code fix: the error now
+     names the configured source.
+  4. The memory step's prompt made the local model echo the memory instructions.
+  5. A backup run outside the home folder silently wrote inside Colima's VM, and the "restore into an empty volume"
+     command targeted the live volume.
+  6. Inline comments in the OIDC block would have become part of the values.
+- **The second pass:** it ran every step cleanly from the corrected text. Not executed: the OIDC section against a
+  real issuer (none exists; the tests cover it with a local keypair), and an `API_OK` run with a real key.
+
+**Tests:** core 523 to 550:
+- scope enforcement per endpoint class;
+- expired and revoked tokens;
+- a plaintext search of the store;
+- the CLI;
+- the OIDC matrix: valid, expired, wrong audience, wrong issuer, bad signature, HS256, `none`, no Sensei scope,
+  unknown key;
+- the JWKS egress and its logging;
+- the key-source error.
+
+The demo is untouched.

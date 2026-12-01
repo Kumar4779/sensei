@@ -342,7 +342,7 @@ class Executor:
         with self.run_scope():
             use = self._memory_for_run(memory or bool(remember), sensitivity_class)
             proposing = False
-            if use is not None and sensitivity_class == "LOCAL_ONLY":
+            if memory and use is not None and sensitivity_class == "LOCAL_ONLY":  # #50: remember-only never recalls
                 prompt, proposing = self._recall(use, prompt), True
             result = self._run_once(prompt, sensitivity_class, difficulty, max_cost_usd=max_cost_usd,
                                     max_retries=max_retries, checks=checks)

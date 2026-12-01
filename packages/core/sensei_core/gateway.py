@@ -15,6 +15,11 @@ more) and the brief endpoints it needs. /ui itself is a public token-entry
 page holding no data; the app it loads (/ui/app/*) and every data endpoint
 require the token.
 
+#50: three credential kinds, one authorisation path. SENSEI_GATEWAY_TOKEN is the owner's legacy token (every
+scope); scoped tokens (tokens.py: run, memory-read, memory-write, admin; expiring, revocable, hashed at rest) and,
+when SENSEI_OIDC_ISSUER is set, OIDC JWTs (oidc.py) carry scopes. Each endpoint requires one scope; a refusal is
+401 (gateway_auth_failed) or 403 (gateway_scope_refused), traced with its reason, never the credential.
+
 Run:  SENSEI_GATEWAY_TOKEN=... python -m sensei_core.gateway
 Binds 127.0.0.1 only. SENSEI_GATEWAY_ALLOW_LAN=1 is an explicit opt-in to bind
 all interfaces (same-LAN phone access); it defaults off and logs a warning.
@@ -37,13 +42,17 @@ from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
 from sensei_core.containment import format_posture, run_probe, strict_from_env
-from sensei_core.egress import EgressLog
+from sensei_core.egress import EgressBlocked, EgressLog
 from sensei_core.manifests import ManifestTamperError
 
 from sensei_core.executor import BudgetExceeded, Executor, LoopDetected, SpendCapReached, VerificationFailed
 from sensei_core.killswitch import KILL_FILE, KillSwitch, KillSwitchEngaged
 from sensei_core.ledger import CostLedger
 from sensei_core.memory import MemoryStore
+from sensei_core.oidc import OidcVerifier
+from sensei_core.tokens import PREFIX as TOKEN_PREFIX
+from sensei_core.tokens import (SCOPES, TOKENS_FILE, Principal, TokenError, TokenStore, parse_duration,
+                                parse_scopes)
 from sensei_core.run_memory import MAX_FACT_CHARS, RunMemory
 from sensei_core.resume import resume_run
 from sensei_core.runs import ResumeDiverged, RunNotResumable, RunStore
@@ -89,6 +98,18 @@ class _Unauthorized(Exception):
     pass
 
 
+class _Forbidden(Exception):
+    def __init__(self, scope: str) -> None:
+        super().__init__(scope)
+        self.scope = scope
+
+
+class TokenRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    scopes: list[str] = Field(min_length=1)
+    expires_in: str = "30d"
+
+
 def _halt_response(e: Exception) -> JSONResponse | None:
     """The HTTP answer for a run that halted (Slices 29 and 31); None if e is not a halt."""
     if isinstance(e, SpendCapReached):
@@ -118,6 +139,8 @@ def create_app(
     egress_path: str | Path | None = None,
     kill_switch: KillSwitch | None = None,
     strict: bool | None = None,
+    token_store: TokenStore | None = None,
+    oidc: OidcVerifier | None = None,
 ) -> FastAPI:
     token = os.environ.get(TOKEN_ENV, "")
     if not token:
@@ -164,10 +187,49 @@ def create_app(
         if trace is not None:
             trace.write(event_type, payload)
 
-    def require_token(request: Request, x_sensei_token: str | None = Header(default=None)) -> None:
-        if x_sensei_token is None or not hmac.compare_digest(x_sensei_token.encode(), token.encode()):
-            event("gateway_auth_failed", {"path": request.url.path, "token_present": x_sensei_token is not None})
-            raise _Unauthorized()
+    # #50: one authentication path for every credential kind, then one authorisation check per endpoint scope.
+    #   legacy  SENSEI_GATEWAY_TOKEN in X-Sensei-Token: the owner's token, every scope (kept; see CONTAINER.md)
+    #   token   a scoped token (sst_...) in X-Sensei-Token or Authorization: Bearer
+    #   oidc    a JWT from the configured issuer in Authorization: Bearer
+    # Every refusal is traced (gateway_auth_failed, gateway_scope_refused) with the reason, never the credential.
+    def authenticate(request: Request, x_sensei_token: str | None, authorization: str | None) -> Principal:
+        bearer = authorization[7:].strip() if authorization and authorization[:7].lower() == "bearer " else None
+        presented = bearer or x_sensei_token
+        kind = ("token" if presented and presented.startswith(TOKEN_PREFIX) else
+                "oidc" if bearer and presented.count(".") == 2 else "legacy")
+        reason = "missing"
+        if presented:
+            try:
+                if kind == "token":
+                    if token_store is None:
+                        raise TokenError("scoped tokens aren't enabled on this gateway")
+                    return token_store.authenticate(presented)
+                if kind == "oidc":
+                    if oidc is None:
+                        raise TokenError("no OIDC issuer is configured")
+                    return oidc.verify(presented)
+                if hmac.compare_digest(presented.encode(), token.encode()):
+                    return Principal("legacy", "owner", frozenset(SCOPES))
+                raise TokenError("invalid")
+            except TokenError as e:
+                reason = e.reason
+            except EgressBlocked:
+                reason = "the issuer's keys are not reachable (egress blocked)"
+        event("gateway_auth_failed", {"path": request.url.path, "token_present": presented is not None,
+                                      "kind": kind if presented else None, "reason": reason})
+        raise _Unauthorized()
+
+    def require(scope: str | None):
+        """A dependency: an authenticated credential holding `scope` (None: any valid credential)."""
+        def check(request: Request, x_sensei_token: str | None = Header(default=None),
+                  authorization: str | None = Header(default=None)) -> Principal:
+            who = authenticate(request, x_sensei_token, authorization)
+            if not who.may(scope):
+                event("gateway_scope_refused", {"path": request.url.path, "method": request.method, "kind": who.kind,
+                                                "id": who.id, "needs": scope, "has": sorted(who.scopes)})
+                raise _Forbidden(scope or "")
+            return who
+        return check
 
     @app.exception_handler(ManifestTamperError)
     def manifest_tamper(_request: Request, exc: ManifestTamperError) -> JSONResponse:
@@ -178,23 +240,34 @@ def create_app(
     def unauthorized(_request: Request, _exc: _Unauthorized) -> JSONResponse:
         return _error(401, "unauthorized: missing or invalid X-Sensei-Token")
 
-    auth = [Depends(require_token)]
+    @app.exception_handler(_Forbidden)
+    def forbidden(_request: Request, exc: _Forbidden) -> JSONResponse:
+        return _error(403, f"forbidden: this credential lacks the {exc.scope!r} scope")
+
+    auth = [Depends(require(None))]  # any valid credential
+    run_auth, read_auth, write_auth, admin_auth = (
+        [Depends(require(s))] for s in ("run", "memory-read", "memory-write", "admin"))
 
     @app.get("/health")
     def health() -> dict:
         return {"status": "ok", "killed": switch.engaged()}
 
-    @app.post("/run", dependencies=auth)
-    def run(body: RunRequest):
+    @app.post("/run")
+    def run(body: RunRequest, request: Request, who: Principal = Depends(require("run"))):
+        if body.remember and not who.may("memory-write"):  # #50: keeping facts is a memory write
+            event("gateway_scope_refused", {"path": request.url.path, "method": request.method, "kind": who.kind,
+                                            "id": who.id, "needs": "memory-write", "has": sorted(who.scopes)})
+            raise _Forbidden("memory-write")
         if switch.engaged():
             event("gateway_run_refused", {"reason": "kill switch engaged"})
             return _error(503, "kill switch engaged")
         executor.manifests.verify()  # Slice 24: raises ManifestTamperError -> 500
         try:
-            # #44: the gateway's runs use memory (recall when LOCAL_ONLY; keep what the run established).
+            # #44: the gateway's runs use memory (recall when LOCAL_ONLY; keep what the run established). #50: only
+            # for a credential holding both memory scopes: recall reads the store, and the run may propose writes.
             result = executor.run_once(
                 body.prompt, body.sensitivity_class, body.difficulty, max_cost_usd=body.max_cost_usd,
-                memory=True, remember=body.remember,
+                memory=who.may("memory-read") and who.may("memory-write"), remember=body.remember,
             )
         except (BudgetExceeded, LoopDetected, KillSwitchEngaged) as e:
             return _halt_response(e)
@@ -208,7 +281,7 @@ def create_app(
             return _error(502, f"run failed: {type(e).__name__}: {e}")
         return dataclasses.asdict(result)
 
-    @app.get("/posture", dependencies=auth)
+    @app.get("/posture", dependencies=admin_auth)
     def posture_now() -> dict:
         # Read-only: re-probes now and returns the same structure as the startup event.
         return probe().to_dict()
@@ -219,7 +292,7 @@ def create_app(
         event("kill_switch_engaged", {})
         return {"killed": True}
 
-    @app.post("/revive", dependencies=auth)
+    @app.post("/revive", dependencies=admin_auth)
     def revive() -> dict:
         switch.disengage()
         event("kill_switch_disengaged", {})
@@ -232,7 +305,7 @@ def create_app(
             return {"day_utc": day, "by_destination": {}}
         return EgressLog(egress_path).summary(day)
 
-    @app.get("/costs", dependencies=auth)
+    @app.get("/costs", dependencies=run_auth)
     def costs() -> dict:
         if not ledger_path.exists():
             return {"basis": "estimated", "total_est_cost_usd": 0.0, "by_route": {}, "by_day": {},
@@ -246,16 +319,16 @@ def create_app(
             "egress": egress_today(),
         }
 
-    @app.get("/memory/beliefs", dependencies=auth)
+    @app.get("/memory/beliefs", dependencies=read_auth)
     def beliefs() -> list[dict]:
         return [{"id": e["id"], "fact": e["fact"], "category": e["category"]} for e in memory_store.list_beliefs()]
 
-    @app.get("/memory/pending", dependencies=auth)
+    @app.get("/memory/pending", dependencies=read_auth)
     def pending() -> list[dict]:
         keys = ("id", "fact", "category", "source", "origin", "status")
         return [{k: e[k] for k in keys} for e in memory_store.list_pending()]
 
-    @app.post("/memory/confirm", dependencies=auth)
+    @app.post("/memory/confirm", dependencies=write_auth)
     def confirm(body: ConfirmRequest):
         try:
             entry = memory_store.confirm(body.entry_id)
@@ -266,7 +339,7 @@ def create_app(
 
     # ---- Slice 22: costs for today, the morning brief, the web UI ------------
 
-    @app.get("/costs/today", dependencies=auth)
+    @app.get("/costs/today", dependencies=run_auth)
     def costs_today() -> dict:
         day = _utc_today()
         by_route = CostLedger(ledger_path).by_route(day=day) if ledger_path.exists() else {}
@@ -279,7 +352,7 @@ def create_app(
         assert briefs is not None
         return briefs / f"{day}.md", briefs / f"{day}.json"
 
-    @app.post("/brief/run", dependencies=auth)
+    @app.post("/brief/run", dependencies=run_auth)
     def brief_run():
         if switch.engaged():
             event("gateway_run_refused", {"reason": "kill switch engaged", "operation": "brief"})
@@ -300,7 +373,7 @@ def create_app(
         except Exception as e:
             return _halt_response(e) or _error(502, f"brief failed: {type(e).__name__}: {e}")
 
-    @app.post("/runs/{run_id}/resume", dependencies=auth)
+    @app.post("/runs/{run_id}/resume", dependencies=run_auth)
     def resume(run_id: str):
         # Slice 31: a resumed run meets the same gates as a new one.
         if switch.engaged():
@@ -321,7 +394,7 @@ def create_app(
                 "reused_steps": record["resumes"][-1]["reused_steps"], "steps": len(record["steps"]),
                 "result": result}
 
-    @app.get("/brief/today", dependencies=auth)
+    @app.get("/brief/today", dependencies=run_auth)
     def brief_today():
         if briefs is None:
             return _error(409, "no brief data source configured (SENSEI_BRIEF_FIXTURE)")
@@ -348,7 +421,7 @@ def create_app(
         return FileResponse(UI_DIR / name, media_type=UI_APP_FILES[name],
                             headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
 
-    @app.delete("/memory/{entry_id}", dependencies=auth)
+    @app.delete("/memory/{entry_id}", dependencies=write_auth)
     def delete(entry_id: str):
         try:
             memory_store.delete(entry_id)
@@ -356,6 +429,35 @@ def create_app(
             return _error(404, "memory entry not found")
         event("memory_deleted", {"entry_id": entry_id})
         return {"deleted": entry_id}
+
+    # ---- #50: scoped tokens, issued, listed and revoked by an admin credential ------------------------
+
+    @app.post("/tokens", dependencies=admin_auth)
+    def token_issue(body: TokenRequest):
+        if token_store is None:
+            return _error(409, "scoped tokens aren't enabled on this gateway")
+        try:
+            new, record = token_store.issue(body.name, parse_scopes(",".join(body.scopes)),
+                                            parse_duration(body.expires_in))
+        except ValueError as e:
+            return _error(422, str(e))
+        event("token_issued", {"id": record["id"], "scopes": record["scopes"], "expires_at": record["expires_at"]})
+        return {**record, "token": new, "note": "shown once: store it now; Sensei keeps only its hash"}
+
+    @app.get("/tokens", dependencies=admin_auth)
+    def token_list():
+        return [] if token_store is None else token_store.list()
+
+    @app.delete("/tokens/{token_id}", dependencies=admin_auth)
+    def token_revoke(token_id: str):
+        if token_store is None:
+            return _error(409, "scoped tokens aren't enabled on this gateway")
+        try:
+            record = token_store.revoke(token_id)
+        except KeyError:
+            return _error(404, "token not found")
+        event("token_revoked", {"id": token_id})
+        return record
 
     return app
 
@@ -371,7 +473,7 @@ def local_setup(home: Path, environ: dict[str, str] | None = None) -> tuple[Exec
     from sensei_core.calibrated import CalibratedPolicy
     from sensei_core.clients import KimiClient, OllamaClient
     from sensei_core.config import load_budgets, load_models
-    from sensei_core.credentials import KIMI_KEY_SERVICE, secret_reader
+    from sensei_core.credentials import KIMI_KEY_SERVICE, key_where, secret_reader
     from sensei_core.router import FakeClient, Router
 
     from sensei_core.egress import load_egress_policy
@@ -394,7 +496,8 @@ def local_setup(home: Path, environ: dict[str, str] | None = None) -> tuple[Exec
     else:
         clients = {
             "local_private": OllamaClient.for_route(routes["local_private"]),
-            "cheap_api": KimiClient.for_route(routes["cheap_api"], key=secret_reader(KIMI_KEY_SERVICE, env)),  # Slice 35
+            "cheap_api": KimiClient.for_route(routes["cheap_api"], key=secret_reader(KIMI_KEY_SERVICE, env),  # Slice 35
+                                              key_where=key_where(KIMI_KEY_SERVICE, env)),
             "frontier_api": FakeClient("fake frontier_api response"),
         }
         memory = RunMemory.for_root(home / "memory")
@@ -428,10 +531,13 @@ def main(argv: list[str] | None = None) -> None:
         raise SystemExit(f"Sensei gateway not started: {e}") from None
     fixture = os.environ.get("SENSEI_BRIEF_FIXTURE")
     try:
+        # #50: scoped tokens live beside the data; an OIDC issuer, if configured, is verified through egress.
+        oidc = OidcVerifier.from_env(log=EgressLog(home / "egress.jsonl"))
         app = create_app(executor, trace.path, MemoryStore(home / "memory"), trace,
                          brief_fixture=fixture, brief_dir=home / "briefs", egress_path=home / "egress.jsonl",
-                         kill_switch=switch, strict=args.strict or None)
-    except GatewayConfigError as e:
+                         kill_switch=switch, strict=args.strict or None,
+                         token_store=TokenStore(home / TOKENS_FILE), oidc=oidc)
+    except (GatewayConfigError, ValueError) as e:  # ValueError: an OIDC setting that can't be used
         raise SystemExit(f"Sensei gateway not started: {e}") from None
     print(format_posture(app.state.posture), file=sys.stderr, flush=True)
     host = bind_host()

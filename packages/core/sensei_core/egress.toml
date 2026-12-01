@@ -66,3 +66,13 @@ local = true
 backend = "ollama"
 port = 11434
 hosts = ["host.docker.internal"]
+
+# ---- the OIDC issuer the gateway trusts (#50) ----
+#
+# With SENSEI_OIDC_ISSUER set, the gateway accepts JWTs from that issuer. To verify them it fetches the issuer's
+# discovery document and its public keys (JWKS). Those origins come from SENSEI_OIDC_ISSUER, plus
+# SENSEI_OIDC_JWKS_URL if the keys live on another origin. They're added for backend "oidc" and only that: https
+# only, GET requests for public keys, no user content, each fetch logged. Remove this rule and an issuer can't be
+# configured at all. Unset: no effect.
+[oidc_issuer]
+backend = "oidc"
