@@ -16,6 +16,7 @@ system diagram:
 | Gateway | `gateway.py` (FastAPI: token auth, kill switch, cost ledger, brief and memory endpoints, the web UI in `ui/`), `killswitch.py` (the file-backed kill switch), `ledger.py`, `egress.py` |
 | Agent Runtime | `router.py` (sensitivity first, cheapest capable route, escalation), `shadow.py` + `shadow_report.py` (a cost-aware policy deciding in shadow, and its agreement report), `executor.py` (run budgets, spend caps and alerts, loop detection, retries, no silent fallback), `verifier.py` (checks real state, never the model's claims), `brief.py` (the morning brief workflow) |
 | Control Plane | `permissions.py` (tool tiers from `tools.toml`), `egress.py` (the egress allowlist from `egress.toml`, enforced, and the egress log), `containment.py` (the startup self-probe), `manifests.py` (guardrail manifests pinned by digest), `config.py` (routes from `models.toml`) |
+| Memory in runs | `run_memory.py` (recall at a run's start and remember at its end, over `memory.py` and the Custodian's search; wired into `executor.py`) |
 | Storage | `trace.py` (append-only JSONL with write-time redaction), `runs.py` (crash-safe run records), `workflows.py` + `resume.py` (resumable workflows and resume), `replay.py` (deterministic replay of a trace), `memory.py` (the inspectable memory store), `custodian.py` + `custodian_server.py` (the store served over MCP) |
 | Evals | `bench.py` (the SenseiBench runner; tasks live in [`evals/`](../../evals/)) |
 | Model access | `clients.py` (Ollama). API routes use fake clients until real API clients exist. |
@@ -78,6 +79,48 @@ site (#42).
   names where requests are addressed, not the route they take.
 - **The payload isn't inspected.** An allowed destination can be sent
   anything the caller sends. The log records sizes and digests, not content.
+
+## Memory in runs
+
+Memory v1 (#44) connects the existing store to the agent loop. Before this,
+the store had been built (`memory.py`, Slice 6) and its search added (the
+Custodian, Slice 21), but no run used either.
+
+- **Who uses it:**
+  - **Opt-in per run:** a run uses memory only when it asks,
+    `run_once(..., memory=True)`. The gateway's `/run` does.
+  - **The gateway only:** its executor is the only one built with a store
+    (`<SENSEI_HOME>/memory`, the store the `/memory` endpoints review).
+- **Recall, at the start of a LOCAL_ONLY run:**
+  - **Search:** the prompt is the query for the Custodian's search. That's the
+    local embedding index, with a keyword fallback, over active entries only.
+  - **Into the prompt:** the facts found go in as a labelled block of facts,
+    not instructions.
+  - **Trace:** `memory_recall` records the entry ids, categories and scores,
+    never the text, so deleting an entry still removes every copy.
+  - **Runs that may leave the machine:** an API_OK run gets no memory. Its
+    trace says the memory was withheld.
+- **Writes, at the end of a run that completed:**
+  - **The user's facts:** facts the user asked to keep
+    (`remember: [...]` on `/run`; at most 5, each up to 300 characters) are
+    written as the user's own statements, active at once.
+  - **The model's proposals:** in a memory run, the model may propose a fact as
+    a `REMEMBER: <fact>` line. Those lines are taken out of the reply and
+    stored as proposed, so they're never recalled until the user confirms
+    them (`POST /memory/confirm`). At most 3 per run.
+  - **Trace:** each write is a `memory_write` event with the entry id, source,
+    status and why. Nothing else from the run is stored. A fact already in the
+    store is skipped (`memory_write_skipped`).
+- **Inspection and deletion** work as before: `GET /memory/beliefs`,
+  `GET /memory/pending` and `DELETE /memory/{id}`. A deleted entry is gone
+  from the store, so later runs can't recall it.
+- **Where memory is off:**
+  - **SenseiBench:** `run_benchmark` runs every trial inside
+    `Executor.memory_disabled("bench")`, so nothing is recalled into a trial
+    and nothing is written, eval ground truth included. Each run that asked is
+    traced as `memory_disabled`.
+  - **The SenseiBench runner, MacPilot's bench and the public demo:** they
+    build executors with no store at all.
 
 ## Setup and tests
 

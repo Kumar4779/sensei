@@ -61,3 +61,28 @@ def test_the_planner_goes_through_cores_executor_and_reports_a_bad_reply(tmp_pat
 
 def test_the_prompt_states_the_approval_rule():
     assert "approve every submission" in prompt("t", "p", [], [])
+
+
+# #44: MacPilot trials are independent of memory
+
+def test_the_planner_never_reads_or_writes_memory_even_on_an_executor_that_has_it(tmp_path):
+    import sys
+    from pathlib import Path
+
+    from sensei_core.memory import MemoryStore
+    from sensei_core.run_memory import RunMemory
+    from sensei_core.trace import read_events
+
+    client = Scripted('{"action": "done"}\nREMEMBER: the user logs in as test-user')
+    ex = executor(client, tmp_path)
+    ex.memory = RunMemory(MemoryStore(tmp_path / "memory"))
+    ex.memory.store.write("The user's dentist is Dr. Okafor")
+    Planner(ex).propose("Open the dentist page", "PAGE", [], [])
+    assert "Okafor" not in client.prompts[0]
+    assert len(ex.memory.store.list_beliefs()) == 1 and ex.memory.store.list_pending() == []
+    assert not [e for e in read_events(tmp_path / "trace.jsonl") if e["event_type"].startswith("memory_")]
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "evals" / "macpilot"))
+    import bench  # the harness: its executors are built without a store
+    built, _ = bench.build_executor("fake", None, None, client_factory=lambda: client)
+    assert built.memory is None
