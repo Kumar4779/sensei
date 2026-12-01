@@ -78,7 +78,7 @@ def test_the_store_never_holds_a_plaintext_token(store):
     issued = [store.issue(f"t{i}", ["run"], timedelta(days=1))[0] for i in range(5)]
     raw = store.path.read_bytes()
     for token in issued:
-        secret = token.rsplit("_", 1)[1]
+        secret = token.split("_", 2)[2]  # sst_<id>_<secret>: the id has no "_", but the secret (base64url) may
         assert token.encode() not in raw and secret.encode() not in raw  # neither the token nor its secret part
     assert stat.S_IMODE(os.stat(store.path).st_mode) == 0o600
     assert all("sha256" not in r for r in store.list())  # listing shows no digest either
