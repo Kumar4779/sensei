@@ -1719,3 +1719,43 @@ It states that a deployment is single-owner.
 - the key-source error.
 
 The demo is untouched.
+
+## MCPShield spec: threat model, architecture and eval design for MCP tool security (#52)
+
+A design-only slice: `specs/mcpshield.md`. No code.
+
+**The audit:**
+- **Sensei is an MCP server today, never an MCP client.** The `mcp` dependency serves one module: the Custodian's
+  inbound stdio server, with four memory tools.
+- **MCP client code** appears only in tests and the composition demo.
+- **No tool-calling loop:** the Executor runs single completions, and `tools.toml`'s five tools are placeholders.
+
+So the spec's surface doesn't exist yet. v1 builds the shielded client and a minimal tool loop together: there's no
+unshielded path to retrofit.
+
+**The threats** continue DESIGN.md's numbering, Threats 9 to 16:
+- 9: tool-description poisoning;
+- 10: injection through tool results;
+- 11: confused deputy;
+- 12: exfiltration through arguments;
+- 13: tool rug-pull;
+- 14: over-broad permissions;
+- 15: server impersonation and tool shadowing;
+- 16: server-initiated sampling, elicitation and roots.
+
+Each names the attacker, the vector, an example against Sensei, the existing defence, and the gap MCPShield closes.
+
+**The architecture:** the shield is the only holder of the MCP client session.
+- **A pinned registry:** server identity, and a SHA-256 over each tool's canonical definition. A changed definition
+  is a new, unapproved tool.
+- **Per-tool policy** mapped onto the existing PermissionGate, with argument constraints and run taint.
+- **Results** enter as untrusted, provenance-tagged data, and reach memory only as proposals.
+- **Argument inspection:** secrets, canaries, run-local private content and personal data.
+- **Audit and egress:** `mcp_shield_*` trace events carry no raw values, and HTTP servers are egress destinations.
+
+**The eval design:** a frozen fake malicious server (`shady-notes`) runs 11 attacks with pass criteria and a hard
+gate. Each attack runs in two arms: a compromised-planner arm that measures the shield, not the model, and a
+real-model arm. A benign set of 30 tasks has a false-positive budget: 0 denials, and at most 1 unexpected gate.
+
+**The plan:** six ordered build slices with acceptance criteria, a deferred list, and nine open decisions for the
+owner, each with a recommendation.
