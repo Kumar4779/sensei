@@ -242,7 +242,9 @@ class Custodian:
         self._trace(client, "memory_get", entry_id=entry_id, found=True, status=entry["status"])
         return entry
 
-    def propose(self, text: str, category: str = "general", *, client: str) -> dict[str, Any]:
+    def propose(self, text: str, category: str = "general", *, client: str,
+                provenance: dict[str, str] | None = None) -> dict[str, Any]:
+        """`provenance` (ids only, e.g. MCPShield's run and call, #58) is appended to the origin and traced."""
         vectors, mode = self._vectors()
         duplicate: Hit | None = None
         if isinstance(text, str) and text.strip():
@@ -253,13 +255,14 @@ class Custodian:
             threshold = self.dedup_threshold if mode == "embedding" else KEYWORD_DEDUP_JACCARD
             if ranked and ranked[0].score >= threshold:
                 duplicate = ranked[0]
-        origin = f"mcp:{client}"
+        origin = f"mcp:{client}" + "".join(f"; {k}: {v}" for k, v in (provenance or {}).items())
         if duplicate is not None:
             origin += f"; possible_duplicate_of: {duplicate.id}"
         entry = self.store.propose(text, origin=origin, category=category)  # never active (Slice 6 gating)
         self._trace(client, "memory_propose", entry_id=entry["id"], status=entry["status"], category=category,
                     dedup_mode=mode, possible_duplicate_of=duplicate.id if duplicate else None,
-                    duplicate_score=round(duplicate.score, 4) if duplicate else None)
+                    duplicate_score=round(duplicate.score, 4) if duplicate else None,
+                    **({"provenance": provenance} if provenance else {}))
         return entry
 
     def list_pending(self, *, client: str) -> list[dict[str, Any]]:
