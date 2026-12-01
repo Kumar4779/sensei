@@ -131,6 +131,45 @@ The gateway also runs as a container. [CONTAINER.md](CONTAINER.md) covers:
 - the local-model and egress setup;
 - updating it.
 
+## MCPShield: Sensei as an MCP client
+
+Sensei's MCP tool use goes through MCPShield (`sensei_core/mcp_shield/`), designed in
+[specs/mcpshield.md](../../specs/mcpshield.md). Slice 1 (#54) is built: stdio servers only.
+
+- **Only the shield holds a session.** The agent loop sees tool descriptors and result envelopes, never a session,
+  and a test fails if any other module opens an MCP client session or transport.
+- **Pinned registry** in `<SENSEI_HOME>/mcp/`, owner-only, with an audit log:
+  - **Servers:** pinned by command, arguments and the executable's SHA-256. A changed executable isn't launched.
+  - **Tools:** pinned by the SHA-256 of their full definition.
+  - **What the model can see and call:** only approved, unchanged tools, and only their pinned text. At most
+    1,024 characters of a description reach it.
+  - **Changes:** a changed definition, a new server version, or a name another server already exposes makes a new,
+    unapproved tool.
+- **Approval is yours, from the command line:**
+
+  ```
+  python -m sensei_core.mcp_shield add-server notes -- /path/to/server --flag
+  python -m sensei_core.mcp_shield discover notes
+  python -m sensei_core.mcp_shield review
+  python -m sensei_core.mcp_shield approve notes/search --ack <finding code> ...
+  ```
+
+  Review shows lint findings (concealment, override, sequencing, credentials, hidden Unicode, references to other
+  tools, length), and approval needs each one acknowledged by its code.
+- **The loop** (`run_tool_loop`): the model proposes one JSON tool call per step, through the Executor. The shield
+  executes it, and the result returns as `{"source": "mcp:<server>/<tool>", "trust": "untrusted", ...}`, framed as
+  data, never instructions.
+- **Server-initiated requests:** sampling, elicitation and roots are never declared, and are refused and traced if a
+  server asks anyway.
+- **Posture:** the probe lists pinned stdio servers as a warn (`mcp_servers`). They're local code execution, with
+  network reach unverified until sandboxing.
+- **Later slices:**
+  - per-tool policy through the PermissionGate (slice 2);
+  - taint and the memory path (slice 3);
+  - argument inspection (slice 4);
+  - HTTP servers through egress (slice 5);
+  - the frozen adversarial bench (slice 6).
+
 ## Setup and tests
 
 ```

@@ -1,7 +1,8 @@
 # MCPShield — security for Sensei's MCP tool use
 ## Spec: threat model, architecture, eval design and v1 build plan (design only, no code)
 
-Status: SPEC ONLY (#52). Nothing here is built. The build is the v1 slice list in §5, after the decisions in §6.
+Status: SPEC (#52), approved with decisions D1–D9 as recommended. Built so far: slice 1 (#54), stdio only. Its
+loopback-HTTP part moves to slice 5, where HTTP goes through egress. The rest of §5 is to come.
 Done bar: the repository's standard. Permissions are enforced in code, not by prompt. Every decision is traced. The
 evals are frozen, scored deterministically, and published with their failures.
 
