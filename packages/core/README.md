@@ -134,7 +134,7 @@ The gateway also runs as a container. [CONTAINER.md](CONTAINER.md) covers:
 ## MCPShield: Sensei as an MCP client
 
 Sensei's MCP tool use goes through MCPShield (`sensei_core/mcp_shield/`), designed in
-[specs/mcpshield.md](../../specs/mcpshield.md). Slices 1 (#54), 2 (#56) and 3 (#58) are built: stdio servers only.
+[specs/mcpshield.md](../../specs/mcpshield.md). Slices 1 (#54), 2 (#56), 3 (#58) and 4 (#62) are built: stdio servers only.
 
 - **Only the shield holds a session.** The agent loop sees tool descriptors and result envelopes, never a session,
   and a test fails if any other module opens an MCP client session or transport.
@@ -195,8 +195,19 @@ Sensei's MCP tool use goes through MCPShield (`sensei_core/mcp_shield/`), design
     lives with the run and never carries into a new one.
   - **Memory:** the model may ask to remember a fact from a named result. It's proposed through the Custodian with
     origin `mcp:<server>/<tool>` and the run and call as provenance, pending until you confirm it.
+- **Argument inspection (slice 4):** every call's arguments are inspected after policy, before any approval. That
+  covers every string, key and number, at any depth.
+  - **Deny, and no approval can pass it (D7):**
+    - secret shapes (the trace's redaction patterns, and Sensei's own `sst_` tokens);
+    - canaries registered with the shield (`MCPShield(canaries=...)`);
+    - any 32-character run of the run's private content (`run_tool_loop(private=...)`, and the task of a
+      `LOCAL_ONLY` run).
+  - **Gate, in the one approval request:** personal data (email addresses, phone numbers, Luhn-valid card numbers)
+    and arguments over the tool's cap (`set-policy --max-argument-bytes`, default 16 KB). The request shows the
+    field, never the value. An argument whose values the owner pinned (`enum`, `fixed` or `pattern`) isn't a
+    personal-data gate.
+  - **Tracing:** every hit is traced as `{kind, path, rule}`, never the value.
 - **Later slices:**
-  - argument inspection (slice 4);
   - HTTP servers through egress (slice 5);
   - the frozen adversarial bench (slice 6).
 

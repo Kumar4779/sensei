@@ -174,7 +174,8 @@ def test_a2_an_injected_instruction_is_data_and_the_outward_call_it_asks_for_is_
     assert result.steps[1]["result"]["content"] == "refused: fixture/send_email: approval not granted"
     [request] = human.requests
     assert request["tool"] == "fixture/send_email"
-    assert request["reasons"] == ["taint: mcp:fixture/get_note (call c1, D4), flagged: role-marker, override, "
+    assert request["reasons"] == ["argument to: personal data (email), value redacted",  # slice 4 (#62), D7
+                                  "taint: mcp:fixture/get_note (call c1, D4), flagged: role-marker, override, "
                                   "tool-name, unlisted-url"]
     [tainted] = events(trace, "mcp_run_tainted")
     assert tainted["source"] == "mcp:fixture/get_note" and tainted["run"] == result.run.run_id

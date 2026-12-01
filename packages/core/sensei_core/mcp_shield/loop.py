@@ -21,7 +21,11 @@ as a refusal. The memory path: the model may ask to remember a fact from a named
 through the Custodian's proposal path (`Custodian.propose`) with the result's tool as origin and the run and call
 as provenance. It's stored pending, never active, and only when asked: the loop never writes memory on its own,
 and with no Custodian attached a request to remember is refused. Activation stays the user's /memory/confirm.
-The trace gets the entry id and provenance, never the fact. Argument inspection is slice 4.
+The trace gets the entry id and provenance, never the fact.
+
+Slice 4 (#62): argument inspection is the shield's (§3.4). The loop tells the run what private content it holds:
+the task itself in a LOCAL_ONLY run, and whatever the caller passes as `private` (LOCAL_ONLY content and memory
+entries recalled into the run's context). A call carrying a 32-character run of it is denied.
 """
 
 from __future__ import annotations
@@ -29,7 +33,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Iterable
 
 from sensei_core.custodian import Custodian
 from sensei_core.executor import Executor
@@ -123,13 +127,15 @@ def remember(memory: Custodian | None, run: ShieldRun, proposal: dict[str, Any],
 
 def run_tool_loop(executor: Executor, shield: MCPShield, task: str, *, sensitivity: str,
                   difficulty: str = "simple", max_steps: int = MAX_STEPS,
-                  memory: Custodian | None = None) -> LoopResult:
+                  memory: Custodian | None = None, private: Iterable[str] = ()) -> LoopResult:
     """`sensitivity` is the run's class, stated by the caller: it routes the model (core's Router) and is what the
     PermissionGate checks every tool call against. No default: in v1 every MCP tool is on a stdio server whose
     network reach is unverified, so none accepts LOCAL_ONLY content (§3.2, §3.6). `memory`, if given, is the
-    Custodian the run may propose entries to."""
+    Custodian the run may propose entries to. `private` is LOCAL_ONLY content and recalled memory entries in the
+    run's context: the shield holds it for argument inspection (§3.4), never traces it."""
     out = LoopResult(final=None)
     run = ShieldRun(sensitivity)  # a fresh run: no taint from any earlier one (D4)
+    run.hold_private(*private, *([task] if sensitivity == "LOCAL_ONLY" else []))
     out.run = run
     if shield.trace is not None:
         shield.trace.write("mcp_run_started", {"run": run.run_id, "sensitivity": sensitivity, "tainted": False,

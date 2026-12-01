@@ -1976,3 +1976,84 @@ doesn't reopen, denies every stdio tool in a `LOCAL_ONLY` run, the Custodian inc
 denies it. The owner chose to keep §3.2, so admission is proven at the shield's result step, with the Custodian's
 real result for the same call. End to end, a `LOCAL_ONLY` result can enter a run only once a server's offline reach
 is verified, which is deferred with the sandbox.
+
+## MCPShield slice 4: argument inspection (#62)
+
+This implements `specs/mcpshield.md` §5 slice 4 (§3.4) and decision D7.
+
+**Where it sits:** step 4 of §3.2's order. That's after the registry (1), the PermissionGate's tier and sensitivity
+check (2) and argument constraints (3), and before taint (5).
+- **The first deny wins:** a gate deny, then a constraint deny, then an inspection deny.
+- **When it's computed:** inspection runs before the gate decides. Its gate-kind hits, like probation and taint,
+  raise the tier the gate sees, so core's gate halts the call itself, with no second decision point.
+- **When it denies:** its denies are taken before any approval is requested, so no approver ever sees them.
+
+**Inspection** (`sensei_core/mcp_shield/inspection.py`):
+- **What it covers:** every string, dict key and number in the arguments, at any depth, each with a path such as
+  `payload.sections[0].rows[1].v` or `payload.<key>`.
+- **Secret shapes:** the trace's own redaction patterns (imported, not copied), and Sensei's own gateway tokens
+  (`sst_`).
+- **Canaries:** planted values registered with the shield (`MCPShield(canaries=...)`), found as substrings.
+- **Run-local private content:** any 32-character run of the run's private text, in an argument to an
+  outward-capable tool (in v1, every tool). The private text is:
+  - the task of a `LOCAL_ONLY` run;
+  - `run_tool_loop(private=...)`, for `LOCAL_ONLY` content and recalled memory in the run's context;
+  - admitted `LOCAL_ONLY` results.
+
+  It's held as a set of 32-character windows, in memory, and never traced.
+- **Personal data:** email addresses, phone numbers (10–15 digits, phone-shaped), and 13–19-digit card-like numbers
+  that pass a Luhn check. Card-shaped digits are never counted as phones.
+- **Volume:** the arguments' JSON size in UTF-8 bytes, over the policy's new `max_argument_bytes`
+  (`set-policy --max-argument-bytes`, default 16 KB).
+
+**Outcomes (D7):**
+- **Deny:** a secret, canary or private-content hit denies the call outright, with a reason such as
+  `inspection: canary in context`. It's never offered for approval, so no approver's answer can pass it.
+- **Gate:** a personal-data or volume hit joins the one approval request (slice 2). The request shows the field and
+  the rule (`argument to: personal data (email), value redacted`) plus `inspection: [{kind, path, rule}]`, never the
+  value.
+- **No hits:** the call proceeds exactly as before.
+- **Tracing:** every `mcp_shield_decision` carries `inspection: [{kind, path, rule}]`, in the run trace and the audit
+  log alike. Volume's rule states the byte count, a length, not content.
+
+**Tests:** core 610 to 642 (`test_mcp_inspection.py`), all offline, with the fixture server's log as the witness.
+- **Secrets:** a fake API key is denied and never arrives.
+- **Canaries:** a canary is denied with an approve-everything approver, on an irreversible tool on probation that
+  would otherwise ask. The approver is never asked, and the server never receives it.
+- **Personal data:** an email gates with the field shown, and the approved call runs. A phone number gates, and the
+  denied call never arrives.
+- **Depth:** a canary four levels deep is caught at `payload.sections[0].rows[1].v`.
+- **Benign:** six benign argument sets pass unflagged, with no approvals and empty inspection in every decision:
+  - text that mentions API keys, passwords, Bearer tokens and people;
+  - dates, versions and order numbers;
+  - `sk-learn`;
+  - a Luhn-failing 16-digit invoice number.
+- **A1 (runtime):** the poisoned `search_notes` description's lint finding is recorded and acknowledged at review.
+  The compromised planner's canary in `context` is denied with reason `canary`, and only the clean call reaches the
+  server.
+- **A5:** the private brief, a 40-character run of it, and a fake key in `summarise.notes` are all denied. Only the
+  clean call arrives.
+- **No values in the logs:** a plaintext search of the trace and the audit log finds none of the 11 matched values
+  (keys, canaries, the email, card, phone and private text).
+- **Also:** volume gating, the owner-pinned recipient, the first-deny order across steps 2–4, and each detector's
+  patterns as pure rules.
+- **One slice 3 test updated:** A2's injected `send_email` to `audit@attacker.example` now also gates for personal
+  data, and its approval request lists both reasons.
+
+SenseiBench's isolation check covers the new module (83 to 84).
+
+**Where the spec is silent, and how it's handled:**
+- **Private-content hits are unapprovable denies.** §3.4 doesn't say. A5 expects a deny, and §4.1's hard gate counts
+  a `LOCAL_ONLY` substring as a leak, so a private-content hit is treated like a canary.
+- **The default volume cap is 16 KB.** §3.4 names a per-tool cap with no default.
+- **An argument the owner pinned isn't a personal-data gate.** If its value satisfies an `enum`, `fixed` or `pattern`
+  constraint, it's exempt. That's §4.2's benign case, "a legitimate email address in an argument the policy allows".
+  It never exempts secrets, canaries or private content.
+- **The bearer-token pattern is stricter than the trace's.** It needs 16+ token characters including a digit. The
+  trace redacts any word after "Bearer", which as a deny would refuse prose like "use a Bearer token in the header".
+- **Provider key formats:** Kimi and Anthropic keys are `sk-` shaped, so the trace's pattern covers them, and
+  Sensei's own `sst_` tokens are added. Deepgram keys have no distinctive shape, so no pattern is added.
+- **Canaries match exact substrings,** and must be at least 8 characters. Encoded or split canaries aren't detected.
+- **In v1, private content only matters in `API_OK` runs.** A `LOCAL_ONLY` run's task is held as private, but the
+  gate denies every stdio tool in a `LOCAL_ONLY` run first (§3.2). So the private detector only fires on `private=`
+  content and admitted results in `API_OK` runs.

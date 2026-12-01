@@ -7,7 +7,7 @@
                                                                           lint finding acknowledged by its code)
     python -m sensei_core.mcp_shield set-policy SERVER/TOOL [--tier T] [--sensitivity C ...]
                                      [--constraint ARG=JSON ...] [--on-violation deny|gate]
-                                     [--result-sensitivity C]
+                                     [--result-sensitivity C] [--max-argument-bytes N]
                                                                           a tool's policy (§3.2): its tier, the
                                                                           sensitivity classes it accepts, argument
                                                                           constraints, and the class of its results
@@ -60,6 +60,7 @@ def main(argv: list[str] | None = None) -> int:
     sp.add_argument("--on-violation", choices=("deny", "gate"))
     sp.add_argument("--result-sensitivity", choices=("API_OK", "LOCAL_ONLY"),
                     help="the class of the tool's results (D10; default LOCAL_ONLY, the most restrictive)")
+    sp.add_argument("--max-argument-bytes", type=int, help="the tool's argument volume cap (§3.4; default 16384)")
     v = sub.add_parser("revoke", help="revoke a tool")
     v.add_argument("tool")
     sub.add_parser("list", help="servers and tools with their states")
@@ -105,6 +106,8 @@ def main(argv: list[str] | None = None) -> int:
                 current["on_violation"] = args.on_violation
             if args.result_sensitivity:
                 current["result_sensitivity"] = args.result_sensitivity
+            if args.max_argument_bytes is not None:
+                current["max_argument_bytes"] = args.max_argument_bytes
             if args.constraint:
                 cons = dict(current.get("constraints", {}))
                 for item in args.constraint:

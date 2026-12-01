@@ -2,7 +2,7 @@
 ## Spec: threat model, architecture, eval design and v1 build plan (design only, no code)
 
 Status: SPEC (#52), approved with decisions D1–D9 as recommended; D10 added by the owner in slice 3 (#58). Built so
-far: slices 1 (#54), 2 (#56) and 3 (#58), stdio only.
+far: slices 1 (#54), 2 (#56), 3 (#58) and 4 (#62), stdio only.
 Slice 1's loopback-HTTP part moves to slice 5, where HTTP goes through egress. The rest of §5 is to come.
 Done bar: the repository's standard. Permissions are enforced in code, not by prompt. Every decision is traced. The
 evals are frozen, scored deterministically, and published with their failures.
