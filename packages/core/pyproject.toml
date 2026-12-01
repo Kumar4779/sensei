@@ -12,6 +12,7 @@ dependencies = [
     "fastapi>=0.110",
     "uvicorn>=0.29",
     "mcp>=2.3",  # Custodian MCP server (Slice 21), stdio transport only
+    "PyJWT[crypto]>=2.8",  # #50: verifying OIDC tokens (RS256/ES256 against the issuer's JWKS)
 ]
 
 [project.optional-dependencies]

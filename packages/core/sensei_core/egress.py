@@ -23,6 +23,11 @@ container. SENSEI_OLLAMA_URL names the Ollama server instead; the policy accepts
 egress.toml's [local_model_hosts] lists its host (http, Ollama's port). Anything else refuses to load: the
 allowlist is never widened by an environment variable alone.
 
+The OIDC issuer (#50): when the gateway verifies OIDC tokens, it fetches the issuer's discovery document and JWKS.
+SENSEI_OIDC_ISSUER (and SENSEI_OIDC_JWKS_URL, if the keys live elsewhere) name those origins; the policy adds them
+for backend "oidc" only, https only, and only if egress.toml's [oidc_issuer] rule is present. No content is sent:
+the fetches are GETs of public keys, and each is logged.
+
 The mode is egress.toml's choice: "enforce" (the default), or "log_only" for local development, which
 records an unlisted destination (decision "unlisted_log_only") and lets the call through. Every egress-log
 line carries the mode that was active when it was written ("egress_mode").
@@ -51,6 +56,8 @@ MODES = (ENFORCE, LOG_ONLY)
 DEFAULT_PORTS = {"https": 443, "http": 80}
 LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
 OLLAMA_URL_ENV = "SENSEI_OLLAMA_URL"  # #46: where the local model server is, when it isn't this machine's loopback
+OIDC_ISSUER_ENV = "SENSEI_OIDC_ISSUER"  # #50: the OIDC issuer the gateway trusts, a deliberate destination
+OIDC_JWKS_ENV = "SENSEI_OIDC_JWKS_URL"  # #50: its JWKS, when not at the issuer's discovered jwks_uri on its origin
 REDIRECT_CODES = frozenset({301, 302, 303, 307, 308})
 MAX_REDIRECTS = 5
 # Dropped from a redirected request whose origin differs from the one it was sent to.
@@ -116,6 +123,7 @@ class EgressPolicy:
     mode: str
     destinations: tuple[Destination, ...]
     configured_local: Destination | None = None  # #46: the SENSEI_OLLAMA_URL server, when one is configured
+    oidc: tuple[Destination, ...] = ()  # #50: the configured OIDC issuer's origins, for backend "oidc" only
 
     def match(self, backend: str, url: str) -> Destination | None:
         try:
@@ -162,7 +170,30 @@ def load_egress_policy(path: str | Path | None = None, environ: dict[str, str] |
                                    destinations)
     if configured is not None:
         destinations.append(configured)
-    return EgressPolicy(mode, tuple(destinations), configured)
+    oidc = _configured_oidc(path.name, data.get("oidc_issuer"), env)
+    destinations += oidc
+    return EgressPolicy(mode, tuple(destinations), configured, tuple(oidc))
+
+
+def _configured_oidc(name: str, rule: Any, env: dict[str, str]) -> list[Destination]:
+    """The OIDC issuer's origins (#50), named by SENSEI_OIDC_ISSUER / SENSEI_OIDC_JWKS_URL, for backend "oidc"."""
+    urls = [(k, env.get(k, "").strip()) for k in (OIDC_ISSUER_ENV, OIDC_JWKS_ENV)]
+    urls = [(k, u) for k, u in urls if u]
+    if not urls:
+        return []
+    if not isinstance(rule, dict) or rule.get("backend") != "oidc":
+        raise EgressPolicyError(f"{OIDC_ISSUER_ENV} is set, but {name} has no [oidc_issuer] rule for backend \"oidc\"")
+    out: list[Destination] = []
+    for key, url in urls:
+        try:
+            o = origin(url)
+        except ValueError as e:
+            raise EgressPolicyError(f"{key}: {e}") from None
+        if o[0] != "https":
+            raise EgressPolicyError(f"{key} must be https: {origin_str(o)}; the allowlist is not widened")
+        if all(d.origin != o for d in out):
+            out.append(Destination("oidc", f"the OIDC issuer's discovery document and keys ({key})", o, False))
+    return out
 
 
 def _configured_local(name: str, rule: Any, url: str, listed: list[Destination]) -> Destination | None:

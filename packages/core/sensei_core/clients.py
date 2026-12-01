@@ -114,10 +114,13 @@ class KimiKeyMissing(KimiUnavailable):
 
     fail_closed = True
 
-    def __init__(self) -> None:
-        super().__init__(f"Kimi API key not found in the macOS Keychain (service {KIMI_KEY_SERVICE!r}, "
-                         "account 'sensei'); the cheap_api route is unavailable. Add it with: security "
-                         f"add-generic-password -a sensei -s {KIMI_KEY_SERVICE} -U -w", "key_absent")
+    def __init__(self, where: str | None = None) -> None:
+        if where is None:  # the default source: the Keychain
+            super().__init__(f"Kimi API key not found in the macOS Keychain (service {KIMI_KEY_SERVICE!r}, "
+                             "account 'sensei'); the cheap_api route is unavailable. Add it with: security "
+                             f"add-generic-password -a sensei -s {KIMI_KEY_SERVICE} -U -w", "key_absent")
+        else:  # #50: the source actually configured (a container reads KIMI_API_KEY from its environment)
+            super().__init__(f"Kimi API key not found in {where}; the cheap_api route is unavailable", "key_absent")
 
 
 class KimiQuotaExhausted(KimiUnavailable):
@@ -172,9 +175,11 @@ class KimiClient:
         key: Callable[[], str | None] = lambda: keychain_secret(KIMI_KEY_SERVICE),
         opener: Callable[..., Any] = network_transport,
         egress_policy: EgressPolicy | None = None,
+        key_where: str | None = None,
     ) -> None:
         self.model = model
         self.url = base_url.rstrip("/") + KIMI_CHAT_PATH
+        self._key_where = key_where  # where a missing key should have been, for the error (None: the Keychain)
         self.timeout = timeout
         self.max_completion_tokens = max_completion_tokens  # bounds one call's output, so its cost
         self.reasoning_effort = reasoning_effort  # K3 always thinks; None leaves the server default
@@ -197,7 +202,7 @@ class KimiClient:
     def complete(self, prompt: str) -> str:
         key = self._key()
         if not key:
-            raise KimiKeyMissing()
+            raise KimiKeyMissing(self._key_where)
         request = urllib.request.Request(
             self.url,
             data=json.dumps(self.request_body(prompt)).encode("utf-8"),

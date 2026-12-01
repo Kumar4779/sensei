@@ -227,6 +227,8 @@ def check_egress(routes: dict[str, Route] | None = None, clients: dict[str, obje
     allowed = f"policy allows: {', '.join(policy.backends())}"
     if policy.configured_local is not None:  # #46: named by SENSEI_OLLAMA_URL, recognised by egress.toml
         allowed += f"; local model server: {origin_str(policy.configured_local.origin)} (SENSEI_OLLAMA_URL)"
+    if policy.oidc:  # #50: the configured OIDC issuer's origins, for backend "oidc" only
+        allowed += "; OIDC issuer: " + ", ".join(origin_str(d.origin) for d in policy.oidc)
     if policy.mode != ENFORCE:
         return ProbeResult("egress", "warn", f"{EGRESS_LOG_ONLY}; {allowed}; {configured}")
     if not _guard_refuses(policy):

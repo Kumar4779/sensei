@@ -136,6 +136,16 @@ def test_real_backends_take_the_kimi_key_from_the_chosen_source(tmp_path):
     assert isinstance(ex.clients["local_private"], OllamaClient)
 
 
+def test_a_missing_env_key_names_the_environment_not_the_keychain(tmp_path):
+    """#50 (found executing the runbook): in a container the error must say where the key was looked for."""
+    from sensei_core.clients import KimiKeyMissing
+
+    ex, _, _ = local_setup(tmp_path, {"SENSEI_KEY_SOURCE": "env"})
+    with pytest.raises(KimiKeyMissing) as err:
+        ex.clients["cheap_api"].complete("hi")
+    assert "KIMI_API_KEY" in str(err.value) and "Keychain" not in str(err.value) and "security" not in str(err.value)
+
+
 def test_an_unknown_backend_setting_is_refused(tmp_path):
     with pytest.raises(GatewayConfigError, match="SENSEI_BACKENDS"):
         local_setup(tmp_path, {"SENSEI_BACKENDS": "cloud"})

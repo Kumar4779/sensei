@@ -38,6 +38,11 @@ def key_source(environ: dict[str, str] | None = None) -> str:
     return source
 
 
+def key_where(service: str, environ: dict[str, str] | None = None) -> str | None:
+    """Where the configured source looks for `service`'s key, for an error message (None: the Keychain default)."""
+    return f"the environment ({KEY_ENV_NAMES[service]}, SENSEI_KEY_SOURCE=env)" if key_source(environ) == "env" else None
+
+
 def secret_reader(service: str, environ: dict[str, str] | None = None) -> Callable[[], str | None]:
     """A per-call lookup of `service`'s key from the configured source. Nothing is cached; missing is None."""
     if key_source(environ) == "env":
