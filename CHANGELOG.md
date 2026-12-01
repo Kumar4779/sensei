@@ -1815,6 +1815,12 @@ SenseiBench's no-eval-path check now covers `sensei_core` subpackages (76 to 81)
 ship without it, and the gateway's posture probe imports it, so the container image would fail at startup. A test
 (core 573) checks that every subpackage is declared. The container smoke check passes.
 
+**A flaky test found and fixed** (from #50, not MCPShield). `test_the_store_never_holds_a_plaintext_token` took a
+token's secret as the text after its last `_`. But a base64url secret can itself contain `_`, so about one run in
+five produced a one- or two-character "secret". That short string can appear in the store's JSON by chance, failing
+the test. The store never held a token. The test now splits on the token's structure (`sst_<id>_<secret>`, where the
+id has no `_`). Caught on CI (Python 3.11), on PR #55.
+
 **Deviation:** the spec's slice 1 says "stdio and loopback HTTP". HTTP moves to slice 5, because the spec's own §3.6
 requires every HTTP server origin to be an egress destination, and that's slice 5's work. Shipping an HTTP path
 before then would bypass egress enforcement.
