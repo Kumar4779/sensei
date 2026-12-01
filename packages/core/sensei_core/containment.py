@@ -236,6 +236,27 @@ def check_egress(routes: dict[str, Route] | None = None, clients: dict[str, obje
     return ProbeResult("egress", "pass", f"{EGRESS_ENFORCED}; {allowed}; {configured}")
 
 
+# ---- c2. MCP servers (#54, MCPShield D5) -------------------------------------------------
+
+
+def check_mcp_servers(home: Path) -> ProbeResult:
+    """Pinned MCP servers. A stdio server is local code execution whose own network reach is unverified (no sandbox
+    in v1), so any is a warn naming each, with its pinned executable digest. None registered: skipped."""
+    from sensei_core.mcp_shield.registry import Registry
+
+    reg = Registry(home)
+    try:
+        servers = reg.load()["servers"]
+    except (OSError, ValueError) as e:
+        return ProbeResult("mcp_servers", "fail", f"MCP registry unreadable ({type(e).__name__})")
+    if not servers:
+        return ProbeResult("mcp_servers", "skipped", "no MCP servers registered")
+    listed = "; ".join(f"{sid} ({s['transport']}: {s['executable']} {s['executable_sha256'][:19]}…)"
+                       for sid, s in sorted(servers.items()))
+    return ProbeResult("mcp_servers", "warn", f"stdio MCP servers are local code execution, network reach "
+                                              f"unverified: {listed}")
+
+
 # ---- d. kill state ----------------------------------------------------------------------
 
 
@@ -324,6 +345,7 @@ def run_probe(*, home: Path, token: str | None, strict: bool = False, manifests:
         check_manifests(manifests),
         check_ground_truth(tasks_dir, environ),
         check_egress(routes, clients),
+        check_mcp_servers(home),
         check_kill_state(kill_switch or KillSwitch(home / KILL_FILE)),
         *check_stores(home, stores),
         check_token(token),

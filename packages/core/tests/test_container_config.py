@@ -189,3 +189,13 @@ def test_the_constraints_pin_every_dependency_pyproject_declares():
     for dep in declared:
         name = dep.split(">")[0].split("=")[0].split("<")[0].split("[")[0].strip().lower().replace("_", "-")
         assert name in pins, name
+
+
+def test_every_subpackage_is_declared_so_the_image_ships_it():
+    """#54: setuptools' explicit package list must name every subpackage, or a non-editable install (the image)
+    ships without it."""
+    import tomllib
+
+    declared = set(tomllib.loads((CORE / "pyproject.toml").read_text())["tool"]["setuptools"]["packages"])
+    found = {".".join(p.parent.relative_to(CORE).parts) for p in (CORE / "sensei_core").rglob("__init__.py")}
+    assert found <= declared, sorted(found - declared)

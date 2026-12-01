@@ -236,8 +236,9 @@ def test_an_absent_store_is_skipped_not_failed(tmp_path, check):
     assert by_check[check].status == "skipped" and by_check[check].evidence.startswith("not_created:")
     assert all(r.status == "pass" for k, r in by_check.items() if k != check)
     posture = c.run_probe(home=home, token="x" * 20, environ={})
-    assert posture.to_dict()["summary"]["skipped"] == 1 and not posture.failed
-    assert f"SKIP  {check}" in c.format_posture(posture) and "1 skipped" in c.format_posture(posture)
+    # #54: mcp_servers is skipped too when no MCP server is registered.
+    assert posture.to_dict()["summary"]["skipped"] == 2 and not posture.failed
+    assert f"SKIP  {check}" in c.format_posture(posture) and "2 skipped" in c.format_posture(posture)
 
 
 def test_a_store_the_process_was_not_given_is_skipped_as_not_configured(tmp_path):
@@ -275,9 +276,9 @@ def test_probe_structure_and_cli(tmp_path, monkeypatch, capsys):
     home = clean_home(tmp_path)
     posture = c.run_probe(home=home, token="x" * 20, environ={})
     d = posture.to_dict()
-    assert [r["check"] for r in d["results"]] == ["manifests", "ground_truth", "egress", "kill_state",
+    assert [r["check"] for r in d["results"]] == ["manifests", "ground_truth", "egress", "mcp_servers", "kill_state",
                                                   *STORES, "token"]
-    assert set(d) == {"probed_at", "strict", "summary", "results", "stores"} and sum(d["summary"].values()) == 10
+    assert set(d) == {"probed_at", "strict", "summary", "results", "stores"} and sum(d["summary"].values()) == 11
     assert set(d["summary"]) == {"pass", "warn", "fail", "skipped"}
     assert [s["store"] for s in d["stores"]] == STORES
     json.dumps(d)  # traceable as-is

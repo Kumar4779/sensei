@@ -44,7 +44,7 @@ def test_startup_traces_the_probe_and_posture_needs_the_token(tmp_path, monkeypa
     app, trace = app_for(tmp_path)
     [ev] = [e for e in read_events(trace.path) if e["event_type"] == "containment_probe"]
     checks = [r["check"] for r in ev["payload"]["results"]]
-    assert checks == ["manifests", "ground_truth", "egress", "kill_state", *STORE_CHECKS, "token"]
+    assert checks == ["manifests", "ground_truth", "egress", "mcp_servers", "kill_state", *STORE_CHECKS, "token"]
     client = TestClient(app)
     assert client.get("/posture").status_code == 401
     body = client.get("/posture", headers=AUTH).json()
@@ -151,7 +151,8 @@ def test_posture_serves_the_per_store_table(tmp_path, monkeypatch):
     assert rows["memory_store"]["status"] == "pass"  # MemoryStore creates its directory on open
     for store in ("run_store", "brief_store", "egress_log"):  # nothing written yet
         assert rows[store]["status"] == "skipped" and rows[store]["evidence"].startswith("not_created:")
-    assert body["summary"] == {"pass": 7, "warn": 0, "fail": 0, "skipped": 3}  # #42: egress passes, enforced
+    # #42: egress passes, enforced. #54: mcp_servers is skipped with no MCP server registered.
+    assert body["summary"] == {"pass": 7, "warn": 0, "fail": 0, "skipped": 4}
     startup = next(e for e in read_events(tmp_path / "traces" / "gateway.jsonl") if e["event_type"] == "containment_probe")
     assert startup["payload"]["stores"] == body["stores"]  # same structure as the startup event
 
@@ -171,4 +172,6 @@ def test_live_a_fresh_home_under_umask_022_passes_every_store_after_one_brief(tm
     assert list((home / "runs").glob("*.json")) and list((home / "briefs").glob("*.md"))
     assert list((home / "memory" / "entries").glob("*.json"))
     body = TestClient(app).get("/posture", headers=AUTH).json()
-    assert body["summary"]["fail"] == 0 and body["summary"]["skipped"] == 0
+    # #54: the only skip is mcp_servers (no MCP server registered); every store passes.
+    assert body["summary"]["fail"] == 0 and body["summary"]["skipped"] == 1
+    assert [r["check"] for r in body["results"] if r["status"] == "skipped"] == ["mcp_servers"]

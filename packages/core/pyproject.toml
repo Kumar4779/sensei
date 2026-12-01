@@ -26,7 +26,7 @@ anthropic = [
 ]
 
 [tool.setuptools]
-packages = ["sensei_core"]
+packages = ["sensei_core", "sensei_core.mcp_shield"]
 
 [tool.setuptools.package-data]
 sensei_core = ["models.toml", "tools.toml", "routing.toml", "egress.toml", "calibration.json", "ui/*"]

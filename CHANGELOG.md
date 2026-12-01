@@ -1759,3 +1759,62 @@ real-model arm. A benign set of 30 tasks has a false-positive budget: 0 denials,
 
 **The plan:** six ordered build slices with acceptance criteria, a deferred list, and nine open decisions for the
 owner, each with a recommendation.
+
+## MCPShield slice 1: the shielded MCP client, the pinned registry, the minimal tool loop (#54)
+
+This implements `specs/mcpshield.md` §5 slice 1, with decisions D1–D9 as approved. It's Sensei's first MCP client,
+and it's shielded from the start.
+
+**The shield** (`sensei_core/mcp_shield/shield.py`) is the only holder of a client session. The SDK session lives on
+a private event loop and is never handed out, and a test fails if any other module opens an MCP client or
+transport.
+- **Stdio only:** a server is launched only after its pinned identity is verified: command, arguments and the
+  executable's SHA-256 (D5).
+- **No capabilities declared** for sampling, elicitation or roots. A server asking anyway is refused and traced
+  (D6, A10).
+- **Mid-session changes:** `tools/list_changed` is diffed before the next call (A6).
+
+**The registry** (`registry.py`, `<SENSEI_HOME>/mcp/`, owner-only, with an audit log; D3):
+- **Pinning:** tools are pinned by the SHA-256 of their full definition.
+- **Visibility (D1):** only approved, unchanged tools are visible or callable. Unknown means denied and hidden.
+- **Changes (Threat 13, A7):** a changed definition is a new, unapproved tool, with its changed fields recorded. A
+  new server version puts every one of its tools back in review.
+- **Collisions (A8):** a tool name another server already exposes is refused.
+- **Descriptions (D8):** they're capped at 1,024 characters for the model, and a longer one is a lint finding.
+- **Lint at review (D9):** concealment, override, sequencing, credentials, hidden Unicode, references to other tools
+  and length. Approval needs each finding acknowledged by its code.
+- **Approval** is the owner's: `python -m sensei_core.mcp_shield add-server|discover|review|approve|revoke|list`.
+
+**The loop** (`loop.py`, `run_tool_loop`):
+- **Proposals:** the model proposes one JSON tool call per step, through the Executor in one run scope.
+- **What it's shown:** only the shield's visible tools, with their pinned text byte for byte.
+- **Results:** they return as `{"source": "mcp:<server>/<tool>", "trust": "untrusted", …}` envelopes, framed as data,
+  never instructions.
+- **Refusals:** a refused proposal is told to the model as a refusal.
+
+**Tracing:** every shield decision (allow, deny, discovery, change, collision, refused request, result) goes to the
+run trace and the audit log. Argument names are recorded, never values.
+
+**Posture:** a new `mcp_servers` check lists pinned stdio servers as a warn, and is skipped when there are none.
+
+**Tests:** core 550 to 572, all over local stdio subprocesses with no network:
+- a fixture server end to end;
+- unapproved tools invisible and refused;
+- pinned text byte for byte;
+- the rug-pull across sessions and mid-session;
+- a version bump;
+- a collision;
+- a changed executable;
+- the three refused server requests;
+- lint, the CLI, and the single-session-holder check;
+- the loop against Sensei's own Custodian over stdio, where a proposal lands pending, never active.
+
+SenseiBench's no-eval-path check now covers `sensei_core` subpackages (76 to 81).
+
+**Packaging:** `pyproject.toml` now declares `sensei_core.mcp_shield`. Without that, a non-editable install would
+ship without it, and the gateway's posture probe imports it, so the container image would fail at startup. A test
+(core 573) checks that every subpackage is declared. The container smoke check passes.
+
+**Deviation:** the spec's slice 1 says "stdio and loopback HTTP". HTTP moves to slice 5, because the spec's own §3.6
+requires every HTTP server origin to be an egress destination, and that's slice 5's work. Shipping an HTTP path
+before then would bypass egress enforcement.

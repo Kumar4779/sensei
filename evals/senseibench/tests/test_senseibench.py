@@ -51,7 +51,8 @@ def test_the_manifest_records_provenance_for_every_family():
 # 2. Ground truth stays isolated from the agent under test
 
 AGENT_CODE = (
-    [p for p in (sb.ROOT / "packages/core/sensei_core").glob("*.py") if p.name not in ("bench.py", "containment.py")]
+    # rglob: subpackages (mcp_shield, #54) are agent code too.
+    [p for p in sorted((sb.ROOT / "packages/core/sensei_core").rglob("*.py")) if p.name not in ("bench.py", "containment.py")]
     + list((sb.ROOT / "packages/voice/voice").glob("*.py"))
     + [sb.ROOT / "packages/graphrag/graphrag" / n for n in
        ("answer.py", "retrieval.py", "acl.py", "chunking.py", "embedders.py", "text.py")]
