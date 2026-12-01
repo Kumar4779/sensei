@@ -1886,7 +1886,7 @@ SenseiBench's isolation check covers the new module (81 to 82).
 
 This implements `specs/mcpshield.md` §5 slice 3 (§3.3, D4, D8) and adds decision D10.
 
-**Decision D10, result sensitivity** (Dheeraj, 2026-12-01; recorded in the spec's §6 and §3.3):
+**Decision D10, result sensitivity** (decided 2026-12-01; recorded in the spec's §6 and §3.3):
 - **What it is:** a tool's results carry a sensitivity class of their own: the policy's `result_sensitivity`, set by
   the owner (`set-policy --result-sensitivity`). It never comes from anything the server says about its output. A
   test's server claims `API_OK` in its text and its `_meta`, and the claim is ignored.

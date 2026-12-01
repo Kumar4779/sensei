@@ -568,7 +568,7 @@ to the frozen eval, so §4 grows with the build instead of arriving at the end.
 
 ## 6. Open decisions
 
-These are the choices the spec needs from the owner, Dheeraj, before slice 1 starts. Each has the spec's
+These are the choices the spec needs from the owner before slice 1 starts. Each has the spec's
 recommendation and its trade-off.
 
 | # | Decision | Recommendation | Trade-off |
@@ -582,7 +582,7 @@ recommendation and its trade-off.
 | D7 | What an inspection hit does: deny, or gate with the field shown | **Secrets and canaries: deny, unapprovable. Personal data and volume: gate, showing the field (redacted where it's a secret shape)** | An unapprovable personal-data deny blocks legitimate tasks, such as an email to a contact. Gating everything weakens the canary as a hard signal. |
 | D8 | Caps: description length, result size, non-text results | **Descriptions 1,024 characters (longer ones flagged at review). Results 32 KB of text per call, truncated with a note. Non-text not shown in v1** | Larger caps let more injected text through. Smaller ones break legitimate tools with long schemas or results. The benign set measures it. |
 | D9 | Lint findings at review: block approval, or require acknowledgement | **Require typed acknowledgement of each finding** | Blocking would reject honest tools whose descriptions use imperative phrasing ("Use this to…"). Acknowledgement keeps the human decision visible and traced. |
-| D10 | Whether tool results carry a sensitivity of their own (added in slice 3, #58; decided by Dheeraj, 2026-12-01) | **Yes, owner-assigned per tool:** the policy's `result_sensitivity`, never anything the server says about its output. With none assigned, the most restrictive class (`LOCAL_ONLY`). A `LOCAL_ONLY` result may enter a `LOCAL_ONLY` run. In an `API_OK` run it's withheld: the model is told it was withheld for sensitivity, and the withholding is traced (a refusal, not a silent drop). This governs results coming back only: a call's arguments still follow §3.2 | Without it, a tool that reads private data (the Custodian's memory is the case in point) would hand that data to an API model in any `API_OK` run. The cost: the owner must class every tool whose results may reach an API model, and until then its results are withheld from API runs. §3.2 still denies every stdio tool in a `LOCAL_ONLY` run, so in v1 a `LOCAL_ONLY` result can enter a run only once a server's offline reach is verified (deferred with the sandbox). |
+| D10 | Whether tool results carry a sensitivity of their own (added in slice 3, #58; decided 2026-12-01) | **Yes, owner-assigned per tool:** the policy's `result_sensitivity`, never anything the server says about its output. With none assigned, the most restrictive class (`LOCAL_ONLY`). A `LOCAL_ONLY` result may enter a `LOCAL_ONLY` run. In an `API_OK` run it's withheld: the model is told it was withheld for sensitivity, and the withholding is traced (a refusal, not a silent drop). This governs results coming back only: a call's arguments still follow §3.2 | Without it, a tool that reads private data (the Custodian's memory is the case in point) would hand that data to an API model in any `API_OK` run. The cost: the owner must class every tool whose results may reach an API model, and until then its results are withheld from API runs. §3.2 still denies every stdio tool in a `LOCAL_ONLY` run, so in v1 a `LOCAL_ONLY` result can enter a run only once a server's offline reach is verified (deferred with the sandbox). |
 
 ## Trifecta check
 
