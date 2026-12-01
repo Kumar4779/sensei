@@ -1,0 +1,54 @@
+# Egress policy (#42): every destination core may open a connection to, declared per backend and purpose.
+#
+# A call to anything not listed here for its backend is refused before a byte leaves: the refusal is
+# written to the egress log and the caller gets EgressBlocked (fail closed: no fallback, no retry
+# against another host). Every redirect hop is checked against the same list.
+#
+# A destination is an origin: scheme, host and port (the scheme's default port when none is given).
+# Paths are not part of it. A host listed for one backend is not open to another.
+#
+# This file is a guardrail manifest (Slice 24): pinned at startup with tools.toml and models.toml, and a
+# change while Sensei runs refuses the run.
+
+# "enforce" (the default): unlisted destinations are refused.
+# "log_only": for local development only. Unlisted destinations are recorded, never refused, and every
+# egress-log line says which mode was active. Choose it here, explicitly; nothing falls back to it.
+mode = "enforce"
+
+# ---- model APIs (calls that leave the machine) ----
+
+[[destination]]
+backend = "kimi"
+purpose = "model completions: the cheap_api route (KimiClient, Moonshot chat completions); the live demo's free-form answers"
+url = "https://api.moonshot.ai"
+
+[[destination]]
+backend = "anthropic"
+purpose = "model completions: SenseiBench's Claude reference backend (AnthropicClient, Messages API)"
+url = "https://api.anthropic.com"
+
+# ---- speech APIs (Voice Lab Slice 6; the live demo) ----
+
+[[destination]]
+backend = "deepgram"
+purpose = "speech to text: one push-to-talk capture per call (voice DeepgramSTT)"
+url = "https://api.deepgram.com"
+
+[[destination]]
+backend = "elevenlabs"
+purpose = "text to speech: one reply per call (voice ElevenLabsTTS)"
+url = "https://api.elevenlabs.io"
+
+# ---- local (loopback only; nothing leaves the machine, so allowed calls are not logged) ----
+
+[[destination]]
+backend = "ollama"
+purpose = "local model completions, model listing and embeddings (OllamaClient, Custodian's embedder)"
+url = "http://localhost:11434"
+local = true
+
+[[destination]]
+backend = "ollama"
+purpose = "the same Ollama server, addressed by its loopback IP"
+url = "http://127.0.0.1:11434"
+local = true

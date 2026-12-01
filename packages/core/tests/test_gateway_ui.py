@@ -220,7 +220,8 @@ def test_costs_reports_todays_egress_per_destination(tmp_path, monkeypatch):
     executor = Executor(Router(load_models(), trace=trace), clients, trace=trace, egress=egress)
     client = TestClient(create_app(executor, trace.path, MemoryStore(tmp_path / "m"), trace, egress_path=egress.path))
     today = datetime.now(timezone.utc).date().isoformat()
-    assert client.get("/costs", headers=AUTH).json()["egress"] == {"day_utc": today, "by_destination": {}}
+    assert client.get("/costs", headers=AUTH).json()["egress"] == {"day_utc": today, "by_destination": {},
+                                                                  "blocked_by_destination": {}}
     client.post("/run", json={"prompt": "summarise this", "sensitivity_class": "API_OK", "difficulty": "simple"}, headers=AUTH)
     client.post("/run", json={"prompt": "private", "sensitivity_class": "LOCAL_ONLY", "difficulty": "simple"}, headers=AUTH)
     body = client.get("/costs", headers=AUTH).json()

@@ -94,7 +94,12 @@ evals/               SenseiBench tasks, checkers and published results
   state, never the model's claims.
 - **Everything is a trace.** Traces are append-only JSONL with write-time
   redaction, plus an egress log of every byte that leaves the machine (sizes
-  and digests, never content).
+  and digests, never content), speech calls included.
+- **Egress is an allowlist.** Every destination core may connect to is
+  declared, per backend and purpose, in a pinned manifest (`egress.toml`).
+  Anything else, a redirect hop included, is refused before a byte leaves,
+  logged, and raised as a fail-closed error. See
+  [core's egress policy](packages/core/README.md#egress-policy).
 - **Runaways stop.** The kill switch is a file, so a restart cannot clear it,
   and every model call checks it. Optional daily and monthly spend caps refuse
   an API call before it is sent, with alerts at 50% and 80% of the daily cap. A
@@ -112,9 +117,9 @@ evals/               SenseiBench tasks, checkers and published results
 - **It tests its own posture.** At startup the gateway runs a containment
   probe: manifest permissions, the permissions of every content store,
   ground-truth isolation, the kill state, the token, and egress. It records every result, failures included,
-  and serves them at `GET /posture`. Egress is reported as logged, not
-  enforced, because enforcement is not built. `--strict` refuses to start on
-  any failure.
+  and serves them at `GET /posture`. The egress check passes only after it
+  sees the guard refuse an unlisted destination without sending. `--strict`
+  refuses to start on any failure.
 - **Memory is inspectable files.** Writes are gated, provenance is recorded,
   deletion is provable, and the store is shared with MCP clients through the
   Custodian, which can propose entries but never activate them.

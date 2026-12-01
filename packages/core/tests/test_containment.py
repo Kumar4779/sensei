@@ -84,21 +84,36 @@ def test_no_tasks_is_a_warn_not_a_pass(tmp_path):
     assert r.status == "warn" and "nothing probed" in r.evidence
 
 
-# ---- c. egress: the wording is pinned ---------------------------------------------------
+# ---- c. egress (#42): claims enforcement only after seeing the guard refuse --------------
 
 
-def test_egress_never_claims_enforcement():
-    assert c.EGRESS_NOT_ENFORCED == "egress enforcement not built: egress is LOGGED, NOT ENFORCED"
+def test_egress_passes_as_enforced_and_names_what_is_allowed():
     routes = load_models()
     for clients in (None, {"cheap_api": FakeClient(), "frontier_api": FakeClient()}):
         r = c.check_egress(routes, clients)
-        assert r.status == "warn"
-        assert r.evidence.startswith(c.EGRESS_NOT_ENFORCED + "; ")
-        assert "enforced" not in r.evidence.lower().replace("not enforced", "")  # no claim of enforcement
+        assert r.status == "pass" and r.evidence.startswith(c.EGRESS_ENFORCED + "; ")
+        assert "policy allows: anthropic, deepgram, elevenlabs, kimi, ollama" in r.evidence
     r = c.check_egress(routes, {"cheap_api": FakeClient(), "frontier_api": FakeClient()})
     assert r.evidence.endswith("API routes configured: cheap_api (fake client), frontier_api (fake client)")
     local_only = {"local_private": routes["local_private"]}
     assert c.check_egress(local_only).evidence.endswith("no API route configured")
+
+
+def test_egress_log_only_warns_and_says_it_is_not_refusing(tmp_path):
+    policy = tmp_path / "egress.toml"
+    policy.write_text('mode = "log_only"\n')
+    r = c.check_egress(load_models(), policy_path=policy)
+    assert r.status == "warn" and r.evidence.startswith(c.EGRESS_LOG_ONLY)
+    assert "ENFORCED" not in r.evidence
+
+
+def test_egress_fails_on_an_unreadable_policy_or_a_guard_that_lets_through(tmp_path, monkeypatch):
+    policy = tmp_path / "egress.toml"
+    policy.write_text('mode = "off"\n')
+    r = c.check_egress(load_models(), policy_path=policy)
+    assert r.status == "fail" and "unreadable" in r.evidence
+    monkeypatch.setattr(c, "_guard_refuses", lambda policy: False)
+    assert c.check_egress(load_models()).status == "fail"
 
 
 # ---- d. kill state ----------------------------------------------------------------------
@@ -271,8 +286,8 @@ def test_probe_structure_and_cli(tmp_path, monkeypatch, capsys):
     monkeypatch.delenv(c.TOKEN_ENV, raising=False)
     assert c.main([]) == 0  # default: a fail is reported, not fatal
     out = capsys.readouterr().out
-    assert "FAIL  token" in out and "WARN  egress" in out
+    assert "FAIL  token" in out and "PASS  egress" in out
     assert c.main(["--strict"]) == 1
     monkeypatch.setenv(c.TOKEN_ENV, "y" * 24)
-    assert c.main(["--strict"]) == 0  # warns are allowed in strict mode
+    assert c.main(["--strict"]) == 0  # no fail left (warns would be allowed in strict mode too)
     assert "y" * 24 not in capsys.readouterr().out

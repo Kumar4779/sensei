@@ -161,6 +161,24 @@ def test_a_live_turn_sends_the_recording_to_deepgram_and_returns_the_spoken_repl
     assert r["outcome"] == "executed" and r["spend"]["estimated_usd"] > 0
 
 
+def test_live_speech_calls_are_in_the_demos_egress_log_never_their_content(live_factory, tmp_path):
+    """#19/#42: the demo's Deepgram and ElevenLabs calls go through core's egress guard and into the demo's own
+    egress log (its state dir), as sizes and digests."""
+    from sensei_core.egress import EgressLog, bytes_digest
+
+    client, _, tts_api = live_factory("Send the note to Alex.")
+    speak(client, new_session(client, "note"))
+    log = tmp_path / "state" / "egress.jsonl"
+    stt, tts = EgressLog(log).lines()
+    assert (stt["backend"], stt["destination_host"], stt["ok"]) == ("deepgram", "api.deepgram.com", True)
+    assert stt["request_bytes"] == len(MIC_AUDIO) and stt["request_sha256"] == bytes_digest(MIC_AUDIO)
+    assert (tts["backend"], tts["destination_host"], tts["response_bytes"]) == (
+        "elevenlabs", "api.elevenlabs.io", len(TTS_AUDIO))
+    assert tts["request_sha256"] == bytes_digest(tts_api.requests[0].data)
+    raw = log.read_bytes()
+    assert MIC_AUDIO not in raw and TTS_AUDIO not in raw and KEY.encode() not in raw and b"Alex" not in raw
+
+
 def test_no_key_and_no_audio_reach_a_response_the_ledger_or_the_trace(live_factory, tmp_path):
     client, _, _ = live_factory("Send the note to Alex.", "Yes.")
     sid = new_session(client, "note")

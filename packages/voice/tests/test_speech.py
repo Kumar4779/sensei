@@ -406,3 +406,75 @@ def test_an_env_key_is_read_per_request_so_rotation_needs_no_restart(monkeypatch
 def test_an_unknown_key_source_is_refused():
     with pytest.raises(ValueError, match="key source"):
         make_stt("deepgram", key_source="dotenv")
+
+
+# #19 / #42: the speech calls in core's egress log, through core's egress guard
+
+from sensei_core.egress import EgressBlocked, EgressLog, bytes_digest  # noqa: E402
+
+
+def test_speech_calls_appear_in_the_egress_log_as_sizes_and_digests_never_content(tmp_path):
+    log = EgressLog(tmp_path / "egress.jsonl")
+    stt = DeepgramSTT(key=lambda: KEY, opener=Opener(deepgram_reply("pay invoice 204", 0.97)), egress=log)
+    stt.transcribe(heard())
+    tts, _, _ = elevenlabs(TTS_MARKER)
+    tts.egress_guard.bind(log)
+    tts.speak("Paid.")
+    dg, el = log.lines()
+    assert (dg["backend"], dg["purpose"], dg["destination_host"], dg["content_type"], dg["ok"]) == (
+        "deepgram", "speech_to_text", "api.deepgram.com", "audio/*", True)
+    assert dg["request_bytes"] == len(AUDIO_MARKER) and dg["request_sha256"] == bytes_digest(AUDIO_MARKER)
+    assert dg["response_bytes"] > 0 and dg["model"] == "nova-3" and dg["egress_mode"] == "enforce"
+    payload = json.dumps({"text": "Paid.", "model_id": tts.model}).encode()
+    assert (el["backend"], el["purpose"], el["destination_host"], el["content_type"]) == (
+        "elevenlabs", "text_to_speech", "api.elevenlabs.io", "application/json")
+    assert el["request_sha256"] == bytes_digest(payload) and el["response_bytes"] == len(TTS_MARKER)
+    raw = log.path.read_bytes()
+    for secret in (AUDIO_MARKER, TTS_MARKER, KEY.encode(), b"Paid.", b"pay invoice"):
+        assert secret not in raw  # no audio, no text, no key
+    assert stat.S_IMODE(os.stat(log.path).st_mode) == 0o600
+
+
+def test_a_failed_speech_call_is_logged_too(tmp_path):
+    log = EgressLog(tmp_path / "egress.jsonl")
+    err = urllib.error.HTTPError(speech.DEEPGRAM_URL, 503, "unavailable", {}, io.BytesIO(b""))
+    stt = DeepgramSTT(key=lambda: KEY, opener=Opener(err), egress=log)
+    with pytest.raises(SpeechUnavailable):
+        stt.transcribe(heard())
+    [line] = log.lines()
+    assert line["ok"] is False and line["error_class"] == "http_503" and line["response_bytes"] == 0
+    assert line["request_bytes"] == len(AUDIO_MARKER)  # it may have left before the failure
+
+
+def test_speech_to_an_unlisted_destination_is_refused_before_sending(tmp_path, monkeypatch):
+    log = EgressLog(tmp_path / "egress.jsonl")
+    monkeypatch.setattr(speech, "DEEPGRAM_URL", "https://stt-mirror.example/v1/listen")
+    opener = Opener(deepgram_reply("x", 0.9))
+    stt = DeepgramSTT(key=lambda: KEY, opener=opener, egress=log)
+    with pytest.raises(EgressBlocked):
+        stt.transcribe(heard())
+    assert opener.requests == []  # the audio never left
+    [line] = log.lines()  # the refusal only: no call line for a call that never happened
+    assert (line["decision"], line["backend"], line["destination"]) == (
+        "blocked", "deepgram", "https://stt-mirror.example")
+    assert AUDIO_MARKER not in log.path.read_bytes()
+
+
+def test_a_tts_redirect_off_the_list_is_blocked(tmp_path):
+    log = EgressLog(tmp_path / "egress.jsonl")
+    hop = urllib.error.HTTPError(speech.ELEVENLABS_URL, 307, "moved", {"Location": "https://cdn.example/a.mp3"},
+                                 io.BytesIO(b""))
+    played: list[bytes] = []
+    opener = Opener(hop, Response(TTS_MARKER))
+    tts = ElevenLabsTTS(key=lambda: KEY, opener=opener, player=played.append, egress=log)
+    with pytest.raises(EgressBlocked):
+        tts.speak("hello")
+    assert len(opener.requests) == 1 and played == []
+    assert log.lines()[0]["destination"] == "https://cdn.example"
+
+
+def test_by_default_speech_egress_goes_to_the_sensei_home_log(tmp_path, monkeypatch):
+    monkeypatch.setenv("SENSEI_HOME", str(tmp_path / "home"))
+    stt, _ = deepgram(deepgram_reply("hello", 0.9))
+    stt.transcribe(heard())
+    assert EgressLog(tmp_path / "home" / "egress.jsonl").lines()[0]["backend"] == "deepgram"

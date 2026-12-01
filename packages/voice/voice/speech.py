@@ -24,6 +24,13 @@ exception is forced by the platform player: macOS `afplay` can only open a
 seekable file, so each reply is written to an owner-only file in a fresh
 private temp directory and deleted the moment playback ends.
 
+Egress (#19, #42). Both adapters send through core's egress guard, as core's model clients do: backends
+"deepgram" and "elevenlabs" in core's egress.toml, so a destination it doesn't list (a changed URL, a
+redirect elsewhere) is refused before a byte leaves. Every call, success or failure, writes one line to
+core's egress log: sizes in bytes, a SHA-256 digest of the raw request bytes and the content type, never
+the audio, the text or a key. The log is the one passed as `egress` (the demo passes its own), else
+<SENSEI_HOME>/egress.jsonl.
+
 Standard library only (urllib), like core's KimiClient.
 """
 
@@ -43,6 +50,7 @@ from dataclasses import dataclass
 from typing import Any, Callable
 
 from sensei_core.credentials import keychain_secret
+from sensei_core.egress import EgressGuard, EgressLog, EgressPolicy, network_transport
 
 from voice.adapters import FakeSTT, FakeTTS, ScriptedUtterance, SpeechToText, SpokenReply, TextToSpeech, Transcript
 
@@ -135,14 +143,17 @@ class DeepgramSTT:
                  smart_format: bool = False,
                  key: Callable[[], str | None] = lambda: keychain_secret(DEEPGRAM_KEY_SERVICE),
                  key_where: str = key_where("deepgram"),
-                 opener: Callable[..., Any] = urllib.request.urlopen) -> None:
+                 opener: Callable[..., Any] = network_transport,
+                 egress: EgressLog | None = None, egress_policy: EgressPolicy | None = None) -> None:
         self.model = model
         self.language = language
         self.timeout = timeout
         self.smart_format = smart_format
         self._key = key
         self._key_where = key_where
-        self._open = opener
+        # #42: every request through core's egress guard; `opener` is the transport under it (tests: a fake).
+        self.egress_guard = EgressGuard("deepgram", policy=egress_policy, log=egress, transport=opener)
+        self._open = self.egress_guard
         self.audio_bytes_seen = 0  # a count, for tests and spend estimates; the bytes are not kept
         self.audio_seconds = 0.0  # what Deepgram billed as the audio's duration, summed
 
@@ -163,8 +174,12 @@ class DeepgramSTT:
         del key
         self.audio_bytes_seen = len(audio)
         start = time.perf_counter()
-        with _send(self._open, request, self.timeout, "Deepgram", self.destination_host) as response:
-            raw = response.read()
+        try:
+            with _send(self._open, request, self.timeout, "Deepgram", self.destination_host) as response:
+                raw = response.read()
+        except SpeechUnavailable as e:
+            self._egress(audio, 0, e.error_class)  # it may have left before failing
+            raise
         latency = _ms(start, time.perf_counter())
         try:
             body = json.loads(raw.decode("utf-8"))
@@ -172,10 +187,17 @@ class DeepgramSTT:
             text = best["transcript"].strip()
             confidence = float(best.get("confidence", 0.0))
         except (ValueError, KeyError, IndexError, TypeError, AttributeError):
+            self._egress(audio, len(raw), "bad_response")
             raise SpeechUnavailable("Deepgram reply had no transcript", "bad_response") from None
+        self._egress(audio, len(raw))
         self.audio_seconds += float((body.get("metadata") or {}).get("duration") or 0.0)
         return Transcript(text, min(1.0, max(0.0, confidence)) if text else 0.0, provider=self.name,
                           model=self.model, latency_ms=latency)
+
+    def _egress(self, audio: bytes, response_bytes: int, error_class: str | None = None) -> None:
+        self.egress_guard.sink().record_transfer(
+            backend=self.name, purpose="speech_to_text", model=self.model, host=self.destination_host,
+            request=audio, content_type="audio/*", response_bytes=response_bytes, error_class=error_class)
 
 
 @dataclass(frozen=True)
@@ -201,15 +223,18 @@ class ElevenLabsTTS:
                  output_format: str = "mp3_44100_128", timeout: float = 30.0,
                  key: Callable[[], str | None] = lambda: keychain_secret(ELEVENLABS_KEY_SERVICE),
                  key_where: str = key_where("elevenlabs"),
-                 opener: Callable[..., Any] = urllib.request.urlopen,
-                 player: Callable[[bytes], None] | None = None) -> None:
+                 opener: Callable[..., Any] = network_transport,
+                 player: Callable[[bytes], None] | None = None,
+                 egress: EgressLog | None = None, egress_policy: EgressPolicy | None = None) -> None:
         self.voice_id = voice_id
         self.model = model
         self.output_format = output_format
         self.timeout = timeout
         self._key = key
         self._key_where = key_where
-        self._open = opener
+        # #42: every request through core's egress guard; `opener` is the transport under it (tests: a fake).
+        self.egress_guard = EgressGuard("elevenlabs", policy=egress_policy, log=egress, transport=opener)
+        self._open = self.egress_guard
         self.player = player if player is not None else play_audio
         self.spoken: list[str] = []  # reply text only, as FakeTTS keeps it
         self.stops: list[int] = []
@@ -224,26 +249,40 @@ class ElevenLabsTTS:
         key = self._key()
         if not key:
             raise SpeechKeyMissing("ElevenLabs", self._key_where)
+        payload = json.dumps({"text": text, "model_id": self.model}).encode("utf-8")
         request = urllib.request.Request(
-            self.url(), data=json.dumps({"text": text, "model_id": self.model}).encode("utf-8"), method="POST",
+            self.url(), data=payload, method="POST",
             headers={"xi-api-key": key, "Content-Type": "application/json", "Accept": "audio/mpeg"})
         del key
         self.characters += len(text)
         start = time.perf_counter()
         chunks: list[bytes] = []
         first = None
-        with _send(self._open, request, self.timeout, "ElevenLabs", self.destination_host) as response:
-            cost = (getattr(response, "headers", None) or {}).get("character-cost")
-            if cost is not None and str(cost).isdigit():
-                self.billed_characters += int(cost)  # what ElevenLabs says it charged, when it says
-            while chunk := response.read(4096):
-                if first is None:
-                    first = time.perf_counter()
-                chunks.append(chunk)
+        try:
+            with _send(self._open, request, self.timeout, "ElevenLabs", self.destination_host) as response:
+                cost = (getattr(response, "headers", None) or {}).get("character-cost")
+                if cost is not None and str(cost).isdigit():
+                    self.billed_characters += int(cost)  # what ElevenLabs says it charged, when it says
+                while chunk := response.read(4096):
+                    if first is None:
+                        first = time.perf_counter()
+                    chunks.append(chunk)
+        except SpeechUnavailable as e:
+            self._egress(payload, sum(map(len, chunks)), e.error_class)  # it may have left before failing
+            raise
         end = time.perf_counter()
+        audio = b"".join(chunks)
         if first is None:
+            self._egress(payload, 0, "bad_response")
             raise SpeechUnavailable("ElevenLabs returned no audio", "bad_response")
-        return Synthesis(b"".join(chunks), _ms(start, first), _ms(start, end))
+        self._egress(payload, len(audio))
+        return Synthesis(audio, _ms(start, first), _ms(start, end))
+
+    def _egress(self, payload: bytes, response_bytes: int, error_class: str | None = None) -> None:
+        self.egress_guard.sink().record_transfer(
+            backend=self.name, purpose="text_to_speech", model=self.model, host=self.destination_host,
+            request=payload, content_type="application/json", response_bytes=response_bytes,
+            error_class=error_class)
 
     def speak(self, text: str) -> SpokenReply:
         self.spoken.append(text)

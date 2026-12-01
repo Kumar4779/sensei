@@ -13,6 +13,7 @@ from typing import Any, Callable
 
 from sensei_core.config import Route
 from sensei_core.credentials import ANTHROPIC_KEY_SERVICE, KIMI_KEY_SERVICE, keychain_secret
+from sensei_core.egress import EgressBlocked, EgressGuard, EgressPolicy, network_transport
 
 OLLAMA_BASE_URL = "http://localhost:11434"
 # Slice 35: Moonshot's OpenAI-compatible API, as documented at build time (see CHANGELOG).
@@ -24,19 +25,23 @@ class OllamaUnavailable(RuntimeError):
     """Raised when the Ollama server cannot serve a completion."""
 
 
-def _post_json(url: str, body: dict[str, Any], timeout: float) -> dict[str, Any]:
+def _post_json(url: str, body: dict[str, Any], timeout: float, opener: Callable[..., Any]) -> dict[str, Any]:
     request = urllib.request.Request(
         url,
         data=json.dumps(body).encode("utf-8"),
         headers={"Content-Type": "application/json"},
         method="POST",
     )
-    with urllib.request.urlopen(request, timeout=timeout) as response:
+    with opener(request, timeout=timeout) as response:
         return json.loads(response.read().decode("utf-8"))
 
 
 class OllamaClient:
-    """Calls a local Ollama server's /api/generate endpoint."""
+    """Calls a local Ollama server's /api/generate endpoint.
+
+    Through the egress guard (#42) as backend "ollama", which egress.toml lists on loopback only: a base_url
+    pointed off the machine is refused before LOCAL_ONLY content could leave it.
+    """
 
     def __init__(
         self,
@@ -44,11 +49,15 @@ class OllamaClient:
         base_url: str = OLLAMA_BASE_URL,
         timeout: float = 120.0,
         think: bool | None = None,
+        *,
+        opener: Callable[..., Any] = network_transport,
+        egress_policy: EgressPolicy | None = None,
     ) -> None:
         self.model = model
         self.url = base_url.rstrip("/") + "/api/generate"
         self.timeout = timeout
         self.think = think  # None: leave the field out and use the server default
+        self.egress_guard = EgressGuard("ollama", policy=egress_policy, transport=opener)
 
     @classmethod
     def for_route(cls, route: Route, **kwargs: Any) -> "OllamaClient":
@@ -64,7 +73,7 @@ class OllamaClient:
     def complete(self, prompt: str) -> str:
         body = self.request_body(prompt)
         try:
-            data = _post_json(self.url, body, self.timeout)
+            data = _post_json(self.url, body, self.timeout, self.egress_guard)
         except urllib.error.HTTPError as e:
             detail = e.read().decode("utf-8", errors="replace").strip()
             raise OllamaUnavailable(
@@ -137,6 +146,9 @@ class KimiClient:
     The key is fetched from the credential broker on every call and held only for
     that request. It never appears in an error message, so it cannot reach a trace
     (route_failure, run_escalated), the egress log, or a gateway response.
+
+    Every request goes through the egress guard (#42) as backend "kimi": `opener` is the transport under it
+    (the network by default; tests pass a fake), and a base_url egress.toml doesn't list is refused.
     """
 
     destination_host = "api.moonshot.ai"  # the egress log's host (Slice 23)
@@ -150,7 +162,8 @@ class KimiClient:
         max_completion_tokens: int = 4096,
         reasoning_effort: str | None = "low",
         key: Callable[[], str | None] = lambda: keychain_secret(KIMI_KEY_SERVICE),
-        opener: Callable[..., Any] = urllib.request.urlopen,
+        opener: Callable[..., Any] = network_transport,
+        egress_policy: EgressPolicy | None = None,
     ) -> None:
         self.model = model
         self.url = base_url.rstrip("/") + KIMI_CHAT_PATH
@@ -158,7 +171,8 @@ class KimiClient:
         self.max_completion_tokens = max_completion_tokens  # bounds one call's output, so its cost
         self.reasoning_effort = reasoning_effort  # K3 always thinks; None leaves the server default
         self._key = key
-        self._open = opener
+        self.egress_guard = EgressGuard("kimi", policy=egress_policy, transport=opener)
+        self._open = self.egress_guard
 
     @classmethod
     def for_route(cls, route: Route, **kwargs: Any) -> "KimiClient":
@@ -224,7 +238,7 @@ def _error_type(e: urllib.error.HTTPError) -> str:
 def list_ollama_models(base_url: str = OLLAMA_BASE_URL, timeout: float = 5.0) -> list[str]:
     """Return the names of locally pulled models; raise OllamaUnavailable if unreachable."""
     try:
-        with urllib.request.urlopen(base_url.rstrip("/") + "/api/tags", timeout=timeout) as r:
+        with EgressGuard("ollama")(base_url.rstrip("/") + "/api/tags", timeout=timeout) as r:
             data = json.loads(r.read().decode("utf-8"))
     except (urllib.error.URLError, ConnectionError, TimeoutError) as e:
         reason = getattr(e, "reason", e)
@@ -297,19 +311,25 @@ class AnthropicClient:
     actual usage (input and output tokens, thinking included) is added to `usage` and priced into `cost_usd`, so a
     spend cap can be enforced on real spend, not an estimate. A refusal is a failure, never a silent fallback to
     another model: the reference measures this model only.
+
+    The SDK's HTTP layer runs over the egress guard (#42) as backend "anthropic": every request, and every
+    redirect hop, is checked before it is sent, so a base URL egress.toml doesn't list (ANTHROPIC_BASE_URL, say)
+    is refused with EgressBlocked rather than reported as a connection error.
     """
 
     destination_host = "api.anthropic.com"
 
     def __init__(self, model: str, *, max_tokens: int = 16000, effort: str | None = None, timeout: float = 300.0,
                  key: Callable[[], str | None] = lambda: keychain_secret(ANTHROPIC_KEY_SERVICE),
-                 sdk_client: Any = None) -> None:
+                 sdk_client: Any = None, transport: Any = None, egress_policy: EgressPolicy | None = None) -> None:
         self.model = model
         self.max_tokens = max_tokens
         self.effort = effort  # None: the model's default effort
         self.timeout = timeout
         self._key = key
         self._sdk = sdk_client  # tests inject a fake with .messages.create
+        self._transport = transport  # the httpx transport under the guard; None: the network (tests pass a fake)
+        self.egress_guard = EgressGuard("anthropic", policy=egress_policy)
         self.usage = {"input_tokens": 0, "output_tokens": 0}
         self.calls = 0
         self.cost_usd = 0.0
@@ -328,13 +348,18 @@ class AnthropicClient:
             raise AnthropicKeyMissing()
         import anthropic  # optional: only a run that selects this backend needs it
 
-        client = self._sdk or anthropic.Anthropic(api_key=key, max_retries=0, timeout=self.timeout)
+        http = None
+        if self._sdk is None:  # the SDK's own HTTP client and defaults (redirects followed), over the guard
+            http = anthropic.DefaultHttpxClient(transport=self.egress_guard.httpx_transport(self._transport))
+        client = self._sdk or anthropic.Anthropic(api_key=key, max_retries=0, timeout=self.timeout, http_client=http)
         del key
         try:
             response = client.messages.create(**self.request(prompt))
         except anthropic.APITimeoutError:
             raise AnthropicUnavailable(f"Anthropic call timed out after {self.timeout:g} s", "timeout") from None
         except anthropic.APIConnectionError as e:
+            if isinstance(e.__cause__, EgressBlocked):
+                raise e.__cause__ from None  # refused before sending: fail closed, not "unreachable"
             raise AnthropicUnavailable(f"cannot reach Anthropic at {self.destination_host}: {type(e).__name__}",
                                        "unreachable") from None
         except (anthropic.AuthenticationError, anthropic.PermissionDeniedError) as e:
@@ -345,6 +370,9 @@ class AnthropicClient:
         except anthropic.APIStatusError as e:
             kind = "server_error" if e.status_code >= 500 else "bad_request"
             raise AnthropicUnavailable(f"Anthropic returned HTTP {e.status_code} for model {self.model!r}", kind) from None
+        finally:
+            if http is not None:
+                http.close()
         self.calls += 1
         usage = getattr(response, "usage", None)
         tokens_in = int(getattr(usage, "input_tokens", 0) or 0)

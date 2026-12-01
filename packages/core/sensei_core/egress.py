@@ -1,37 +1,198 @@
-"""Egress log (Slice 23): one line per model call that leaves the machine.
+"""Egress log (Slice 23) and egress enforcement (#42).
 
-Every call on an API route (tier cheap_api or frontier_api) appends a line to
-<SENSEI_HOME>/egress.jsonl: timestamp, route, model, destination host,
-request and response sizes in bytes (UTF-8 payload, not HTTP framing), and a
-SHA-256 digest of the outbound prompt, so a given prompt can later be matched
-to its call without the log ever holding it. Content is NEVER written: no
-prompt, no response. Local routes write nothing.
+The log: one line per call that leaves the machine, in <SENSEI_HOME>/egress.jsonl (or the log a caller
+names). A model call on an API route (tier cheap_api or frontier_api) records timestamp, route, model,
+destination host, request and response sizes in bytes (UTF-8 payload, not HTTP framing), and a SHA-256
+digest of the outbound prompt, so a given prompt can later be matched to its call without the log ever
+holding it. A speech call (#19) records the same for binary payloads: sizes in bytes, a digest of the raw
+request bytes, and the content type. Content is NEVER written: no prompt, no response, no audio. Local
+routes write nothing.
 
-Failed API calls are logged too (ok=false, response_bytes=0, error_class), because a
-request may already have left the machine before the failure.
+Failed calls are logged too (ok=false, response_bytes=0, error_class), because a request may already have
+left the machine before the failure.
+
+Enforcement (#42): the destinations core may connect to are declared per backend and purpose in
+egress.toml, a guardrail manifest next to tools.toml and models.toml. Every outbound connection core makes
+goes through an EgressGuard, which checks the destination's origin (scheme, host, port) against that list
+before the request is sent, and checks every redirect hop the same way. An unlisted destination is refused
+before a byte leaves: the refusal is written to the egress log (decision "blocked") and the caller gets
+EgressBlocked. It is fail-closed (the Executor stops the run: never a retry, never another route or host).
+
+The mode is egress.toml's choice: "enforce" (the default), or "log_only" for local development, which
+records an unlisted destination (decision "unlisted_log_only") and lets the call through. Every egress-log
+line carries the mode that was active when it was written ("egress_mode").
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
+import os
+import urllib.error
+import urllib.parse
+import urllib.request
 from collections import defaultdict
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from sensei_core.private import append_private
 
 API_TIERS = frozenset({"cheap_api", "frontier_api"})
+EGRESS_POLICY_PATH = Path(__file__).with_name("egress.toml")
+ENFORCE, LOG_ONLY = "enforce", "log_only"
+MODES = (ENFORCE, LOG_ONLY)
+DEFAULT_PORTS = {"https": 443, "http": 80}
+LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
+REDIRECT_CODES = frozenset({301, 302, 303, 307, 308})
+MAX_REDIRECTS = 5
+# Dropped from a redirected request whose origin differs from the one it was sent to.
+CREDENTIAL_HEADERS = frozenset({"authorization", "xi-api-key", "cookie", "x-api-key"})
 
 
 def prompt_digest(prompt: str) -> str:
     return "sha256:" + hashlib.sha256(prompt.encode("utf-8")).hexdigest()
 
 
+def bytes_digest(data: bytes) -> str:
+    return "sha256:" + hashlib.sha256(data).hexdigest()
+
+
+# ---- the policy ---------------------------------------------------------------------------------
+
+
+class EgressPolicyError(ValueError):
+    """egress.toml is malformed. Nothing is sent under a policy that can't be read."""
+
+
+Origin = tuple[str, str, int]  # scheme, host, port
+
+
+def origin(url: str) -> Origin:
+    """A URL's origin. Raises ValueError for one that has no usable scheme or host."""
+    parts = urllib.parse.urlsplit(url)
+    scheme = parts.scheme.lower()
+    host = (parts.hostname or "").lower().rstrip(".")
+    if scheme not in DEFAULT_PORTS or not host:
+        raise ValueError(f"not an http(s) URL with a host: {scheme or '?'}://{host or '?'}")
+    return scheme, host, parts.port or DEFAULT_PORTS[scheme]
+
+
+def origin_str(o: Origin) -> str:
+    scheme, host, port = o
+    shown = f"[{host}]" if ":" in host else host
+    return f"{scheme}://{shown}" + ("" if port == DEFAULT_PORTS[scheme] else f":{port}")
+
+
+def safe_origin(url: str) -> str:
+    """The origin to name in a log line or an error: never a path or a query (they can carry data)."""
+    try:
+        return origin_str(origin(url))
+    except ValueError:
+        return "unparseable"
+
+
+@dataclass(frozen=True)
+class Destination:
+    backend: str
+    purpose: str
+    origin: Origin
+    local: bool = False
+
+    @property
+    def host(self) -> str:
+        return self.origin[1]
+
+
+@dataclass(frozen=True)
+class EgressPolicy:
+    mode: str
+    destinations: tuple[Destination, ...]
+
+    def match(self, backend: str, url: str) -> Destination | None:
+        try:
+            o = origin(url)
+        except ValueError:
+            return None
+        return next((d for d in self.destinations if d.backend == backend and d.origin == o), None)
+
+    def backends(self) -> list[str]:
+        return sorted({d.backend for d in self.destinations})
+
+
+def load_egress_policy(path: str | Path | None = None) -> EgressPolicy:
+    """Parse egress.toml (or `path`), refusing one that changed since this process pinned it (Slice 24)."""
+    from sensei_core.config import _read_manifest
+
+    path = Path(path) if path is not None else EGRESS_POLICY_PATH
+    data = _read_manifest(path)
+    mode = data.get("mode", ENFORCE)
+    if mode not in MODES:
+        raise EgressPolicyError(f"{path.name}: mode must be one of {', '.join(MODES)}, not {mode!r}")
+    raw = data.get("destination", [])
+    if not isinstance(raw, list):
+        raise EgressPolicyError(f"{path.name}: [[destination]] must be an array of tables")
+    destinations = []
+    for i, d in enumerate(raw):
+        if not isinstance(d, dict) or not all(isinstance(d.get(k), str) and d[k] for k in ("backend", "purpose", "url")):
+            raise EgressPolicyError(f"{path.name}: destination {i} needs backend, purpose and url strings")
+        try:
+            o = origin(d["url"])
+        except ValueError as e:
+            raise EgressPolicyError(f"{path.name}: destination {i}: {e}") from None
+        local = d.get("local", False) is True
+        if local and o[1] not in LOOPBACK_HOSTS:
+            raise EgressPolicyError(f"{path.name}: destination {i} is marked local but {o[1]} is not loopback")
+        if o[0] != "https" and not local:
+            raise EgressPolicyError(f"{path.name}: destination {i}: a destination off the machine must be https")
+        destinations.append(Destination(d["backend"], d["purpose"], o, local))
+    return EgressPolicy(mode, tuple(destinations))
+
+
+class EgressBlocked(RuntimeError):
+    """A connection to a destination egress.toml doesn't list for this backend; refused before sending.
+
+    Fail-closed: the Executor stops the run (no retry, no other route). Names the origin only, never a path,
+    a query or a payload.
+    """
+
+    fail_closed = True
+    error_class = "egress_blocked"
+
+    def __init__(self, backend: str, destination: str, redirect_from: str | None = None) -> None:
+        via = f" (a redirect from {redirect_from})" if redirect_from else ""
+        super().__init__(f"egress blocked: backend {backend!r} may not connect to {destination}{via}; "
+                         "it is not in the egress policy (egress.toml)")
+        self.backend = backend
+        self.destination = destination
+        self.redirect_from = redirect_from
+
+
+# ---- the log ------------------------------------------------------------------------------------
+
+
+def default_egress_path() -> Path:
+    return Path(os.environ.get("SENSEI_HOME", Path.home() / ".sensei")) / "egress.jsonl"
+
+
 class EgressLog:
-    def __init__(self, path: str | Path) -> None:
+    def __init__(self, path: str | Path, policy: EgressPolicy | None = None) -> None:
         self.path = Path(path)
+        self._policy = policy
+
+    @property
+    def mode(self) -> str:
+        if self._policy is None:
+            self._policy = load_egress_policy()
+        return self._policy.mode
+
+    def _append(self, line: dict[str, Any]) -> dict[str, Any]:
+        line = {"timestamp": datetime.now(timezone.utc).isoformat(), **line}
+        line.setdefault("egress_mode", self.mode)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        append_private(self.path, json.dumps(line, sort_keys=True) + "\n")  # Slice 33: 0600
+        return line
 
     def record(
         self,
@@ -44,7 +205,6 @@ class EgressLog:
         error_class: str | None = None,
     ) -> dict[str, Any]:
         line = {
-            "timestamp": datetime.now(timezone.utc).isoformat(),
             "route": route,
             "model": model,
             "destination_host": host,
@@ -55,9 +215,52 @@ class EgressLog:
         }
         if error_class is not None:
             line["error_class"] = error_class
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        append_private(self.path, json.dumps(line, sort_keys=True) + "\n")  # Slice 33: 0600
-        return line
+        return self._append(line)
+
+    def record_transfer(
+        self,
+        *,
+        backend: str,
+        purpose: str,
+        model: str,
+        host: str,
+        request: bytes,
+        content_type: str,
+        response_bytes: int,
+        error_class: str | None = None,
+    ) -> dict[str, Any]:
+        """A call with a binary payload (#19: speech): sizes and a digest of the raw request bytes."""
+        line = {
+            "backend": backend,
+            "purpose": purpose,
+            "model": model,
+            "destination_host": host,
+            "content_type": content_type,
+            "request_bytes": len(request),
+            "response_bytes": response_bytes,
+            "request_sha256": bytes_digest(request),
+            "ok": error_class is None,
+        }
+        if error_class is not None:
+            line["error_class"] = error_class
+        return self._append(line)
+
+    def record_policy(self, *, decision: str, mode: str, backend: str, destination: str, host: str,
+                      redirect_from: str | None = None) -> dict[str, Any]:
+        """A policy decision (#42): "blocked" (nothing was sent) or "unlisted_log_only" (sent, in log-only mode)."""
+        line: dict[str, Any] = {
+            "decision": decision,
+            "egress_mode": mode,
+            "backend": backend,
+            "destination": destination,
+            "destination_host": host,
+            "ok": decision != "blocked",
+        }
+        if decision == "blocked":
+            line.update(request_bytes=0, response_bytes=0, error_class=EgressBlocked.__name__)
+        if redirect_from is not None:
+            line["redirect_from"] = redirect_from
+        return self._append(line)
 
     def lines(self) -> list[dict[str, Any]]:
         if not self.path.is_file():
@@ -66,21 +269,153 @@ class EgressLog:
             return [json.loads(line) for line in f if line.strip()]
 
     def summary(self, day: str) -> dict[str, Any]:
-        """Calls and bytes per destination for one UTC day ('YYYY-MM-DD')."""
+        """Calls and bytes per destination for one UTC day ('YYYY-MM-DD'), and refusals per destination."""
         by_dest: dict[str, dict[str, int]] = defaultdict(lambda: {"calls": 0, "request_bytes": 0,
                                                                   "response_bytes": 0, "total_bytes": 0})
+        blocked: dict[str, int] = defaultdict(int)
         for line in self.lines():
             if datetime.fromisoformat(line["timestamp"]).astimezone(timezone.utc).date().isoformat() != day:
+                continue
+            if "decision" in line:  # a policy line, not a call
+                if line["decision"] == "blocked":
+                    blocked[line["destination_host"]] += 1
                 continue
             d = by_dest[line["destination_host"]]
             d["calls"] += 1
             d["request_bytes"] += line["request_bytes"]
             d["response_bytes"] += line["response_bytes"]
             d["total_bytes"] += line["request_bytes"] + line["response_bytes"]
-        return {"day_utc": day, "by_destination": dict(sorted(by_dest.items()))}
+        return {"day_utc": day, "by_destination": dict(sorted(by_dest.items())),
+                "blocked_by_destination": dict(sorted(blocked.items()))}
 
 
 def destination_host(client: object, provider: str) -> str:
     """The client's declared destination_host, else the route's provider name (no real API client yet)."""
     host = getattr(client, "destination_host", None)
     return host if isinstance(host, str) and host else provider
+
+
+# ---- enforcement --------------------------------------------------------------------------------
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """urllib follows redirects itself, unchecked. Here a 3xx comes back as an HTTPError for the guard to judge."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: ANN001
+        return None
+
+
+_DIRECT = urllib.request.build_opener(_NoRedirect())
+
+
+def network_transport(request: urllib.request.Request, timeout: float | None = None) -> Any:
+    """The real network, with redirects left to the guard."""
+    return _DIRECT.open(request, timeout=timeout)
+
+
+def _redirected(request: urllib.request.Request, code: int, url: str) -> urllib.request.Request:
+    """The next hop's request, as a browser would build it: 307/308 keep the method and body; 301/302 turn a
+    POST into a GET, and 303 turns anything into a GET, without a body. Credentials stay with their origin."""
+    keep_body = code in (307, 308)
+    method = request.get_method()
+    if not keep_body and (code == 303 or method == "POST"):
+        method = "GET"
+    same_origin = safe_origin(url) == safe_origin(request.full_url)
+    headers = {}
+    for name, value in request.header_items():
+        low = name.lower()
+        if not keep_body and low in ("content-type", "content-length"):
+            continue
+        if not same_origin and low in CREDENTIAL_HEADERS:
+            continue
+        headers[name] = value
+    return urllib.request.Request(url, data=request.data if keep_body else None, headers=headers, method=method)
+
+
+class EgressGuard:
+    """The enforcement point for one backend's connections. Call it as urllib's urlopen(request, timeout=...).
+
+    `transport` is what actually opens a connection (the network by default; tests pass a fake). The guard
+    checks the destination before handing a request to it, and follows redirects itself so each hop is
+    checked before it is sent. `log` is where refusals go: the caller's egress log when bound (the Executor
+    binds its own), else <SENSEI_HOME>/egress.jsonl.
+    """
+
+    def __init__(self, backend: str, *, policy: EgressPolicy | None = None, log: EgressLog | None = None,
+                 transport: Callable[..., Any] | None = None) -> None:
+        self.backend = backend
+        self.policy = policy if policy is not None else load_egress_policy()
+        self.log = log
+        self.transport = transport if transport is not None else network_transport
+
+    @property
+    def mode(self) -> str:
+        return self.policy.mode
+
+    def bind(self, log: EgressLog | None) -> None:
+        """Send this guard's records to `log`, unless it already has one."""
+        if self.log is None and log is not None:
+            self.log = log
+
+    def sink(self) -> EgressLog:
+        return self.log if self.log is not None else EgressLog(default_egress_path(), self.policy)
+
+    def check(self, url: str, *, redirect_from: str | None = None) -> Destination | None:
+        """The listed destination for `url`; or, if it isn't listed, refuse it (enforce) or record it (log_only)."""
+        found = self.policy.match(self.backend, url)
+        if found is not None:
+            return found
+        dest = safe_origin(url)
+        host = urllib.parse.urlsplit(url).hostname or dest
+        via = safe_origin(redirect_from) if redirect_from else None
+        if self.policy.mode == LOG_ONLY:
+            self.sink().record_policy(decision="unlisted_log_only", mode=LOG_ONLY, backend=self.backend,
+                                      destination=dest, host=host, redirect_from=via)
+            return None
+        self.sink().record_policy(decision="blocked", mode=ENFORCE, backend=self.backend, destination=dest,
+                                  host=host, redirect_from=via)
+        raise EgressBlocked(self.backend, dest, via)
+
+    def __call__(self, request: urllib.request.Request | str, timeout: float | None = None) -> Any:
+        if isinstance(request, str):
+            request = urllib.request.Request(request)
+        self.check(request.full_url)
+        for _ in range(MAX_REDIRECTS + 1):
+            try:
+                return self.transport(request, timeout=timeout)
+            except urllib.error.HTTPError as e:
+                location = e.headers.get("Location") if e.code in REDIRECT_CODES and e.headers else None
+                if not location:
+                    raise
+                e.close()
+                target = urllib.parse.urljoin(request.full_url, location)
+                self.check(target, redirect_from=request.full_url)  # before the next hop is sent
+                request = _redirected(request, e.code, target)
+        raise urllib.error.URLError(f"more than {MAX_REDIRECTS} redirects")
+
+    def httpx_transport(self, inner: Any = None) -> Any:
+        """An httpx transport (the `anthropic` SDK's HTTP layer) that checks every request, redirects included,
+        before `inner` (the network by default) sends it."""
+        import httpx2
+
+        guard = self
+
+        class GuardedTransport(httpx2.BaseTransport):
+            def __init__(self) -> None:
+                self.inner = inner if inner is not None else httpx2.HTTPTransport()
+
+            def handle_request(self, request: Any) -> Any:
+                guard.check(str(request.url))
+                return self.inner.handle_request(request)
+
+            def close(self) -> None:
+                self.inner.close()
+
+        return GuardedTransport()
+
+
+def bind_egress(client: object, log: EgressLog | None) -> None:
+    """Point a client's guard (if it has one) at `log`, unless it already has a log."""
+    guard = getattr(client, "egress_guard", None)
+    if isinstance(guard, EgressGuard):
+        guard.bind(log)

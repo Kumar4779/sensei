@@ -58,7 +58,7 @@ from voice.cli import parse_line
 from voice.speech import SpeechUnavailable
 from voice.verify import verify_run
 
-from sensei_core.egress import EgressLog
+from sensei_core.egress import EgressLog, bind_egress
 from sensei_core.router import ModelClient
 
 from sensei_demo.answers import AnsweringVoiceSession, ModelAnswers
@@ -193,6 +193,9 @@ def create_app(mode: Mode, *, stt_factory: Callable[[], SpeechToText] | None = N
     trace_dir = Path(trace_dir) if trace_dir is not None else DEFAULT_TRACE_DIR
     state_dir = Path(state_dir) if state_dir is not None else DEFAULT_STATE_DIR
     daily = DailySpend(state_dir / SPEND_FILE, limits.daily_usd, today=today)
+    egress = EgressLog(state_dir / "egress.jsonl")
+    for adapter in (live_stt, live_tts):
+        bind_egress(adapter, egress)  # #19/#42: speech calls and their refusals in the demo's egress log
     session_rate = RateLimiter(*limits.sessions_per_ip, clock=clock)
     turn_rate = RateLimiter(*limits.turns_per_ip, clock=clock)
 
@@ -209,7 +212,7 @@ def create_app(mode: Mode, *, stt_factory: Callable[[], SpeechToText] | None = N
 
     # Free-form answers through core's model backend (#25): only when a model client is configured.
     answers = None if model_client is None else ModelAnswers(
-        model_client, egress=EgressLog(state_dir / "egress.jsonl"), budget_left=budget_left,
+        model_client, egress=egress, budget_left=budget_left,
         on_spend=lambda usd: model_spent.__setitem__(0, model_spent[0] + usd))
 
     def spent_usd() -> float:

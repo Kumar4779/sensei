@@ -153,4 +153,4 @@ def test_summary_counts_calls_and_bytes_per_destination_for_one_day(egress):
     assert egress.summary(today) == {"day_utc": today, "by_destination": {
         "a.example": {"calls": 2, "request_bytes": 6, "response_bytes": 2, "total_bytes": 8},
         "b.example": {"calls": 1, "request_bytes": 5, "response_bytes": 2, "total_bytes": 7},
-    }}
+    }, "blocked_by_destination": {}}
