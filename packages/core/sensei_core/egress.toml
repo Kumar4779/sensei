@@ -52,3 +52,17 @@ backend = "ollama"
 purpose = "the same Ollama server, addressed by its loopback IP"
 url = "http://127.0.0.1:11434"
 local = true
+
+# ---- the local model when Sensei core runs in a container (#46) ----
+#
+# Inside a container, loopback is the container itself, not the machine running Ollama. The operator names the
+# Ollama server with SENSEI_OLLAMA_URL. The policy accepts it as backend "ollama", and only as that, if its host is
+# listed here, its scheme is http and its port is Ollama's. Set to anything else, the policy refuses to load and
+# Sensei doesn't start: an environment variable alone can't widen the allowlist.
+#
+# host.docker.internal is Docker's name for the machine running the container. It's the same machine as the
+# loopback entries above, so LOCAL_ONLY content still doesn't leave it. Unset SENSEI_OLLAMA_URL: no effect.
+[local_model_hosts]
+backend = "ollama"
+port = 11434
+hosts = ["host.docker.internal"]

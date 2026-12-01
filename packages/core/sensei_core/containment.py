@@ -52,7 +52,8 @@ from pathlib import Path
 from typing import Any
 
 from sensei_core.config import Route, load_models
-from sensei_core.egress import API_TIERS, ENFORCE, EgressBlocked, EgressGuard, EgressLog, load_egress_policy
+from sensei_core.egress import (API_TIERS, ENFORCE, EgressBlocked, EgressGuard, EgressLog, load_egress_policy,
+                                origin_str)
 from sensei_core.killswitch import KILL_FILE, KillSwitch
 from sensei_core.manifests import default_paths
 
@@ -224,6 +225,8 @@ def check_egress(routes: dict[str, Route] | None = None, clients: dict[str, obje
 
         configured = f"API routes configured: {', '.join(f'{n} ({kind(n)})' for n in api)}"
     allowed = f"policy allows: {', '.join(policy.backends())}"
+    if policy.configured_local is not None:  # #46: named by SENSEI_OLLAMA_URL, recognised by egress.toml
+        allowed += f"; local model server: {origin_str(policy.configured_local.origin)} (SENSEI_OLLAMA_URL)"
     if policy.mode != ENFORCE:
         return ProbeResult("egress", "warn", f"{EGRESS_LOG_ONLY}; {allowed}; {configured}")
     if not _guard_refuses(policy):

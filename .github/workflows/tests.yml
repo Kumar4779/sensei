@@ -233,3 +233,17 @@ jobs:
           if grep -qE '[0-9]+ skipped' pytest.log; then
             echo "::error::routing calibration tests were skipped in CI"; exit 1
           fi
+
+  # #46: Sensei core as a container. Build the image from this checkout (no local state) and smoke-check it:
+  # no key material in the image, non-root, /health, one fake-backend /run, memory surviving a new container on
+  # the same volume, egress enforcement refusing an unlisted destination inside it, and an unrecognised
+  # SENSEI_OLLAMA_URL refusing to start. No model, no key: the fake backend.
+  container:
+    name: container (core image smoke)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the core image and smoke-check it
+        run: bash packages/core/container/smoke.sh

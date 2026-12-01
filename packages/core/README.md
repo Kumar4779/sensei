@@ -122,6 +122,15 @@ Custodian, Slice 21), but no run used either.
   - **The SenseiBench runner, MacPilot's bench and the public demo:** they
     build executors with no store at all.
 
+## In a container
+
+The gateway also runs as a container. [CONTAINER.md](CONTAINER.md) covers:
+- building it;
+- configuring it through the environment;
+- where the data lives;
+- the local-model and egress setup;
+- updating it.
+
 ## Setup and tests
 
 ```

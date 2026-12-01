@@ -8,16 +8,42 @@ variable or a file.
 Add the Kimi key (it prompts, so the key stays out of shell history):
 
     security add-generic-password -a sensei -s sensei-kimi-api-key -U -w
+
+A host without a Keychain (the core container, #46) chooses the environment explicitly: SENSEI_KEY_SOURCE=env
+reads KIMI_API_KEY (and ANTHROPIC_API_KEY), injected at run time, per call. It is a choice, not a fallback: with
+the default (keychain) the environment is never read, and with env the Keychain is never read.
 """
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
+from typing import Callable
 
 KEYCHAIN_ACCOUNT = "sensei"
 KIMI_KEY_SERVICE = "sensei-kimi-api-key"
 ANTHROPIC_KEY_SERVICE = "sensei-anthropic-api-key"  # SenseiBench Slice 2: the Claude reference backend
+KEY_SOURCE_ENV = "SENSEI_KEY_SOURCE"
+KEY_SOURCES = ("keychain", "env")
+KEY_ENV_NAMES = {KIMI_KEY_SERVICE: "KIMI_API_KEY", ANTHROPIC_KEY_SERVICE: "ANTHROPIC_API_KEY"}
+
+
+def key_source(environ: dict[str, str] | None = None) -> str:
+    """The configured key source: "keychain" unless SENSEI_KEY_SOURCE says "env". Anything else is an error."""
+    env = os.environ if environ is None else environ
+    source = env.get(KEY_SOURCE_ENV, "keychain").strip() or "keychain"
+    if source not in KEY_SOURCES:
+        raise ValueError(f"{KEY_SOURCE_ENV} must be one of {', '.join(KEY_SOURCES)}, not {source!r}")
+    return source
+
+
+def secret_reader(service: str, environ: dict[str, str] | None = None) -> Callable[[], str | None]:
+    """A per-call lookup of `service`'s key from the configured source. Nothing is cached; missing is None."""
+    if key_source(environ) == "env":
+        name = KEY_ENV_NAMES[service]
+        return lambda: (os.environ if environ is None else environ).get(name, "").strip() or None
+    return lambda: keychain_secret(service)
 
 
 def keychain_secret(service: str, account: str = KEYCHAIN_ACCOUNT, *, timeout: float = 10.0) -> str | None:

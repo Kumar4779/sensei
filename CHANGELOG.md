@@ -1543,3 +1543,52 @@ No run read from or wrote to any of it.
 **Measured:** a local two-run smoke through the gateway's setup on `qwen3:14b`, with `nomic-embed-text`
 embeddings, $0. It wrote the fact in run 1 and recalled it in run 2 by embedding search (score 0.72). The answer
 used it, and nothing reached the egress log.
+
+## Containerised core deploy: Sensei core as a reproducible container (#46)
+
+**The image** (`packages/core/Dockerfile`, build context `packages/core`):
+- `python:3.12-slim-bookworm`, pinned by digest.
+- Runs as the non-root user `sensei` (uid 10001).
+- **Dependencies:** they come from `pyproject.toml`, installed as a regular package and pinned by
+  `container/constraints.txt`. That file is the clean-venv resolution of the declared dependencies, and a test
+  checks it covers each one.
+- **`.dockerignore`:** it lets in only `pyproject.toml`, `sensei_core/` and the constraints, so no local state or
+  secret can enter.
+- **Size:** 59 MB compressed, 273 MB on disk (arm64).
+
+**The runtime contract:** configuration comes only from the environment.
+- `SENSEI_HOME` defaults to `/data`, a volume.
+- `SENSEI_BACKENDS=real|fake` is new.
+- `SENSEI_KEY_SOURCE=keychain|env` is new. It's an explicit choice of key source, never a fallback; in the image
+  it's `env`, reading `KIMI_API_KEY` per call.
+- `SENSEI_OLLAMA_URL`, `SENSEI_LOCAL_MODEL`, the port and LAN binding are the others.
+- Keys arrive only at run time.
+- A bad setting, or an egress policy that won't load, stops the gateway at startup.
+
+**Ollama in a container:** `egress.toml` allows Ollama on loopback, and in a container that's the container itself.
+- **The setting:** `SENSEI_OLLAMA_URL` names the server. `egress.toml`'s new `[local_model_hosts]` recognises
+  `host.docker.internal`, for backend `ollama` only, over http on port 11434.
+- **Anything else** refuses to load: "the allowlist is not widened".
+- **Unchanged:** the remote allowlist, and the behaviour when the variable is unset.
+- **Where it's shown:** the posture probe names the configured server.
+- **The alternative:** Ollama in its own container, sharing its network namespace, needs no change.
+
+**Verified locally** (Colima, Docker 29.5.2, linux/arm64), from a fresh clone, with `container/smoke.sh`. CI's new
+`container` job runs the same script.
+- **Build:** the image builds from the clone.
+- **No key material:** a planted canary secret is in neither the filesystem nor the history, and no key, token or
+  secret is set in the image's environment.
+- **Non-root:** uid 10001.
+- **Health and a run:** `/health` answers, and a fake-backend `/run` completes.
+- **Persistence:** a memory fact written before the container was removed was recalled by a new container on the
+  same volume (`memory_recall`, recalled 1).
+- **Egress:** inside the container, `https://example.com` is refused and logged with `egress_mode: enforce`.
+- **Bad local-model setting:** an unrecognised `SENSEI_OLLAMA_URL` stops startup.
+- **Real local model:** separately, with real backends, the Mac's `qwen3:14b` answered a LOCAL_ONLY run through
+  `host.docker.internal`, and nothing reached the egress log.
+
+**Docs:** `packages/core/CONTAINER.md` covers building, configuring, running, the local model and egress, where
+the data lives, and updating. It's the seed of the deployment runbook.
+
+**Tests:** core 502 to 523 (+21): the policy's recognised local host, key sources, environment-driven backends,
+and the Dockerfile, ignore file and constraints.

@@ -52,6 +52,8 @@ from sensei_core.trace import TraceWriter
 
 TOKEN_ENV = "SENSEI_GATEWAY_TOKEN"
 ALLOW_LAN_ENV = "SENSEI_GATEWAY_ALLOW_LAN"
+BACKENDS_ENV = "SENSEI_BACKENDS"  # #46: "real" (the default) or "fake" (every route a fake client: smoke checks)
+BACKENDS = ("real", "fake")
 UI_DIR = Path(__file__).with_name("ui")
 # The authed app files the /ui page loads. Fixed list: no path is ever taken from the URL.
 UI_APP_FILES = {"app.js": "text/javascript", "app.css": "text/css"}
@@ -358,34 +360,54 @@ def create_app(
     return app
 
 
-def local_setup(home: Path) -> tuple[Executor, TraceWriter, KillSwitch]:
-    """The real executor over a Sensei home: Ollama for local_private, Kimi for cheap_api, a fake frontier."""
+def local_setup(home: Path, environ: dict[str, str] | None = None) -> tuple[Executor, TraceWriter, KillSwitch]:
+    """The executor over a Sensei home, configured from the environment (#46):
+
+    SENSEI_BACKENDS=real (default): Ollama for local_private (SENSEI_LOCAL_MODEL; SENSEI_OLLAMA_URL), Kimi for
+    cheap_api (its key from SENSEI_KEY_SOURCE: the Keychain, or KIMI_API_KEY), a fake frontier_api.
+    SENSEI_BACKENDS=fake: a fake client on every route, and keyword memory search (no embedding model): a smoke
+    check with no model and no key. The posture probe names every fake client.
+    """
     from sensei_core.calibrated import CalibratedPolicy
     from sensei_core.clients import KimiClient, OllamaClient
     from sensei_core.config import load_budgets, load_models
+    from sensei_core.credentials import KIMI_KEY_SERVICE, secret_reader
     from sensei_core.router import FakeClient, Router
 
+    from sensei_core.egress import load_egress_policy
+
+    env = os.environ if environ is None else environ
+    load_egress_policy(environ=env)  # #46: a policy that won't load (a SENSEI_OLLAMA_URL it doesn't recognise) stops here
+    backends = env.get(BACKENDS_ENV, "real").strip() or "real"
+    if backends not in BACKENDS:
+        raise GatewayConfigError(f"{BACKENDS_ENV} must be one of {', '.join(BACKENDS)}, not {backends!r}")
     routes = load_models()
-    local_model = os.environ.get("SENSEI_LOCAL_MODEL", routes["local_private"].model)
+    local_model = env.get("SENSEI_LOCAL_MODEL", routes["local_private"].model)
     routes["local_private"] = dataclasses.replace(routes["local_private"], model=local_model)
 
     trace = TraceWriter(home / "traces" / "gateway.jsonl", run_id="gateway", session_id="local")
     egress = EgressLog(home / "egress.jsonl")
     switch = KillSwitch(home / KILL_FILE, trace)
+    if backends == "fake":
+        clients = {name: FakeClient(f"fake {name} response") for name in ("local_private", "cheap_api", "frontier_api")}
+        memory = RunMemory.for_root(home / "memory", use_index=False)
+    else:
+        clients = {
+            "local_private": OllamaClient.for_route(routes["local_private"]),
+            "cheap_api": KimiClient.for_route(routes["cheap_api"], key=secret_reader(KIMI_KEY_SERVICE, env)),  # Slice 35
+            "frontier_api": FakeClient("fake frontier_api response"),
+        }
+        memory = RunMemory.for_root(home / "memory")
     executor = Executor(
         Router(routes, trace=trace),
-        {
-            "local_private": OllamaClient.for_route(routes["local_private"]),
-            "cheap_api": KimiClient.for_route(routes["cheap_api"]),  # Slice 35: the first real backend
-            "frontier_api": FakeClient("fake frontier_api response"),
-        },
+        clients,
         trace=trace,
         egress=egress,
         budgets=load_budgets(),
         kill_switch=switch,
         runs=RunStore(home / "runs"),
         calibrated=CalibratedPolicy.load(),  # #34: None unless routing.toml enables a graduated family
-        memory=RunMemory.for_root(home / "memory"),  # #44: the store the /memory endpoints review
+        memory=memory,  # #44: the store the /memory endpoints review
     )
     return executor, trace, switch
 
@@ -400,7 +422,10 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--strict", action="store_true", help="refuse to start if the containment probe has a fail")
     args = ap.parse_args(argv)
     home = Path(os.environ.get("SENSEI_HOME", Path.home() / ".sensei"))
-    executor, trace, switch = local_setup(home)
+    try:
+        executor, trace, switch = local_setup(home)
+    except (GatewayConfigError, ValueError) as e:  # a bad SENSEI_* setting, or an egress policy that won't load
+        raise SystemExit(f"Sensei gateway not started: {e}") from None
     fixture = os.environ.get("SENSEI_BRIEF_FIXTURE")
     try:
         app = create_app(executor, trace.path, MemoryStore(home / "memory"), trace,
