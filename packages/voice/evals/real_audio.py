@@ -31,6 +31,7 @@ import json
 import re
 import sys
 import tempfile
+import urllib.parse
 import urllib.request
 from datetime import date
 from pathlib import Path
@@ -40,6 +41,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from sensei_core.credentials import keychain_secret  # noqa: E402
+from sensei_core.egress import EgressGuard  # noqa: E402
 from sensei_core.trace import TraceWriter, read_events  # noqa: E402
 
 import harness  # noqa: E402
@@ -73,7 +75,9 @@ def actual_usd(tts_chars: int, stt_seconds: float) -> float:
 
 
 def _get(url: str, headers: dict[str, str]) -> Any:
-    with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=20) as r:
+    # #42: account lookups go through core's egress guard too, as the provider's own backend.
+    backend = "elevenlabs" if urllib.parse.urlsplit(url).hostname == ElevenLabsTTS.destination_host else "deepgram"
+    with EgressGuard(backend)(urllib.request.Request(url, headers=headers), timeout=20) as r:
         return json.loads(r.read().decode("utf-8"))
 
 

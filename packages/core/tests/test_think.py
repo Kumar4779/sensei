@@ -36,7 +36,7 @@ def test_loader_rejects_non_bool_think(tmp_path, line):
 def captured(monkeypatch):
     sent = []
 
-    def fake_post(url, body, timeout):
+    def fake_post(url, body, timeout, opener):
         sent.append(body)
         return {"response": "ok"}
 

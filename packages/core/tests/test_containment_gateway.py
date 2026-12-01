@@ -50,7 +50,7 @@ def test_startup_traces_the_probe_and_posture_needs_the_token(tmp_path, monkeypa
     body = client.get("/posture", headers=AUTH).json()
     assert set(body) == set(ev["payload"]) and [r["check"] for r in body["results"]] == checks
     egress = next(r for r in body["results"] if r["check"] == "egress")
-    assert egress["status"] == "warn" and "(fake client)" in egress["evidence"]
+    assert egress["status"] == "pass" and "ENFORCED" in egress["evidence"] and "(fake client)" in egress["evidence"]
     assert TOKEN not in str(body) and TOKEN not in trace.path.read_text()
 
 
@@ -65,7 +65,7 @@ def test_strict_mode_refuses_on_a_planted_failure_and_starts_when_clean(tmp_path
     with pytest.raises(GatewayConfigError, match="containment probe failed in strict mode: token"):
         app_for(tmp_path / "a", strict=True)
     monkeypatch.setenv(TOKEN_ENV, TOKEN)
-    app, _ = app_for(tmp_path / "b", strict=True)  # clean: only warns (egress), which strict allows
+    app, _ = app_for(tmp_path / "b", strict=True)  # clean: no fail (warns, if any, are allowed in strict mode)
     assert app.state.posture.strict and not app.state.posture.failed
 
 
@@ -151,7 +151,7 @@ def test_posture_serves_the_per_store_table(tmp_path, monkeypatch):
     assert rows["memory_store"]["status"] == "pass"  # MemoryStore creates its directory on open
     for store in ("run_store", "brief_store", "egress_log"):  # nothing written yet
         assert rows[store]["status"] == "skipped" and rows[store]["evidence"].startswith("not_created:")
-    assert body["summary"] == {"pass": 6, "warn": 1, "fail": 0, "skipped": 3}
+    assert body["summary"] == {"pass": 7, "warn": 0, "fail": 0, "skipped": 3}  # #42: egress passes, enforced
     startup = next(e for e in read_events(tmp_path / "traces" / "gateway.jsonl") if e["event_type"] == "containment_probe")
     assert startup["payload"]["stores"] == body["stores"]  # same structure as the startup event
 

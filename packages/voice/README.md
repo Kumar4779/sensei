@@ -504,8 +504,6 @@ nothing), the interruption and harness tests fail.
 - Real or degraded-audio mishearing probes. Clean synthesized speech doesn't
   reproduce the scripted mishearings.
 - Spoken digit strings ("two zero four") as numbers.
-- Speech calls in core's egress log. Real speech requests aren't recorded
-  there yet.
 - Streaming STT, streaming playback, and barge-in on the real path (playback
   is synchronous).
 - Any real-audio result above k=1.

@@ -179,7 +179,7 @@ def test_a_default_executor_guards_the_shipped_manifests(trace):
     ex = Executor(Router(load_models()), {k: FakeClient() for k in ("local_private", "cheap_api", "frontier_api")},
                   trace=trace)
     assert ex.manifests.paths == {n: p.resolve() for n, p in default_paths().items()}
-    assert set(events(trace, "manifests_loaded")[0]) == {"tools.toml", "models.toml"}
+    assert set(events(trace, "manifests_loaded")[0]) == {"tools.toml", "models.toml", "egress.toml"}
 
 
 def test_bench_raises_instead_of_recording_a_failed_trial(manifests, trace):

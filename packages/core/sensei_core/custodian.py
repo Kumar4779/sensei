@@ -37,6 +37,7 @@ from typing import Any, Protocol
 
 from sensei_core.clients import OLLAMA_BASE_URL, OllamaUnavailable
 from sensei_core.config import EmbeddingsConfig
+from sensei_core.egress import EgressGuard
 from sensei_core.private import private_dir, write_private
 from sensei_core.memory import MemoryStore
 from sensei_core.trace import TraceWriter
@@ -75,7 +76,7 @@ class OllamaEmbedder:
         body = json.dumps({"model": self.model, "input": texts}).encode("utf-8")
         request = urllib.request.Request(self.url, data=body, headers={"Content-Type": "application/json"}, method="POST")
         try:
-            with urllib.request.urlopen(request, timeout=self.timeout) as r:
+            with EgressGuard("ollama")(request, timeout=self.timeout) as r:  # #42: loopback only
                 data = json.loads(r.read().decode("utf-8"))
         except urllib.error.HTTPError as e:
             raise OllamaUnavailable(f"Ollama returned HTTP {e.code} for embedding model {self.model!r}") from e

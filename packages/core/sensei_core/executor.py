@@ -26,7 +26,7 @@ from datetime import datetime, timezone
 from typing import Iterator
 
 from sensei_core.config import Route, SpendCaps
-from sensei_core.egress import API_TIERS, EgressLog, destination_host, prompt_digest
+from sensei_core.egress import API_TIERS, EgressBlocked, EgressLog, bind_egress, destination_host, prompt_digest
 from sensei_core.killswitch import KillSwitch, KillSwitchEngaged
 from sensei_core.ledger import CostLedger
 from sensei_core.manifests import ManifestGuard, ManifestTamperError
@@ -140,6 +140,8 @@ class Executor:
         self._clients = dict(clients)
         self._trace = trace
         self._egress = egress  # Slice 23: API-route calls are logged here (sizes + digest, never content)
+        for client in self._clients.values():
+            bind_egress(client, egress)  # #42: a client's egress refusals land in this same log
         # Slice 24: guardrail manifests pinned at construction (default: the shipped
         # tools.toml and models.toml), re-verified before every run.
         self.manifests = manifests if manifests is not None else ManifestGuard(trace=trace)
@@ -513,7 +515,8 @@ class Executor:
                 raise TypeError(f"client for route {decision.route!r} returned {type(response).__name__}, not str")
         except Exception as error:
             self._end_step(step, "error", error_class=type(error).__name__)
-            if egress is not None:
+            # #42: a refused call sent nothing, and its guard has already logged the refusal.
+            if egress is not None and not isinstance(error, EgressBlocked):
                 egress.record(route=decision.route, model=decision.model, host=destination_host(client, route.provider),
                               prompt=prompt, response=None, error_class=type(error).__name__)
             raise

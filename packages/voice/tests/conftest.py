@@ -19,6 +19,12 @@ TASKS_PATH = EVALS / "voice-bench-v1" / "tasks.json"
 sys.path.insert(0, str(EVALS))  # the harness is grading code: importable by tests, never by the package
 
 
+@pytest.fixture(autouse=True)
+def private_home(tmp_path, monkeypatch):
+    """No test writes under the real ~/.sensei: the speech adapters' default egress log (#19) is in tmp_path."""
+    monkeypatch.setenv("SENSEI_HOME", str(tmp_path / "sensei-home"))
+
+
 @pytest.fixture
 def trace_path(tmp_path):
     return tmp_path / "traces" / "run.jsonl"

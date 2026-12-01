@@ -24,6 +24,7 @@ def private_state(tmp_path, monkeypatch):
     import sensei_demo.server as server
     monkeypatch.setattr(server, "DEFAULT_STATE_DIR", tmp_path / "state")
     monkeypatch.setattr(server, "DEFAULT_TRACE_DIR", tmp_path / "state" / "traces")
+    monkeypatch.setenv("SENSEI_HOME", str(tmp_path / "sensei-home"))  # core's default egress log (#42)
 
 
 @pytest.fixture(autouse=True)

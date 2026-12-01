@@ -28,7 +28,7 @@ anthropic = [
 packages = ["sensei_core"]
 
 [tool.setuptools.package-data]
-sensei_core = ["models.toml", "tools.toml", "routing.toml", "calibration.json", "ui/*"]
+sensei_core = ["models.toml", "tools.toml", "routing.toml", "egress.toml", "calibration.json", "ui/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

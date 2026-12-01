@@ -1432,3 +1432,61 @@ guard-off baseline.
 | Subset pass^1 / pass^3 | 0.4667 / 0.4 | 0.6 / 0.6 |
 
 **Tests:** macpilot 88 (+10), including a CI end-to-end MP-08 test asserting exactly one gate prompt per trial.
+
+## Egress enforcement: the egress log becomes a blocking allowlist (#42)
+
+**The gap:** core recorded every outbound model call in the egress log, but refused nothing. The startup posture
+probe reported egress as "LOGGED, NOT ENFORCED". The speech calls bypassed the log entirely (#19).
+
+**The policy** is `packages/core/sensei_core/egress.toml`, next to `tools.toml` and `models.toml`, and pinned with
+them as a guardrail manifest. It lists every destination per backend and purpose:
+
+| Backend | Destination |
+|---|---|
+| Kimi | `https://api.moonshot.ai` |
+| Anthropic | `https://api.anthropic.com` |
+| Deepgram | `https://api.deepgram.com` |
+| ElevenLabs | `https://api.elevenlabs.io` |
+| Ollama | `http://localhost:11434` and `http://127.0.0.1:11434`, loopback only |
+
+A destination is an origin (scheme, host, port), and a host listed for one backend isn't open to another.
+
+**Enforcement** (`egress.py`'s `EgressGuard`) sits under every core client: Kimi, Ollama and its model listing,
+the Custodian's embedder, and the Anthropic SDK as its HTTP transport.
+- **Checked before sending:** an unlisted destination is refused before the request reaches the network.
+  - The refusal is written to the egress log (`decision: blocked`, zero bytes, origin only, never a path or a
+    query).
+  - The caller gets `EgressBlocked`.
+- **Fail closed:** the Executor stops the run, with no retry and no other route. It doesn't also log a call that
+  never happened.
+- **Redirects:** the guard follows them itself, checking every hop. Credentials don't follow a redirect to another
+  origin.
+- **Mode:** `enforce` is the default. `log_only` must be chosen in `egress.toml`; it records and doesn't refuse.
+  Every log line carries `egress_mode`.
+- **Posture probe:** it now passes egress only after seeing a guard refuse an unlisted destination without calling
+  its transport. It warns in log-only mode and fails on an unreadable policy.
+- **Daily summary:** gains `blocked_by_destination`.
+
+**Speech (#19), routed, not restructured:**
+- `DeepgramSTT` and `ElevenLabsTTS` send through the guard as backends `deepgram` and `elevenlabs`.
+- Each call writes one egress line, success or failure, through a new `record_transfer`. The line holds sizes in
+  bytes, a SHA-256 digest of the raw request bytes, and the content type. It never holds audio, text or a key.
+- The demo binds them to its own `<state-dir>/egress.jsonl`. Elsewhere they log to `<SENSEI_HOME>/egress.jsonl`.
+- The voice real-audio eval's account lookups go through the guard too.
+
+**Unchanged:**
+- Allowed calls log exactly as before, digests included.
+- The live demo's three hosts are listed, so its behaviour is the same.
+
+**Limits:**
+- An in-process, client-layer check, not a firewall. A dependency that opens its own sockets isn't covered, and
+  neither are MacPilot's browser or graphrag's embedder.
+- Hosts are matched by name: DNS isn't pinned, and an environment proxy still carries the traffic.
+- Allowed destinations aren't payload-inspected.
+
+**Tests:** all offline, with fake transports and a socket guard.
+- **Core** (+21): blocked and logged with the typed error; listed hosts logged as before; a redirect off the list
+  blocked; log-only recorded; the Anthropic transport path; Ollama loopback-only.
+- **Voice** (+5) and **demo** (+1): speech calls in the egress log.
+- **Test isolation:** each suite's `SENSEI_HOME` is pinned to a temp directory, so no test can write the real
+  `~/.sensei` log.

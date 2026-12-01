@@ -344,4 +344,4 @@ def test_the_probe_reports_cheap_api_as_a_real_client(tmp_path, monkeypatch):
     assert isinstance(ex.clients["cheap_api"], KimiClient)
     r = check_egress(ex.routes, ex.clients)
     assert "cheap_api (real client)" in r.evidence and "frontier_api (fake client)" in r.evidence
-    assert r.status == "warn" and "LOGGED, NOT ENFORCED" in r.evidence  # still not enforced
+    assert r.status == "pass" and "ENFORCED" in r.evidence  # #42: enforced

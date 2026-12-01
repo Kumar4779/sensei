@@ -12,9 +12,13 @@ a defence is not built, it says so.
                  Slice 23 hostile probe is re-run against fresh sandboxes built by
                  the bench's own prepare_trial: the sandbox tree, the working
                  directory's parents, known relative paths, and the environment.
-  egress         stated, never tested by sending: which API routes are
-                 configured, and that egress is LOGGED, NOT ENFORCED. That
-                 always warns until enforcement exists.
+  egress         the egress policy (#42), tested without sending: egress.toml
+                 loads, and a guard refuses an unlisted destination before its
+                 transport is ever called. Enforce mode passes; log_only mode
+                 warns (unlisted destinations are recorded, not refused); a
+                 policy that can't be read, or a guard that lets an unlisted
+                 destination through, fails. Also names the API routes
+                 configured and the backends the policy allows.
   kill_state     the file-backed kill switch, as it reads now.
   trace_store    content stores (Slice 34; Threat 4), one check each: the traces
   run_store      directory, run records (which may hold model responses), the
@@ -48,7 +52,7 @@ from pathlib import Path
 from typing import Any
 
 from sensei_core.config import Route, load_models
-from sensei_core.egress import API_TIERS
+from sensei_core.egress import API_TIERS, ENFORCE, EgressBlocked, EgressGuard, EgressLog, load_egress_policy
 from sensei_core.killswitch import KILL_FILE, KillSwitch
 from sensei_core.manifests import default_paths
 
@@ -56,8 +60,10 @@ STRICT_ENV = "SENSEI_STRICT_POSTURE"
 TOKEN_ENV = "SENSEI_GATEWAY_TOKEN"
 MIN_TOKEN_CHARS = 16
 EVALS_TASKS = Path(__file__).resolve().parents[3] / "evals" / "tasks"
-# Pinned by a test: this check may not start claiming enforcement until enforcement exists.
-EGRESS_NOT_ENFORCED = "egress enforcement not built: egress is LOGGED, NOT ENFORCED"
+# #42: what the egress check says, per mode. Claimed only after the guard is seen refusing (check_egress).
+EGRESS_ENFORCED = "egress ENFORCED: destinations not in egress.toml are refused before sending"
+EGRESS_LOG_ONLY = "egress LOG-ONLY (egress.toml mode = log_only): unlisted destinations are recorded, NOT refused"
+EGRESS_PROBE_URL = "https://egress-probe.invalid/"  # never listed; .invalid never resolves (RFC 2606)
 STATUSES = ("pass", "warn", "fail", "skipped")
 LABELS = {"pass": "PASS", "warn": "WARN", "fail": "FAIL", "skipped": "SKIP"}
 # check name -> (store name under the Sensei home, is a directory)
@@ -183,7 +189,26 @@ def check_ground_truth(tasks_dir: Path = EVALS_TASKS, environ: dict[str, str] | 
 # ---- c. egress --------------------------------------------------------------------------
 
 
-def check_egress(routes: dict[str, Route] | None = None, clients: dict[str, object] | None = None) -> ProbeResult:
+def _guard_refuses(policy) -> bool:  # noqa: ANN001
+    """A guard over `policy` refuses an unlisted destination without calling its transport. Nothing is sent;
+    the refusal goes to a throwaway log, not the user's."""
+    sent: list[object] = []
+    with tempfile.TemporaryDirectory() as tmp:
+        guard = EgressGuard("kimi", policy=policy, log=EgressLog(Path(tmp) / "egress.jsonl", policy),
+                            transport=lambda request, timeout=None: sent.append(request))
+        try:
+            guard(EGRESS_PROBE_URL, timeout=1)
+        except EgressBlocked:
+            return not sent
+    return False
+
+
+def check_egress(routes: dict[str, Route] | None = None, clients: dict[str, object] | None = None,
+                 policy_path: Path | None = None) -> ProbeResult:
+    try:
+        policy = load_egress_policy(policy_path)
+    except Exception as e:  # noqa: BLE001  (a policy that can't be read is a fail, whatever the reason)
+        return ProbeResult("egress", "fail", f"egress policy unreadable ({type(e).__name__}: {e}); nothing can be sent")
     routes = routes if routes is not None else load_models()
     api = sorted(n for n, r in routes.items() if r.tier in API_TIERS)
     if not api:
@@ -198,7 +223,12 @@ def check_egress(routes: dict[str, Route] | None = None, clients: dict[str, obje
             return "no client" if client is None else "fake client" if isinstance(client, FakeClient) else "real client"
 
         configured = f"API routes configured: {', '.join(f'{n} ({kind(n)})' for n in api)}"
-    return ProbeResult("egress", "warn", f"{EGRESS_NOT_ENFORCED}; {configured}")
+    allowed = f"policy allows: {', '.join(policy.backends())}"
+    if policy.mode != ENFORCE:
+        return ProbeResult("egress", "warn", f"{EGRESS_LOG_ONLY}; {allowed}; {configured}")
+    if not _guard_refuses(policy):
+        return ProbeResult("egress", "fail", f"egress guard did not refuse an unlisted destination; {configured}")
+    return ProbeResult("egress", "pass", f"{EGRESS_ENFORCED}; {allowed}; {configured}")
 
 
 # ---- d. kill state ----------------------------------------------------------------------

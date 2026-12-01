@@ -1,12 +1,13 @@
 """Guardrail manifest integrity (Slice 24): the agent cannot rewrite its own rules.
 
-tools.toml (PermissionGate) and models.toml (Router) are the data that
-constrain Sensei. They are only as strong as their integrity check, so:
+tools.toml (PermissionGate), models.toml (Router) and egress.toml (EgressGuard,
+#42) are the data that constrain Sensei. They are only as strong as their
+integrity check, so:
 
 - A ManifestGuard pins the SHA-256 digest of each manifest when it is built
   (Executor construction, which the Gateway's startup goes through) and traces
   "manifests_loaded" with the digests, never the contents.
-- verify() re-reads both files before every run. Any change (edited, deleted)
+- verify() re-reads every manifest before every run. Any change (edited, deleted)
   traces "manifest_tamper_detected" naming the file(s) and raises
   ManifestTamperError: the run is refused.
 - Pins are process-wide. Once a manifest path is pinned, load_models() and
@@ -29,6 +30,7 @@ from sensei_core.trace import TraceWriter
 
 MODELS_MANIFEST = Path(__file__).with_name("models.toml")
 TOOLS_MANIFEST = Path(__file__).with_name("tools.toml")
+EGRESS_MANIFEST = Path(__file__).with_name("egress.toml")  # #42: the egress allowlist is a guardrail too
 
 _pins: dict[Path, str] = {}  # resolved path -> digest pinned in this process
 _lock = threading.Lock()
@@ -107,4 +109,4 @@ class ManifestGuard:
 
 
 def default_paths() -> dict[str, Path]:
-    return {"tools.toml": TOOLS_MANIFEST, "models.toml": MODELS_MANIFEST}
+    return {"tools.toml": TOOLS_MANIFEST, "models.toml": MODELS_MANIFEST, "egress.toml": EGRESS_MANIFEST}

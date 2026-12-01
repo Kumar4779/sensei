@@ -15,13 +15,69 @@ system diagram:
 |---|---|
 | Gateway | `gateway.py` (FastAPI: token auth, kill switch, cost ledger, brief and memory endpoints, the web UI in `ui/`), `killswitch.py` (the file-backed kill switch), `ledger.py`, `egress.py` |
 | Agent Runtime | `router.py` (sensitivity first, cheapest capable route, escalation), `shadow.py` + `shadow_report.py` (a cost-aware policy deciding in shadow, and its agreement report), `executor.py` (run budgets, spend caps and alerts, loop detection, retries, no silent fallback), `verifier.py` (checks real state, never the model's claims), `brief.py` (the morning brief workflow) |
-| Control Plane | `permissions.py` (tool tiers from `tools.toml`), `containment.py` (the startup self-probe), `manifests.py` (guardrail manifests pinned by digest), `config.py` (routes from `models.toml`) |
+| Control Plane | `permissions.py` (tool tiers from `tools.toml`), `egress.py` (the egress allowlist from `egress.toml`, enforced, and the egress log), `containment.py` (the startup self-probe), `manifests.py` (guardrail manifests pinned by digest), `config.py` (routes from `models.toml`) |
 | Storage | `trace.py` (append-only JSONL with write-time redaction), `runs.py` (crash-safe run records), `workflows.py` + `resume.py` (resumable workflows and resume), `replay.py` (deterministic replay of a trace), `memory.py` (the inspectable memory store), `custodian.py` + `custodian_server.py` (the store served over MCP) |
 | Evals | `bench.py` (the SenseiBench runner; tasks live in [`evals/`](../../evals/)) |
 | Model access | `clients.py` (Ollama). API routes use fake clients until real API clients exist. |
 
 Not yet implemented here: the planner, real mail and calendar connectors, and
 API model clients.
+
+## Egress policy
+
+Core decides which hosts it may talk to; nothing outbound is left to a call
+site (#42).
+
+- **The policy is config.** `sensei_core/egress.toml` lists every destination,
+  per backend and purpose:
+
+  | Backend | Destination | Purpose |
+  |---|---|---|
+  | `kimi` | `https://api.moonshot.ai` | the `cheap_api` route and the live demo's answers |
+  | `anthropic` | `https://api.anthropic.com` | SenseiBench's Claude reference backend |
+  | `deepgram` | `https://api.deepgram.com` | speech to text (voice, demo) |
+  | `elevenlabs` | `https://api.elevenlabs.io` | text to speech (voice, demo) |
+  | `ollama` | `http://localhost:11434`, `http://127.0.0.1:11434` | local models and embeddings; loopback only |
+
+  A destination is an origin: scheme, host and port. A host listed for one
+  backend is not open to another. Off-machine destinations must be `https`.
+  The file is a guardrail manifest, pinned by digest with `tools.toml` and
+  `models.toml`, so changing it while Sensei runs refuses the run.
+- **It's enforced before sending.** Every outbound client goes through an
+  `EgressGuard`: Kimi, Ollama, the Custodian's embedder, the Anthropic SDK
+  (through its HTTP transport), and voice's Deepgram and ElevenLabs adapters.
+  - **Refused destinations:** the guard checks the destination before the
+    request reaches the network. An unlisted one is refused, written to the
+    egress log (`"decision": "blocked"`), and raised as `EgressBlocked`.
+  - **No fallback:** `EgressBlocked` is fail-closed, so the Executor stops the
+    run. There's no retry and no other route.
+- **Redirects are re-checked.** The guard follows redirects itself, checking
+  each hop before sending it. Credentials are dropped on a cross-origin hop.
+- **The mode is explicit.** `mode = "enforce"` is the default. `mode =
+  "log_only"`, for local development only, records an unlisted destination
+  (`"decision": "unlisted_log_only"`) and lets the call through. Every
+  egress-log line records the active mode (`egress_mode`), and the startup
+  posture probe warns in log-only mode.
+- **Speech is logged too (#19).** Each Deepgram or ElevenLabs call writes one
+  line, success or failure, with:
+  - sizes in bytes;
+  - a SHA-256 digest of the raw request bytes;
+  - the content type.
+
+  The log never holds audio, text or a key.
+
+**What it doesn't cover:**
+- **Only core's own clients are guarded.** The check is in Sensei's process,
+  at the client layer. It isn't an OS or network firewall:
+  - a dependency or tool that opens its own sockets isn't covered;
+  - neither is code that calls `urllib` or `httpx` directly.
+  - MacPilot's isolated browser and the graphrag package's embedder are
+    outside it.
+- **Hosts are matched by name, not address.** DNS isn't pinned, and an HTTP(S)
+  proxy configured in the environment still sees the traffic. The policy
+  names where requests are addressed, not the route they take.
+- **The payload isn't inspected.** An allowed destination can be sent
+  anything the caller sends. The log records sizes and digests, not content.
 
 ## Setup and tests
 

@@ -138,7 +138,9 @@ command goes to core's model backend.
 - **Ledger:** core traces `route_decision` and `model_call` (the model and
   core's estimated cost) into the session's own trace, so the ledger shows
   "Routed to cheap_api" and "Answered by kimi-k3". The call goes into the
-  egress log too, as sizes and a digest, never content.
+  egress log too, as sizes and a digest, never content. So do the Deepgram and
+  ElevenLabs calls (#19), in `<state-dir>/egress.jsonl`. All three hosts are on
+  core's egress allowlist (#42); anything else is refused before sending.
 - **Read-only by construction:** the model gets a prompt and returns text. It
   has no tools, its text never reaches the parser, and nothing it says can
   propose, confirm or run an action.
@@ -290,7 +292,6 @@ LIVE SPEECH mode, with the same substitute microphone as in Slice 1:
 - Streaming STT and streaming playback.
 - Accounts or multiple users. Sessions are in memory, at most 8.
 - Real mail and calendar connectors: the demo uses the synthetic World.
-- Speech calls in core's egress log (#19).
 
 ## Watch MacPilot work (#38)
 
