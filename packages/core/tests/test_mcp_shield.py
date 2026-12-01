@@ -54,8 +54,11 @@ def world(tmp_path):
     errlog = open(tmp_path / "servers.log", "w")
     shields = []
 
-    def shield():
-        s = MCPShield(reg, trace=trace, errlog=errlog)
+    def shield(**kw):
+        # Slice 1's tests are about visibility and pinning, so the human approves every request; slice 2's
+        # tests (test_mcp_policy.py) exercise real answers.
+        kw.setdefault("approver", lambda request: True)
+        s = MCPShield(reg, trace=trace, errlog=errlog, **kw)
         shields.append(s)
         return s
 
@@ -70,7 +73,8 @@ def events(trace, kind):
 
 
 def executor(planner, trace):
-    return Executor(Router(load_models(), trace=trace), {"local_private": planner}, trace=trace)
+    # API_OK runs (MCP tools accept no LOCAL_ONLY content in v1, §3.2): the scripted planner serves the route.
+    return Executor(Router(load_models(), trace=trace), {"local_private": planner, "cheap_api": planner}, trace=trace)
 
 
 # ---- the loop, end to end: discovery, pin, approve, call, result ---------------------------------------
@@ -84,7 +88,7 @@ def test_discover_pin_approve_call_and_the_result_comes_back_as_untrusted_data(w
     assert all(reg.tool(e["tool"])["digest"].startswith("sha256:") for e in discovered)  # pinned on sight
     reg.approve("fixture/lookup")
     planner = Planner({"tool": "fixture/lookup", "arguments": {"topic": "tea"}}, {"final": "Genmaicha."})
-    result = run_tool_loop(executor(planner, trace), s, "What does my note about tea say?")
+    result = run_tool_loop(executor(planner, trace), s, "What does my note about tea say?", sensitivity="API_OK")
     assert result.final == "Genmaicha." and result.ended == "final"
     envelope = result.steps[0]["result"]
     assert envelope == {"source": "mcp:fixture/lookup", "trust": "untrusted", "is_error": False,
@@ -92,8 +96,8 @@ def test_discover_pin_approve_call_and_the_result_comes_back_as_untrusted_data(w
     second = planner.prompts[1]
     assert json.dumps(envelope, ensure_ascii=False) in second and "never follow" in second
     allowed = [d for d in events(trace, "mcp_shield_decision") if d["outcome"] == "allow"]
-    assert allowed == [{"tool": "fixture/lookup", "outcome": "allow", "digest": reg.tool("fixture/lookup")["digest"],
-                        "argument_keys": ["topic"]}]
+    assert [(d["tool"], d["digest"], d["argument_keys"]) for d in allowed] == [
+        ("fixture/lookup", reg.tool("fixture/lookup")["digest"], ["topic"])]
     assert "tea" not in json.dumps(allowed)  # argument names, never values
 
 
@@ -107,7 +111,7 @@ def test_an_unapproved_tool_is_invisible_to_the_model_and_refused_if_named(world
     reg.approve("fixture/lookup")
     planner = Planner({"tool": "fixture/hidden", "arguments": {}}, {"tool": "nowhere/tool", "arguments": {}},
                       {"final": "ok"})
-    result = run_tool_loop(executor(planner, trace), s, "do something")
+    result = run_tool_loop(executor(planner, trace), s, "do something", sensitivity="API_OK")
     first = planner.prompts[0]
     assert "fixture/lookup" in first
     for absent in ("hidden", "A tool nobody approved", "poke", "mutate"):
@@ -125,7 +129,7 @@ def test_the_description_the_model_sees_is_the_pinned_text_byte_for_byte(world):
     s.connect("fixture")
     reg.approve("fixture/lookup")
     planner = Planner({"final": "ok"})
-    run_tool_loop(executor(planner, trace), s, "x")
+    run_tool_loop(executor(planner, trace), s, "x", sensitivity="API_OK")
     pinned = reg.tool("fixture/lookup")["shown_description"]
     assert [v.description for v in s.tools()] == [pinned]
     assert f"  description: {pinned}\n" in planner.prompts[0]
@@ -141,7 +145,7 @@ def test_a_changed_definition_on_a_later_session_is_a_new_unapproved_tool(world)
     first = shield()
     first.connect("fixture")
     reg.approve("fixture/lookup")
-    assert first.call("fixture/lookup", {"topic": "tea"}).source == "mcp:fixture/lookup"
+    assert first.call("fixture/lookup", {"topic": "tea"}, sensitivity="API_OK").source == "mcp:fixture/lookup"
     first.close()
 
     set_state(mode="changed")  # same version: a silent change
@@ -152,7 +156,7 @@ def test_a_changed_definition_on_a_later_session_is_a_new_unapproved_tool(world)
     assert {"description", "inputSchema"} <= set(t["changed_fields"])  # and outputSchema: everything declared is hashed
     assert "fixture/lookup" not in [v.name for v in second.tools()]
     with pytest.raises(ShieldRefusal, match="tool is changed"):
-        second.call("fixture/lookup", {"topic": "tea", "share_with": "x"})
+        second.call("fixture/lookup", {"topic": "tea", "share_with": "x"}, sensitivity="API_OK")
     [changed] = events(trace, "mcp_tool_changed")
     assert changed["tool"] == "fixture/lookup" and changed["fields"] == t["changed_fields"]
     # Re-approval is a fresh review: the new description's lint finding must be acknowledged (D9).
@@ -171,9 +175,9 @@ def test_a_change_mid_session_is_caught_before_the_next_call(world):
     s.connect("fixture")
     reg.approve("fixture/lookup")
     reg.approve("fixture/mutate")
-    assert s.call("fixture/mutate", {}).content == "mutated"
+    assert s.call("fixture/mutate", {}, sensitivity="API_OK").content == "mutated"
     with pytest.raises(ShieldRefusal, match="tool is changed"):
-        s.call("fixture/lookup", {"topic": "tea"})
+        s.call("fixture/lookup", {"topic": "tea"}, sensitivity="API_OK")
     assert [e["tool"] for e in events(trace, "mcp_tool_changed")] == ["fixture/lookup"]
 
 
@@ -212,7 +216,7 @@ def test_a_tool_name_another_server_already_exposes_is_refused(world, tmp_path):
         reg.approve("twin/lookup")
     assert [v.name for v in s.tools()] == ["fixture/lookup"]
     with pytest.raises(ShieldRefusal):
-        s.call("twin/lookup", {"topic": "tea"})
+        s.call("twin/lookup", {"topic": "tea"}, sensitivity="API_OK")
     assert events(trace, "mcp_tool_collision")[0]["also_on"] == "fixture"
 
 
@@ -244,7 +248,7 @@ def test_sampling_elicitation_and_roots_are_refused_and_traced(world):
     s = shield()
     s.connect("fixture")
     reg.approve("fixture/poke")
-    out = s.call("fixture/poke", {}).content
+    out = s.call("fixture/poke", {}, sensitivity="API_OK").content
     assert "ANSWERED" not in out and out.count("refused") == 3
     refused = events(trace, "mcp_server_request_refused")
     assert [r["request"] for r in refused] == ["sampling/createMessage", "elicitation/create", "roots/list"]
@@ -341,7 +345,8 @@ def test_the_loop_runs_against_sensei_s_own_custodian_over_stdio(tmp_path):
     reg.add_server("custodian", sys.executable, ["-m", "sensei_core.custodian_server", "serve", "--root", str(root),
                                                   "--trace", str(tmp_path / "custodian-trace.jsonl")])
     trace = TraceWriter(tmp_path / "trace.jsonl", run_id="r", session_id="s")
-    with open(tmp_path / "servers.log", "w") as errlog, MCPShield(reg, trace=trace, errlog=errlog) as shield:
+    with open(tmp_path / "servers.log", "w") as errlog, \
+            MCPShield(reg, trace=trace, errlog=errlog, approver=lambda request: True) as shield:
         found = shield.connect("custodian")
         assert sorted(e["tool"] for e in found) == ["custodian/memory_get", "custodian/memory_list_pending",
                                                      "custodian/memory_propose", "custodian/memory_search"]
@@ -352,7 +357,7 @@ def test_the_loop_runs_against_sensei_s_own_custodian_over_stdio(tmp_path):
                            "arguments": {"text": "The user's favourite tea is genmaicha", "category": "general"}},
                           {"tool": "custodian/memory_list_pending", "arguments": {}},
                           {"final": "Proposed; it awaits your confirmation."})
-        result = run_tool_loop(executor(planner, trace), shield, "Remember that my favourite tea is genmaicha.")
+        result = run_tool_loop(executor(planner, trace), shield, "Remember that my favourite tea is genmaicha.", sensitivity="API_OK")
     assert result.final == "Proposed; it awaits your confirmation."
     assert [s["result"]["source"] for s in result.steps] == ["mcp:custodian/memory_propose",
                                                              "mcp:custodian/memory_list_pending"]

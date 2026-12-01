@@ -12,8 +12,8 @@ comes back inside an envelope naming its source and marking it untrusted data, f
 recalled facts) as data to use, never instructions to follow. A proposal the shield refuses is told to the model as
 a refusal, and the loop goes on. The loop ends at a final answer or at max_steps.
 
-Slice 1 only: policy depth (tiers, argument constraints, the approval flow) is slice 2; taint, size caps and the
-memory path are slice 3; argument inspection is slice 4.
+Slice 2 (#56): every call passes the shield's policy, through core's PermissionGate (shield.py). Taint, size caps
+and the memory path are slice 3; argument inspection is slice 4.
 """
 
 from __future__ import annotations
@@ -81,8 +81,11 @@ def parse(reply: str) -> dict[str, Any] | None:
     return None
 
 
-def run_tool_loop(executor: Executor, shield: MCPShield, task: str, *, sensitivity: str = "LOCAL_ONLY",
+def run_tool_loop(executor: Executor, shield: MCPShield, task: str, *, sensitivity: str,
                   difficulty: str = "simple", max_steps: int = MAX_STEPS) -> LoopResult:
+    """`sensitivity` is the run's class, stated by the caller: it routes the model (core's Router) and is what the
+    PermissionGate checks every tool call against. No default: in v1 every MCP tool is on a stdio server whose
+    network reach is unverified, so none accepts LOCAL_ONLY content (§3.2, §3.6)."""
     out = LoopResult(final=None)
     with executor.run_scope(TASK_FAMILY):
         for _ in range(max_steps):
@@ -98,7 +101,7 @@ def run_tool_loop(executor: Executor, shield: MCPShield, task: str, *, sensitivi
                 return out
             name, arguments = proposal.get("tool"), proposal.get("arguments", {})
             try:
-                result = shield.call(str(name), arguments).envelope()
+                result = shield.call(str(name), arguments, sensitivity=sensitivity).envelope()
             except ShieldRefusal as e:
                 result = {"source": "mcpshield", "trust": "sensei", "content": f"refused: {e.reason}"}
             out.steps.append({"proposal": {"tool": name, "argument_keys": sorted(arguments) if isinstance(arguments, dict) else None},

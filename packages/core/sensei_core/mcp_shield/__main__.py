@@ -5,6 +5,11 @@
     python -m sensei_core.mcp_shield review [TOOL]                        what's pending, with lint findings
     python -m sensei_core.mcp_shield approve SERVER/TOOL [--ack CODE ...] approve the pinned definition (D9: every
                                                                           lint finding acknowledged by its code)
+    python -m sensei_core.mcp_shield set-policy SERVER/TOOL [--tier T] [--sensitivity C ...]
+                                     [--constraint ARG=JSON ...] [--on-violation deny|gate]
+                                                                          a tool's policy (§3.2): its tier, the
+                                                                          sensitivity classes it accepts, argument
+                                                                          constraints; owner-assigned, audited
     python -m sensei_core.mcp_shield revoke SERVER/TOOL
     python -m sensei_core.mcp_shield list                                 servers and tools, with their states
 
@@ -44,6 +49,13 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("approve", help="approve a tool's current, pinned definition")
     p.add_argument("tool")
     p.add_argument("--ack", action="append", default=[], help="a lint finding's code, typed (repeat for each)")
+    sp = sub.add_parser("set-policy", help="set a tool's tier, sensitivity classes and argument constraints")
+    sp.add_argument("tool")
+    sp.add_argument("--tier", choices=("read", "reversible", "irreversible"))
+    sp.add_argument("--sensitivity", action="append", choices=("API_OK", "LOCAL_ONLY"))
+    sp.add_argument("--constraint", action="append", default=[], metavar="ARG=JSON",
+                    help='e.g. path=\'{"path_roots": ["~/notes"]}\' (repeat per argument)')
+    sp.add_argument("--on-violation", choices=("deny", "gate"))
     v = sub.add_parser("revoke", help="revoke a tool")
     v.add_argument("tool")
     sub.add_parser("list", help="servers and tools with their states")
@@ -79,6 +91,25 @@ def main(argv: list[str] | None = None) -> int:
         elif args.cmd == "approve":
             t = reg.approve(args.tool, args.ack)
             print(f"approved {t['qname']} at {t['approved_digest']}")
+        elif args.cmd == "set-policy":
+            current = dict(reg.tool(args.tool).get("policy") or {})
+            if args.tier:
+                current["tier"] = args.tier
+            if args.sensitivity:
+                current["sensitivity"] = args.sensitivity
+            if args.on_violation:
+                current["on_violation"] = args.on_violation
+            if args.constraint:
+                cons = dict(current.get("constraints", {}))
+                for item in args.constraint:
+                    arg, _, raw = item.partition("=")
+                    try:
+                        cons[arg] = json.loads(raw)
+                    except ValueError:
+                        raise RegistryError(f"--constraint {arg}: not JSON") from None
+                current["constraints"] = cons
+            t = reg.set_policy(args.tool, current)
+            print(json.dumps(t["policy"], indent=2))
         elif args.cmd == "revoke":
             print(f"revoked {reg.revoke(args.tool)['qname']}")
         else:
@@ -86,7 +117,10 @@ def main(argv: list[str] | None = None) -> int:
             for sid, s in sorted(data["servers"].items()):
                 print(f"server {sid}: {s['transport']} {s['command']} {' '.join(s['args'])}  {s['executable_sha256']}")
             for q, t in sorted(data["tools"].items()):
-                print(f"  {q:40} {t['state']:10} {t['digest']}")
+                pol, prob = t.get("policy") or {}, t.get("probation") or {}
+                status = ("graduated" if prob.get("graduated_at") else f"probation {prob.get('calls', 0)}/5") if prob else ""
+                print(f"  {q:40} {t['state']:10} {pol.get('tier', '-'):12} {','.join(pol.get('sensitivity', [])):10} "
+                      f"{status:14} {t['digest']}")
     except RegistryError as e:
         raise SystemExit(str(e)) from None
     return 0
