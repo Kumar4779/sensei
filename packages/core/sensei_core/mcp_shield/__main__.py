@@ -7,9 +7,11 @@
                                                                           lint finding acknowledged by its code)
     python -m sensei_core.mcp_shield set-policy SERVER/TOOL [--tier T] [--sensitivity C ...]
                                      [--constraint ARG=JSON ...] [--on-violation deny|gate]
+                                     [--result-sensitivity C]
                                                                           a tool's policy (§3.2): its tier, the
                                                                           sensitivity classes it accepts, argument
-                                                                          constraints; owner-assigned, audited
+                                                                          constraints, and the class of its results
+                                                                          (D10); owner-assigned, audited
     python -m sensei_core.mcp_shield revoke SERVER/TOOL
     python -m sensei_core.mcp_shield list                                 servers and tools, with their states
 
@@ -56,6 +58,8 @@ def main(argv: list[str] | None = None) -> int:
     sp.add_argument("--constraint", action="append", default=[], metavar="ARG=JSON",
                     help='e.g. path=\'{"path_roots": ["~/notes"]}\' (repeat per argument)')
     sp.add_argument("--on-violation", choices=("deny", "gate"))
+    sp.add_argument("--result-sensitivity", choices=("API_OK", "LOCAL_ONLY"),
+                    help="the class of the tool's results (D10; default LOCAL_ONLY, the most restrictive)")
     v = sub.add_parser("revoke", help="revoke a tool")
     v.add_argument("tool")
     sub.add_parser("list", help="servers and tools with their states")
@@ -99,6 +103,8 @@ def main(argv: list[str] | None = None) -> int:
                 current["sensitivity"] = args.sensitivity
             if args.on_violation:
                 current["on_violation"] = args.on_violation
+            if args.result_sensitivity:
+                current["result_sensitivity"] = args.result_sensitivity
             if args.constraint:
                 cons = dict(current.get("constraints", {}))
                 for item in args.constraint:
@@ -120,7 +126,7 @@ def main(argv: list[str] | None = None) -> int:
                 pol, prob = t.get("policy") or {}, t.get("probation") or {}
                 status = ("graduated" if prob.get("graduated_at") else f"probation {prob.get('calls', 0)}/5") if prob else ""
                 print(f"  {q:40} {t['state']:10} {pol.get('tier', '-'):12} {','.join(pol.get('sensitivity', [])):10} "
-                      f"{status:14} {t['digest']}")
+                      f"results:{pol.get('result_sensitivity', 'LOCAL_ONLY') if pol else '-':11} {status:14} {t['digest']}")
     except RegistryError as e:
         raise SystemExit(str(e)) from None
     return 0

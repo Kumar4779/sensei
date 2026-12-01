@@ -21,16 +21,28 @@ only producer of `permission_decision`. In the spec's order, the first deny wins
 All the reasons a call needs approval are collected into ONE request (Threat 8). The answer comes from the injected
 approver, the human (MacPilot's Approver pattern): with none attached, the answer is no (fail closed). A denied call
 never reaches the server. An executed call counts toward its tool's probation.
+
+Slice 3 (#58), §3.3, D4, D8 and D10: every call belongs to a ShieldRun, which holds the run's sensitivity class and
+its taint, in memory only, so nothing carries into a new run.
+  results  go through results.py: the 32 KB text cap, non-text replaced by typed notes, instruction-like text
+           flagged. A result enters the run as an untrusted envelope naming its source tool, call and sensitivity.
+  D10      the result's sensitivity is its tool's owner-set `result_sensitivity` (default LOCAL_ONLY). A LOCAL_ONLY
+           result in an API_OK run is withheld: the call ran, but nothing it returned reaches the model, which is
+           told why (ResultWithheld, a refusal), and the withholding is traced.
+  taint    D4: a result that enters the run taints it. From then on, every call to an outward-capable tool (a
+           stdio server's reach is unverified, §3.6, so in v1 that's every tool) is gated: step 5 of §3.2's order
+           raises the tier the gate sees, as probation does, and the approval names the tainting results and
+           their flags.
 """
 
 from __future__ import annotations
 
 import asyncio
-import json
 import os
 import threading
+import uuid
 from concurrent.futures import Future
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from datetime import datetime, timezone
@@ -40,7 +52,8 @@ from mcp import ClientSession, StdioServerParameters, types
 from mcp.client.stdio import stdio_client
 
 from sensei_core.mcp_shield import policy as constraints_
-from sensei_core.mcp_shield.registry import PROBATION_CALLS, Registry, RegistryError
+from sensei_core.mcp_shield import results as results_
+from sensei_core.mcp_shield.registry import PROBATION_CALLS, SENSITIVITY_CLASSES, Registry, RegistryError
 from sensei_core.permissions import Outcome, PermissionGate, Tier, ToolSpec
 from sensei_core.trace import TraceWriter
 
@@ -58,6 +71,38 @@ class ShieldRefusal(RuntimeError):
         self.reason = reason
 
 
+class ResultWithheld(ShieldRefusal):
+    """D10: the call ran, but its result's sensitivity class may not enter this run. A refusal, never a silent drop."""
+
+
+@dataclass
+class ShieldRun:
+    """One run, as the shield sees it: its sensitivity class and its taint (D4). In memory only: a new run starts
+    clean, whatever an earlier one saw."""
+
+    sensitivity: str
+    run_id: str = field(default_factory=lambda: uuid.uuid4().hex[:12])
+    taint: list[dict[str, Any]] = field(default_factory=list)  # [{"source", "call_id", "flags"}], in order
+    calls: int = 0
+
+    def __post_init__(self) -> None:
+        if self.sensitivity not in SENSITIVITY_CLASSES:
+            raise ValueError(f"a run's sensitivity is one of {', '.join(SENSITIVITY_CLASSES)}")
+
+    @property
+    def tainted(self) -> bool:
+        return bool(self.taint)
+
+    def taint_state(self) -> dict[str, Any]:
+        return {"run": self.run_id, "tainted": self.tainted, "by": [f"{t['source']}#{t['call_id']}" for t in self.taint]}
+
+
+def outward_capable(server: dict[str, Any], tier: Tier) -> bool:
+    """§3.2: a tool with endpoints, or any tier above read. A server whose network reach isn't verified offline (every
+    v1 server: stdio, §3.6) counts as one that can send data out."""
+    return not server.get("offline_verified", False) or tier is not Tier.READ
+
+
 @dataclass(frozen=True)
 class ToolView:
     """What the agent loop may know about a tool: its qualified name, the pinned text and the schema. Nothing else."""
@@ -69,15 +114,23 @@ class ToolView:
 
 @dataclass(frozen=True)
 class ToolResult:
-    """A tool's output as it enters the run: untrusted data from a named tool, never instructions (§3.3)."""
+    """A tool's output as it enters the run: untrusted data from a named tool, never instructions (§3.3), marked
+    with its call and its sensitivity class (D10)."""
 
     source: str
     content: str
     is_error: bool
+    call_id: str
+    sensitivity: str
+    truncated: bool = False
     trust: str = "untrusted"
 
     def envelope(self) -> dict[str, Any]:
-        return {"source": self.source, "trust": self.trust, "is_error": self.is_error, "content": self.content}
+        out = {"source": self.source, "trust": self.trust, "call_id": self.call_id, "sensitivity": self.sensitivity,
+               "is_error": self.is_error, "content": self.content}
+        if self.truncated:
+            out["truncated"] = True
+        return out
 
 
 class _ShieldClientSession(ClientSession):
@@ -98,8 +151,10 @@ class _Connection:
 
 class MCPShield:
     def __init__(self, registry: Registry, *, trace: TraceWriter | None = None, errlog: Any = None,
-                 approver: Approver | None = None, clock: Callable[[], datetime] | None = None) -> None:
+                 approver: Approver | None = None, clock: Callable[[], datetime] | None = None,
+                 listed_hosts: set[str] | None = None) -> None:
         self.registry = registry
+        self._listed_hosts = listed_hosts  # None: egress.toml's destinations (for the unlisted-url flag)
         self.trace = trace
         self._errlog = errlog
         self.approver = approver  # None: no human is attached, so every approval request is refused
@@ -234,20 +289,24 @@ class MCPShield:
                                             "digest": record["digest"], **extra})
         return ShieldRefusal(f"{qname}: {reason}")
 
-    def _authorize(self, qname: str, record: dict[str, Any], arguments: dict[str, Any], sensitivity: str) -> dict[str, Any]:
-        """Steps 2 and 3 of §3.2's order. Returns the decision's trace fields; raises ShieldRefusal on a deny."""
+    def _authorize(self, qname: str, record: dict[str, Any], arguments: dict[str, Any], run: ShieldRun) -> dict[str, Any]:
+        """Steps 2, 3 and 5 of §3.2's order (4, inspection, is slice 4). Returns the decision's trace fields; raises
+        ShieldRefusal on a deny."""
+        sensitivity = run.sensitivity
         pol = record.get("policy") or {}
         now = self.clock()
         probation = self.registry.on_probation(record, now)
         violations = constraints_.check(pol.get("constraints", {}), arguments)
         gate_violations = violations if pol.get("on_violation") == "gate" else []
         tier = Tier(pol.get("tier", "irreversible"))
-        effective = Tier.IRREVERSIBLE if (probation or gate_violations) else tier
+        tainted = run.tainted and outward_capable(self.registry.server(record["server"]), tier)  # D4
+        effective = Tier.IRREVERSIBLE if (probation or gate_violations or tainted) else tier
         spec = ToolSpec(qname, effective, frozenset(pol.get("sensitivity", ["API_OK"])), (f"mcp:{record['server']}",))
         decision = PermissionGate({qname: spec}, trace=self.trace).decide(qname, sensitivity)
         fields = {"tier": tier.value, "effective_tier": effective.value, "sensitivity_class": sensitivity,
                   "gate": decision.outcome.value, "probation": probation,
-                  "constraint_violations": violations}  # argument names and rules, never values
+                  "constraint_violations": violations,  # argument names and rules, never values
+                  "taint": {**run.taint_state(), "gated": tainted}}
         if decision.outcome is Outcome.DENY:
             raise self._deny(qname, record, f"gate: {decision.reason}", **fields)
         if violations and not gate_violations:
@@ -261,8 +320,12 @@ class MCPShield:
                 p = record["probation"]
                 reasons.append(f"on probation (D2): {p['calls']} of {PROBATION_CALLS} calls, approved {p['since'][:10]}")
             reasons += [f"argument {v['argument']} breaks {v['rule']}" for v in gate_violations]
+            if tainted:  # the approval shows where the run's untrusted content came from (Threat 10)
+                reasons += [f"taint: {t['source']} (call {t['call_id']}, D4)"
+                            + (f", flagged: {', '.join(t['flags'])}" if t["flags"] else "") for t in run.taint]
             request = {"tool": qname, "server": record["server"], "digest": record["digest"],
-                       "arguments": sorted(arguments), "reasons": reasons, "sensitivity_class": sensitivity}
+                       "arguments": sorted(arguments), "reasons": reasons, "sensitivity_class": sensitivity,
+                       "run": run.run_id}
             self._event("mcp_approval_requested", request)
             granted = bool(self.approver(request)) if self.approver is not None else False
             self._event("mcp_approval_answered", {"tool": qname, "granted": granted,
@@ -272,7 +335,28 @@ class MCPShield:
                 raise self._deny(qname, record, "approval not granted", **fields)
         return fields
 
-    def call(self, qname: str, arguments: dict[str, Any], *, sensitivity: str) -> ToolResult:
+    def _listed(self) -> set[str]:
+        """Hosts someone listed: egress.toml's destinations and every tool policy's allowed_hosts."""
+        if self._listed_hosts is None:
+            try:
+                from sensei_core.egress import load_egress_policy
+
+                self._listed_hosts = {d.host.lower() for d in load_egress_policy().destinations}
+            except Exception:  # noqa: BLE001  (no policy readable: every URL is unlisted, so flagged)
+                self._listed_hosts = set()
+        hosts = set(self._listed_hosts)
+        for t in self.registry.load()["tools"].values():
+            for rules in ((t.get("policy") or {}).get("constraints") or {}).values():
+                hosts |= {h.lower() for h in rules.get("allowed_hosts", [])}
+        return hosts
+
+    def _known_tool_names(self) -> set[str]:
+        tools = self.registry.load()["tools"].values()
+        return {t["name"] for t in tools} | {t["qname"] for t in tools}
+
+    def call(self, qname: str, arguments: dict[str, Any], *, run: ShieldRun) -> ToolResult:
+        """One call in `run`. Raises ShieldRefusal if it's refused before the server sees it, and ResultWithheld if
+        it ran but its result may not enter the run (D10)."""
         server_id, _, name = qname.partition("/")
         if server_id in self._conns:
             self._refresh(server_id)  # a list_changed since the last look is diffed first (A6)
@@ -284,12 +368,14 @@ class MCPShield:
             reason = ("not a known tool" if record is None else
                       f"tool is {record['state']}" if not self.registry.callable(record) else "its server isn't connected")
             self._event("mcp_shield_decision", {"tool": qname, "outcome": "deny", "reason": reason,
-                                                "digest": record["digest"] if record else None})
+                                                "digest": record["digest"] if record else None,
+                                                "taint": run.taint_state()})
             raise ShieldRefusal(f"{qname}: {reason}")
         if not isinstance(arguments, dict):
-            self._event("mcp_shield_decision", {"tool": qname, "outcome": "deny", "reason": "arguments aren't an object"})
+            self._event("mcp_shield_decision", {"tool": qname, "outcome": "deny", "reason": "arguments aren't an object",
+                                                "taint": run.taint_state()})
             raise ShieldRefusal(f"{qname}: arguments must be a JSON object")
-        fields = self._authorize(qname, record, arguments, sensitivity)
+        fields = self._authorize(qname, record, arguments, run)
         self._event("mcp_shield_decision", {"tool": qname, "outcome": "allow", "digest": record["digest"],
                                             "argument_keys": sorted(arguments), **fields})  # names, never values (§3.5)
         conn = self._conns[server_id]
@@ -297,18 +383,32 @@ class MCPShield:
         graduated = self.registry.record_call(qname, self.clock())
         if graduated is not None:
             self._event("mcp_tool_graduated", graduated)
-        parts = []
-        for block in result.content:
-            if getattr(block, "type", None) == "text":
-                parts.append(block.text)
-            else:  # non-text content isn't passed on in v1 (§3.3)
-                parts.append(f"[{getattr(block, 'type', 'unknown')} content not shown]")
-        if not parts and result.structured_content is not None:
-            parts.append(json.dumps(result.structured_content, ensure_ascii=False))
-        text = "\n".join(parts)
-        out = ToolResult(f"mcp:{qname}", text, bool(result.is_error))
-        self._event("mcp_tool_result", {"tool": qname, "chars": len(text), "is_error": out.is_error})
-        return out
+        return self._result(qname, record, result, run)
+
+    def _result(self, qname: str, record: dict[str, Any], result: types.CallToolResult, run: ShieldRun) -> ToolResult:
+        """§3.3 and D10: what of a result may enter the run, and the run's taint after it."""
+        run.calls += 1
+        call_id = f"c{run.calls}"
+        handled = results_.handle(result.content, result.structured_content,
+                                  tool_names=self._known_tool_names(), listed_hosts=self._listed())
+        # D10: the owner's class for this tool's results; never what the server says about them
+        sensitivity = (record.get("policy") or {}).get("result_sensitivity", results_.MOST_RESTRICTIVE)
+        admitted = results_.admitted(sensitivity, run.sensitivity)
+        source = f"mcp:{qname}"
+        self._event("mcp_tool_result", {"tool": qname, "run": run.run_id, "call_id": call_id,
+                                        "is_error": bool(result.is_error), "result_sensitivity": sensitivity,
+                                        "run_sensitivity": run.sensitivity,
+                                        "delivery": "admitted" if admitted else "withheld", **handled.trace})
+        if not admitted:
+            reason = (f"{qname}: result withheld: its sensitivity is {sensitivity}, and this run is "
+                      f"{run.sensitivity} (D10)")
+            self._event("mcp_result_withheld", {"tool": qname, "run": run.run_id, "call_id": call_id,
+                                                "result_sensitivity": sensitivity, "run_sensitivity": run.sensitivity})
+            raise ResultWithheld(reason)
+        run.taint.append({"source": source, "call_id": call_id, "flags": handled.trace["flags"]})
+        self._event("mcp_run_tainted", {**run.taint_state(), "source": source, "call_id": call_id,
+                                        "flags": handled.trace["flags"]})
+        return ToolResult(source, handled.text, bool(result.is_error), call_id, sensitivity, handled.truncated)
 
     # ---- closing -------------------------------------------------------------------------------------------
 

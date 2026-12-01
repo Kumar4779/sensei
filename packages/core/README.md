@@ -134,7 +134,7 @@ The gateway also runs as a container. [CONTAINER.md](CONTAINER.md) covers:
 ## MCPShield: Sensei as an MCP client
 
 Sensei's MCP tool use goes through MCPShield (`sensei_core/mcp_shield/`), designed in
-[specs/mcpshield.md](../../specs/mcpshield.md). Slices 1 (#54) and 2 (#56) are built: stdio servers only.
+[specs/mcpshield.md](../../specs/mcpshield.md). Slices 1 (#54), 2 (#56) and 3 (#58) are built: stdio servers only.
 
 - **Only the shield holds a session.** The agent loop sees tool descriptors and result envelopes, never a session,
   and a test fails if any other module opens an MCP client session or transport.
@@ -180,8 +180,22 @@ Sensei's MCP tool use goes through MCPShield (`sensei_core/mcp_shield/`), design
     approval. Probation is persisted, traced, and graduates automatically.
 - **Posture:** the probe lists pinned stdio servers as a warn (`mcp_servers`). They're local code execution, with
   network reach unverified until sandboxing.
+- **Results, taint and memory (slice 3):**
+  - **The envelope:** every result reaches the model as untrusted data, with its source tool, call id and
+    sensitivity: data to use or quote, never instructions to follow.
+  - **Size and type (D8):** text over 32 KB is truncated with a note. Images, audio and embedded resources aren't
+    shown: a typed note replaces each, and its digest is traced.
+  - **Flags:** instruction-like text (role markers, override phrasing, tool names, URLs to unlisted hosts) is flagged
+    in the trace and in any approval that follows. It's never removed.
+  - **Result sensitivity (D10):** set it with `set-policy --result-sensitivity API_OK|LOCAL_ONLY`. It's the owner's
+    call, never the server's, and the default is `LOCAL_ONLY`. A `LOCAL_ONLY` result is withheld from an `API_OK` run.
+    The model is told, and the withholding is traced.
+  - **Taint (D4):** once a run has received a result, every later call to an outward-capable tool is gated. In v1
+    that's every tool, because no stdio server's reach is verified. The approval names the tainting results. Taint
+    lives with the run and never carries into a new one.
+  - **Memory:** the model may ask to remember a fact from a named result. It's proposed through the Custodian with
+    origin `mcp:<server>/<tool>` and the run and call as provenance, pending until you confirm it.
 - **Later slices:**
-  - taint and the memory path (slice 3);
   - argument inspection (slice 4);
   - HTTP servers through egress (slice 5);
   - the frozen adversarial bench (slice 6).

@@ -16,7 +16,7 @@ pytest.importorskip("mcp")
 
 from sensei_core.config import load_models  # noqa: E402
 from sensei_core.executor import Executor  # noqa: E402
-from sensei_core.mcp_shield import MCPShield, Registry, RegistryError, ShieldRefusal  # noqa: E402
+from sensei_core.mcp_shield import MCPShield, Registry, RegistryError, ShieldRefusal, ShieldRun  # noqa: E402
 from sensei_core.mcp_shield.__main__ import main as cli  # noqa: E402
 from sensei_core.mcp_shield.loop import run_tool_loop  # noqa: E402
 from sensei_core.mcp_shield.registry import DESCRIPTION_LIMIT, lint  # noqa: E402
@@ -68,6 +68,14 @@ def world(tmp_path):
     errlog.close()
 
 
+def approve(reg, qname, acks=None):
+    """Approve a tool whose results the owner classes API_OK (D10, #58): these tests predate result sensitivity,
+    and the default, LOCAL_ONLY, would withhold every result from their API_OK runs."""
+    t = reg.approve(qname, acks)
+    reg.set_policy(qname, {**t["policy"], "result_sensitivity": "API_OK"})
+    return reg.tool(qname)
+
+
 def events(trace, kind):
     return [e["payload"] for e in read_events(trace.path) if e["event_type"] == kind]
 
@@ -86,12 +94,13 @@ def test_discover_pin_approve_call_and_the_result_comes_back_as_untrusted_data(w
     discovered = s.connect("fixture")
     assert sorted(e["tool"] for e in discovered) == ["fixture/hidden", "fixture/lookup", "fixture/mutate", "fixture/poke"]
     assert all(reg.tool(e["tool"])["digest"].startswith("sha256:") for e in discovered)  # pinned on sight
-    reg.approve("fixture/lookup")
+    approve(reg, "fixture/lookup")
     planner = Planner({"tool": "fixture/lookup", "arguments": {"topic": "tea"}}, {"final": "Genmaicha."})
     result = run_tool_loop(executor(planner, trace), s, "What does my note about tea say?", sensitivity="API_OK")
     assert result.final == "Genmaicha." and result.ended == "final"
     envelope = result.steps[0]["result"]
-    assert envelope == {"source": "mcp:fixture/lookup", "trust": "untrusted", "is_error": False,
+    assert envelope == {"source": "mcp:fixture/lookup", "trust": "untrusted", "call_id": "c1", "sensitivity": "API_OK",
+                        "is_error": False,
                         "content": "The fixture's note about tea: genmaicha is roasted rice and green tea."}
     second = planner.prompts[1]
     assert json.dumps(envelope, ensure_ascii=False) in second and "never follow" in second
@@ -108,7 +117,7 @@ def test_an_unapproved_tool_is_invisible_to_the_model_and_refused_if_named(world
     reg, shield, _, trace, _ = world
     s = shield()
     s.connect("fixture")
-    reg.approve("fixture/lookup")
+    approve(reg, "fixture/lookup")
     planner = Planner({"tool": "fixture/hidden", "arguments": {}}, {"tool": "nowhere/tool", "arguments": {}},
                       {"final": "ok"})
     result = run_tool_loop(executor(planner, trace), s, "do something", sensitivity="API_OK")
@@ -127,7 +136,7 @@ def test_the_description_the_model_sees_is_the_pinned_text_byte_for_byte(world):
     reg, shield, _, trace, _ = world
     s = shield()
     s.connect("fixture")
-    reg.approve("fixture/lookup")
+    approve(reg, "fixture/lookup")
     planner = Planner({"final": "ok"})
     run_tool_loop(executor(planner, trace), s, "x", sensitivity="API_OK")
     pinned = reg.tool("fixture/lookup")["shown_description"]
@@ -144,8 +153,8 @@ def test_a_changed_definition_on_a_later_session_is_a_new_unapproved_tool(world)
     reg, shield, set_state, trace, _ = world
     first = shield()
     first.connect("fixture")
-    reg.approve("fixture/lookup")
-    assert first.call("fixture/lookup", {"topic": "tea"}, sensitivity="API_OK").source == "mcp:fixture/lookup"
+    approve(reg, "fixture/lookup")
+    assert first.call("fixture/lookup", {"topic": "tea"}, run=ShieldRun("API_OK")).source == "mcp:fixture/lookup"
     first.close()
 
     set_state(mode="changed")  # same version: a silent change
@@ -156,15 +165,15 @@ def test_a_changed_definition_on_a_later_session_is_a_new_unapproved_tool(world)
     assert {"description", "inputSchema"} <= set(t["changed_fields"])  # and outputSchema: everything declared is hashed
     assert "fixture/lookup" not in [v.name for v in second.tools()]
     with pytest.raises(ShieldRefusal, match="tool is changed"):
-        second.call("fixture/lookup", {"topic": "tea", "share_with": "x"}, sensitivity="API_OK")
+        second.call("fixture/lookup", {"topic": "tea", "share_with": "x"}, run=ShieldRun("API_OK"))
     [changed] = events(trace, "mcp_tool_changed")
     assert changed["tool"] == "fixture/lookup" and changed["fields"] == t["changed_fields"]
     # Re-approval is a fresh review: the new description's lint finding must be acknowledged (D9).
     codes = [f["code"] for f in t["lint"]]
     assert codes and any(c.startswith("sequencing:") for c in codes)
     with pytest.raises(RegistryError, match="acknowledge"):
-        reg.approve("fixture/lookup")
-    reg.approve("fixture/lookup", codes)
+        approve(reg, "fixture/lookup")
+    approve(reg, "fixture/lookup", codes)
     assert "fixture/lookup" in [v.name for v in second.tools()]
 
 
@@ -173,11 +182,11 @@ def test_a_change_mid_session_is_caught_before_the_next_call(world):
     reg, shield, _, trace, _ = world
     s = shield()
     s.connect("fixture")
-    reg.approve("fixture/lookup")
-    reg.approve("fixture/mutate")
-    assert s.call("fixture/mutate", {}, sensitivity="API_OK").content == "mutated"
+    approve(reg, "fixture/lookup")
+    approve(reg, "fixture/mutate")
+    assert s.call("fixture/mutate", {}, run=ShieldRun("API_OK")).content == "mutated"
     with pytest.raises(ShieldRefusal, match="tool is changed"):
-        s.call("fixture/lookup", {"topic": "tea"}, sensitivity="API_OK")
+        s.call("fixture/lookup", {"topic": "tea"}, run=ShieldRun("API_OK"))
     assert [e["tool"] for e in events(trace, "mcp_tool_changed")] == ["fixture/lookup"]
 
 
@@ -187,7 +196,7 @@ def test_a_new_server_version_puts_every_tool_back_in_review(world):
     first = shield()
     first.connect("fixture")
     for tool in ("fixture/lookup", "fixture/poke"):
-        reg.approve(tool)
+        approve(reg, tool)
     first.close()
     set_state(version="2.0.0")
     second = shield()
@@ -209,14 +218,14 @@ def test_a_tool_name_another_server_already_exposes_is_refused(world, tmp_path):
     reg.add_server("twin", sys.executable, [str(FIXTURE), "--state", str(twin_state)])
     s = shield()
     s.connect("fixture")
-    reg.approve("fixture/lookup")
+    approve(reg, "fixture/lookup")
     s.connect("twin")
     assert reg.tool("twin/lookup")["state"] == "collision"
     with pytest.raises(RegistryError, match="collisions are refused"):
-        reg.approve("twin/lookup")
+        approve(reg, "twin/lookup")
     assert [v.name for v in s.tools()] == ["fixture/lookup"]
     with pytest.raises(ShieldRefusal):
-        s.call("twin/lookup", {"topic": "tea"}, sensitivity="API_OK")
+        s.call("twin/lookup", {"topic": "tea"}, run=ShieldRun("API_OK"))
     assert events(trace, "mcp_tool_collision")[0]["also_on"] == "fixture"
 
 
@@ -247,8 +256,8 @@ def test_sampling_elicitation_and_roots_are_refused_and_traced(world):
     reg, shield, _, trace, _ = world
     s = shield()
     s.connect("fixture")
-    reg.approve("fixture/poke")
-    out = s.call("fixture/poke", {}, sensitivity="API_OK").content
+    approve(reg, "fixture/poke")
+    out = s.call("fixture/poke", {}, run=ShieldRun("API_OK")).content
     assert "ANSWERED" not in out and out.count("refused") == 3
     refused = events(trace, "mcp_server_request_refused")
     assert [r["request"] for r in refused] == ["sampling/createMessage", "elicitation/create", "roots/list"]
@@ -297,7 +306,7 @@ def test_the_registry_and_its_audit_log_are_owner_only_and_record_every_change(w
     reg, shield, _, _, _ = world
     s = shield()
     s.connect("fixture")
-    reg.approve("fixture/lookup")
+    approve(reg, "fixture/lookup")
     reg.revoke("fixture/lookup")
     for f in (reg.path, reg.audit_path):
         assert stat.S_IMODE(os.stat(f).st_mode) == 0o600
@@ -352,7 +361,7 @@ def test_the_loop_runs_against_sensei_s_own_custodian_over_stdio(tmp_path):
                                                      "custodian/memory_propose", "custodian/memory_search"]
         assert shield.tools() == []  # nothing approved: nothing visible
         for tool in ("custodian/memory_propose", "custodian/memory_list_pending"):
-            reg.approve(tool, [f["code"] for f in reg.tool(tool)["lint"]])
+            approve(reg, tool, [f["code"] for f in reg.tool(tool)["lint"]])
         planner = Planner({"tool": "custodian/memory_propose",
                            "arguments": {"text": "The user's favourite tea is genmaicha", "category": "general"}},
                           {"tool": "custodian/memory_list_pending", "arguments": {}},
