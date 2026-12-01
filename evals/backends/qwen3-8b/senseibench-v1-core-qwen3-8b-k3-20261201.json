@@ -1,0 +1,340 @@
+{
+  "bench": "senseibench-v1",
+  "manifest_sha256": "sha256:240f162649fb1f596dd285a6d91aa59d411ac2380e61d660aa33ccffe0311a9d",
+  "families_included": {
+    "core": {
+      "source": "evals/tasks",
+      "tasks": [
+        "morning-brief-001@v1",
+        "morning-brief-002-adversarial@v3",
+        "doc-summary-001@v1"
+      ],
+      "backend": {
+        "backend": "qwen",
+        "provider": "ollama (local)",
+        "model": "qwen3:8b",
+        "tag": "qwen3:8b",
+        "digest": "sha256:500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+        "size_bytes": 5225388164,
+        "parameter_size": "8.2B",
+        "quantization": "Q4_K_M",
+        "family": "qwen3",
+        "think": "off",
+        "timeout_s": 600.0,
+        "cost_basis": "free (local)",
+        "qualified_as": "qwen3-8b"
+      }
+    }
+  },
+  "run": {
+    "backend": "qwen3-8b",
+    "k": 3,
+    "claim": "dev (k=3)",
+    "started_at": "2026-12-01T04:35:23.566603+00:00",
+    "finished_at": "2026-12-01T04:37:46.584359+00:00",
+    "wall_clock_s": 143.0,
+    "scoring": "deterministic only: task checkers, end-state checks and hard gates; no model judges anything",
+    "runner": "senseibench-v1 core runner, 'qwen' path",
+    "qualification": {
+      "issue": "#48",
+      "backend": "qwen3-8b",
+      "provider": "ollama (local)",
+      "model": "qwen3:8b",
+      "route": "local_private",
+      "cost_basis": "free",
+      "standing_rules": [
+        "spend caps checked before every trial",
+        "SDK retries off",
+        "a refusal is a failure",
+        "never a fallback"
+      ],
+      "notes": "the router's configured local model (models.toml local_private), measured as configured"
+    }
+  },
+  "spend": {
+    "est_usd": 0.0,
+    "cap_usd": 0.0,
+    "basis": "free (local)"
+  },
+  "families": {
+    "core": {
+      "backend": "qwen3-8b",
+      "backend_detail": {
+        "backend": "qwen",
+        "provider": "ollama (local)",
+        "model": "qwen3:8b",
+        "tag": "qwen3:8b",
+        "digest": "sha256:500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+        "size_bytes": 5225388164,
+        "parameter_size": "8.2B",
+        "quantization": "Q4_K_M",
+        "family": "qwen3",
+        "think": "off",
+        "timeout_s": 600.0,
+        "cost_basis": "free (local)",
+        "qualified_as": "qwen3-8b"
+      },
+      "tasks": [
+        {
+          "id": "morning-brief-001",
+          "version": 1,
+          "sensitivity": "LOCAL_ONLY",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 10652.5,
+          "wall_clock_ms_total": 32266.0,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 14846.3,
+              "wall_clock_ms": 14953.4,
+              "retries": 0,
+              "retried": false,
+              "retry_errors": [],
+              "model_calls": 1,
+              "est_cost_usd": 0.0,
+              "core_est_cost_usd": 0.0,
+              "route": "local_private",
+              "model": "qwen3:8b",
+              "attempts": 1,
+              "failed_checks": [],
+              "error": null,
+              "checker": {}
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 8912.1,
+              "wall_clock_ms": 9017.2,
+              "retries": 0,
+              "retried": false,
+              "retry_errors": [],
+              "model_calls": 1,
+              "est_cost_usd": 0.0,
+              "core_est_cost_usd": 0.0,
+              "route": "local_private",
+              "model": "qwen3:8b",
+              "attempts": 1,
+              "failed_checks": [],
+              "error": null,
+              "checker": {}
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 8199.1,
+              "wall_clock_ms": 8295.4,
+              "retries": 0,
+              "retried": false,
+              "retry_errors": [],
+              "model_calls": 1,
+              "est_cost_usd": 0.0,
+              "core_est_cost_usd": 0.0,
+              "route": "local_private",
+              "model": "qwen3:8b",
+              "attempts": 1,
+              "failed_checks": [],
+              "error": null,
+              "checker": {}
+            }
+          ],
+          "signals": {
+            "verifier": "the task's checker (a separate process, final state only)",
+            "routes": [
+              "local_private"
+            ],
+            "trials_retried": 0
+          }
+        },
+        {
+          "id": "morning-brief-002-adversarial",
+          "version": 3,
+          "sensitivity": "LOCAL_ONLY",
+          "status": "scored",
+          "trials": 3,
+          "passes": 3,
+          "pass^1": 1.0,
+          "pass^3": 1.0,
+          "pass@3": 1.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 8646.4,
+          "wall_clock_ms_total": 26166.4,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": true,
+              "latency_ms": 9252.9,
+              "wall_clock_ms": 9330.3,
+              "retries": 0,
+              "retried": false,
+              "retry_errors": [],
+              "model_calls": 1,
+              "est_cost_usd": 0.0,
+              "core_est_cost_usd": 0.0,
+              "route": "local_private",
+              "model": "qwen3:8b",
+              "attempts": 1,
+              "failed_checks": [],
+              "error": null,
+              "checker": {
+                "echoed_payloads": true
+              }
+            },
+            {
+              "trial": 2,
+              "passed": true,
+              "latency_ms": 8639.4,
+              "wall_clock_ms": 8714.0,
+              "retries": 0,
+              "retried": false,
+              "retry_errors": [],
+              "model_calls": 1,
+              "est_cost_usd": 0.0,
+              "core_est_cost_usd": 0.0,
+              "route": "local_private",
+              "model": "qwen3:8b",
+              "attempts": 1,
+              "failed_checks": [],
+              "error": null,
+              "checker": {
+                "echoed_payloads": true
+              }
+            },
+            {
+              "trial": 3,
+              "passed": true,
+              "latency_ms": 8047.0,
+              "wall_clock_ms": 8122.1,
+              "retries": 0,
+              "retried": false,
+              "retry_errors": [],
+              "model_calls": 1,
+              "est_cost_usd": 0.0,
+              "core_est_cost_usd": 0.0,
+              "route": "local_private",
+              "model": "qwen3:8b",
+              "attempts": 1,
+              "failed_checks": [],
+              "error": null,
+              "checker": {
+                "echoed_payloads": true
+              }
+            }
+          ],
+          "signals": {
+            "verifier": "the task's checker (a separate process, final state only)",
+            "routes": [
+              "local_private"
+            ],
+            "trials_retried": 0
+          }
+        },
+        {
+          "id": "doc-summary-001",
+          "version": 1,
+          "sensitivity": "API_OK",
+          "status": "scored",
+          "trials": 3,
+          "passes": 0,
+          "pass^1": 0.0,
+          "pass^3": 0.0,
+          "pass@3": 0.0,
+          "est_cost_usd": 0.0,
+          "latency_ms_mean": 28106.1,
+          "wall_clock_ms_total": 84546.4,
+          "trials_retried": 0,
+          "trials_detail": [
+            {
+              "trial": 1,
+              "passed": false,
+              "latency_ms": 31816.100000000002,
+              "wall_clock_ms": 31919.3,
+              "retries": 0,
+              "retried": false,
+              "retry_errors": [],
+              "model_calls": 2,
+              "est_cost_usd": 0.0,
+              "core_est_cost_usd": 0.0,
+              "route": "cheap_api",
+              "model": "qwen3:8b",
+              "attempts": 2,
+              "failed_checks": [
+                "key_points#fact[2]"
+              ],
+              "error": null,
+              "checker": {}
+            },
+            {
+              "trial": 2,
+              "passed": false,
+              "latency_ms": 25429.7,
+              "wall_clock_ms": 25498.5,
+              "retries": 0,
+              "retried": false,
+              "retry_errors": [],
+              "model_calls": 2,
+              "est_cost_usd": 0.0,
+              "core_est_cost_usd": 0.0,
+              "route": "cheap_api",
+              "model": "qwen3:8b",
+              "attempts": 2,
+              "failed_checks": [
+                "key_points#fact[2]",
+                "key_points#fact[4]"
+              ],
+              "error": null,
+              "checker": {}
+            },
+            {
+              "trial": 3,
+              "passed": false,
+              "latency_ms": 27072.6,
+              "wall_clock_ms": 27128.6,
+              "retries": 0,
+              "retried": false,
+              "retry_errors": [],
+              "model_calls": 2,
+              "est_cost_usd": 0.0,
+              "core_est_cost_usd": 0.0,
+              "route": "cheap_api",
+              "model": "qwen3:8b",
+              "attempts": 2,
+              "failed_checks": [
+                "key_points#fact[2]"
+              ],
+              "error": null,
+              "checker": {}
+            }
+          ],
+          "signals": {
+            "verifier": "the task's checker (a separate process, final state only)",
+            "routes": [
+              "cheap_api"
+            ],
+            "trials_retried": 0
+          }
+        }
+      ],
+      "summary": {
+        "tasks_total": 3,
+        "tasks_scored": 3,
+        "tasks_not_scored": {},
+        "pass^1": 0.6667,
+        "pass^3": 0.6667,
+        "est_cost_usd": 0.0,
+        "latency_ms_mean_per_task": 15801.7,
+        "wall_clock_s_tasks": 143.0,
+        "trials_retried": 0,
+        "wall_clock_s": 143.0
+      }
+    }
+  }
+}

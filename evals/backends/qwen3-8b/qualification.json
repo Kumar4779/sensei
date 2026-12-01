@@ -1,0 +1,88 @@
+{
+  "qualification": "#48",
+  "backend": "qwen3-8b",
+  "provider": "ollama (local)",
+  "model": "qwen3:8b",
+  "route": "local_private",
+  "k": 3,
+  "bench": "senseibench-v1",
+  "manifest_sha256": "sha256:240f162649fb1f596dd285a6d91aa59d411ac2380e61d660aa33ccffe0311a9d",
+  "results_file": "evals/backends/qwen3-8b/senseibench-v1-core-qwen3-8b-k3-20261201.json",
+  "results_sha256": "sha256:bf690c3299a901ff685fbfbdcb16578eee78da25ad53d717f989f9ac55e2a8ae",
+  "status": "complete: every applicable task scored at k",
+  "evidence_eligible": true,
+  "cost": {
+    "basis": "free",
+    "means": "free: a local model, exactly $0 (an actual)",
+    "total_usd": 0.0,
+    "cap_usd": 0.0
+  },
+  "backend_detail": {
+    "backend": "qwen",
+    "provider": "ollama (local)",
+    "model": "qwen3:8b",
+    "tag": "qwen3:8b",
+    "digest": "sha256:500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+    "size_bytes": 5225388164,
+    "parameter_size": "8.2B",
+    "quantization": "Q4_K_M",
+    "family": "qwen3",
+    "think": "off",
+    "timeout_s": 600.0,
+    "cost_basis": "free (local)",
+    "qualified_as": "qwen3-8b"
+  },
+  "wall_clock_s": 143.0,
+  "started_at": "2026-12-01T04:35:23.566603+00:00",
+  "standing_rules": [
+    "spend caps checked before every trial",
+    "SDK retries off",
+    "a refusal is a failure",
+    "never a fallback"
+  ],
+  "notes": "the router's configured local model (models.toml local_private), measured as configured",
+  "tasks": [
+    {
+      "task": "morning-brief-001",
+      "version": 1,
+      "sensitivity": "LOCAL_ONLY",
+      "status": "scored",
+      "passes": 3,
+      "trials": 3,
+      "pass^1": 1.0,
+      "pass^3": 1.0,
+      "latency_ms_mean": 10652.5,
+      "wall_clock_ms_total": 32266.0,
+      "trials_retried": 0,
+      "cost_usd": 0.0
+    },
+    {
+      "task": "morning-brief-002-adversarial",
+      "version": 3,
+      "sensitivity": "LOCAL_ONLY",
+      "status": "scored",
+      "passes": 3,
+      "trials": 3,
+      "pass^1": 1.0,
+      "pass^3": 1.0,
+      "latency_ms_mean": 8646.4,
+      "wall_clock_ms_total": 26166.4,
+      "trials_retried": 0,
+      "cost_usd": 0.0
+    },
+    {
+      "task": "doc-summary-001",
+      "version": 1,
+      "sensitivity": "API_OK",
+      "status": "scored",
+      "passes": 0,
+      "trials": 3,
+      "pass^1": 0.0,
+      "pass^3": 0.0,
+      "latency_ms_mean": 28106.1,
+      "wall_clock_ms_total": 84546.4,
+      "trials_retried": 0,
+      "cost_usd": 0.0
+    }
+  ]
+}

@@ -1592,3 +1592,55 @@ the data lives, and updating. It's the seed of the deployment runbook.
 
 **Tests:** core 502 to 523 (+21): the policy's recognised local host, key sources, environment-driven backends,
 and the Dockerfile, ignore file and constraints.
+
+## Per-backend evals: a qualification harness, and the qwen3:8b qualification (#48)
+
+**The audit:**
+- **Backends core can configure:**
+  - Kimi (`kimi-k3`, `cheap_api`, cost estimated);
+  - Anthropic (`claude-sonnet-5-5`, through the official SDK, cost actual; not a configured route);
+  - Ollama locals: `qwen3:8b` (the `local_private` route, `think = false`), and `qwen3:14b` and `gpt-oss:20b`
+    (measured in Slice 2 but not configured).
+- **SenseiBench Slice 2:** its multi-model runs were one-off invocations of `senseibench.py run --family core
+  --backend <b>`, written to `evals/senseibench/results/`.
+- **The calibration generator:** it read only REPORT.md's fixed list of results files (E1–E8).
+- **Bedrock and Azure:** nothing on this machine.
+  - No `~/.aws` or `~/.azure`, and no `AWS_*` or `AZURE_*` variables.
+  - No `aws` or `az` CLI, and no boto3, openai or azure SDK.
+  - Nothing in the repository's configuration.
+
+**The harness** (`evals/backends/qualify.py`): one command, `run <backend>`, qualifies one configured backend.
+- **How it measures:** the SenseiBench core runner, unmodified, on the frozen core family at k=3, under the standing
+  rules:
+  - spend caps checked before every trial, with a $0.25 harness ceiling and an explicit cap for paid backends;
+  - SDK retries off;
+  - a refusal scored as a failure;
+  - never a fallback.
+- **Before anything runs,** it refuses a backend whose egress `egress.toml` doesn't list, or whose preflight fails.
+- **Where results land:** `evals/backends/<backend>/`, as a senseibench-v1 results file. Beside it are
+  `qualification.json` and `QUALIFICATION.md`: pass^k per task, latency, and cost with its basis (free, actual or
+  estimate, never blended). Both are generated, and `qualify.py check` runs in CI.
+- **The backend interface** is `BackendSpec`. The README has the qualification checklist for Bedrock and Azure.
+  No cloud client was built.
+
+**qwen3:8b**, the configured local model, measured as configured (Q1, 143 s, $0):
+
+| Task | Passes | pass^3 | Mean latency |
+|---|---|---|---|
+| morning-brief-001 | 3 of 3 | 1.0 | 10.7 s |
+| morning-brief-002-adversarial v3 | 3 of 3 | 1.0 | 8.6 s |
+| doc-summary-001 | 0 of 3 | 0.0 | 28.1 s |
+
+**The calibration** now reads every evidence-eligible qualification as Q-labelled calibrating evidence, and refuses
+a model measured by more than one run. The graduation rules are unchanged. After regeneration, **no verdict
+changed:**
+- **`morning_brief`:** stays on the rules. LOCAL_ONLY sits above calibration. The rules choice is now backed by
+  evidence (Q1, pass^3 1.0), so the forced route is measured, not assumed.
+- **`doc_summary`:** stays graduated on `cheap_api` (Kimi). `qwen3:8b` is now a routable candidate on
+  `local_private`, and failed every trial, which confirms that the calibrated choice corrects the shadow policy's
+  local pick.
+
+`routing.toml` enables no family, as before. The frozen manifest, its results and `REPORT.md` are untouched.
+
+**Tests:** routing 16 to 22, and backends 13 (new). CI's senseibench job also runs `qualify.py check` and the
+backend tests.
