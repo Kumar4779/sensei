@@ -35,7 +35,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol
 
-from sensei_core.clients import OLLAMA_BASE_URL, OllamaUnavailable
+from sensei_core.clients import OllamaUnavailable, ollama_base_url
 from sensei_core.config import EmbeddingsConfig
 from sensei_core.egress import EgressGuard
 from sensei_core.private import private_dir, write_private
@@ -61,9 +61,9 @@ class Embedder(Protocol):
 class OllamaEmbedder:
     """Local embeddings via Ollama's /api/embed. Standard library only, like clients.py."""
 
-    def __init__(self, model: str, base_url: str = OLLAMA_BASE_URL, timeout: float = 60.0) -> None:
+    def __init__(self, model: str, base_url: str | None = None, timeout: float = 60.0) -> None:
         self.model = model
-        self.url = base_url.rstrip("/") + "/api/embed"
+        self.url = (base_url or ollama_base_url()).rstrip("/") + "/api/embed"
         self.timeout = timeout
 
     @classmethod

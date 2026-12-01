@@ -1,0 +1,8 @@
+# Sensei core image (#46): the build context is packages/core, and only what the image needs goes in.
+# Everything is excluded, then the four inputs are let back in: no venvs, caches, local state or secrets.
+*
+!pyproject.toml
+!sensei_core/
+!container/constraints.txt
+sensei_core/**/__pycache__
+sensei_core/**/*.pyc

@@ -18,6 +18,11 @@ before the request is sent, and checks every redirect hop the same way. An unlis
 before a byte leaves: the refusal is written to the egress log (decision "blocked") and the caller gets
 EgressBlocked. It is fail-closed (the Executor stops the run: never a retry, never another route or host).
 
+The local model in a container (#46): Ollama is listed on loopback, and inside a container loopback is the
+container. SENSEI_OLLAMA_URL names the Ollama server instead; the policy accepts it as the "ollama" backend only if
+egress.toml's [local_model_hosts] lists its host (http, Ollama's port). Anything else refuses to load: the
+allowlist is never widened by an environment variable alone.
+
 The mode is egress.toml's choice: "enforce" (the default), or "log_only" for local development, which
 records an unlisted destination (decision "unlisted_log_only") and lets the call through. Every egress-log
 line carries the mode that was active when it was written ("egress_mode").
@@ -45,6 +50,7 @@ ENFORCE, LOG_ONLY = "enforce", "log_only"
 MODES = (ENFORCE, LOG_ONLY)
 DEFAULT_PORTS = {"https": 443, "http": 80}
 LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
+OLLAMA_URL_ENV = "SENSEI_OLLAMA_URL"  # #46: where the local model server is, when it isn't this machine's loopback
 REDIRECT_CODES = frozenset({301, 302, 303, 307, 308})
 MAX_REDIRECTS = 5
 # Dropped from a redirected request whose origin differs from the one it was sent to.
@@ -109,6 +115,7 @@ class Destination:
 class EgressPolicy:
     mode: str
     destinations: tuple[Destination, ...]
+    configured_local: Destination | None = None  # #46: the SENSEI_OLLAMA_URL server, when one is configured
 
     def match(self, backend: str, url: str) -> Destination | None:
         try:
@@ -121,11 +128,15 @@ class EgressPolicy:
         return sorted({d.backend for d in self.destinations})
 
 
-def load_egress_policy(path: str | Path | None = None) -> EgressPolicy:
-    """Parse egress.toml (or `path`), refusing one that changed since this process pinned it (Slice 24)."""
+def load_egress_policy(path: str | Path | None = None, environ: dict[str, str] | None = None) -> EgressPolicy:
+    """Parse egress.toml (or `path`), refusing one that changed since this process pinned it (Slice 24).
+
+    SENSEI_OLLAMA_URL (in `environ`, default os.environ) adds the named local model server, if [local_model_hosts]
+    recognises it; otherwise the policy refuses to load (#46)."""
     from sensei_core.config import _read_manifest
 
     path = Path(path) if path is not None else EGRESS_POLICY_PATH
+    env = os.environ if environ is None else environ
     data = _read_manifest(path)
     mode = data.get("mode", ENFORCE)
     if mode not in MODES:
@@ -147,7 +158,34 @@ def load_egress_policy(path: str | Path | None = None) -> EgressPolicy:
         if o[0] != "https" and not local:
             raise EgressPolicyError(f"{path.name}: destination {i}: a destination off the machine must be https")
         destinations.append(Destination(d["backend"], d["purpose"], o, local))
-    return EgressPolicy(mode, tuple(destinations))
+    configured = _configured_local(path.name, data.get("local_model_hosts"), env.get(OLLAMA_URL_ENV, "").strip(),
+                                   destinations)
+    if configured is not None:
+        destinations.append(configured)
+    return EgressPolicy(mode, tuple(destinations), configured)
+
+
+def _configured_local(name: str, rule: Any, url: str, listed: list[Destination]) -> Destination | None:
+    """The local model server SENSEI_OLLAMA_URL names, if it is already listed or [local_model_hosts] recognises it."""
+    if not url:
+        return None
+    try:
+        o = origin(url)
+    except ValueError as e:
+        raise EgressPolicyError(f"{OLLAMA_URL_ENV}: {e}") from None
+    if any(d.backend == "ollama" and d.origin == o for d in listed):
+        return None  # this machine's loopback: already allowed
+    if not isinstance(rule, dict):
+        raise EgressPolicyError(f"{OLLAMA_URL_ENV} names {origin_str(o)}, but {name} has no [local_model_hosts]")
+    hosts, port = rule.get("hosts"), rule.get("port")
+    if rule.get("backend") != "ollama" or not isinstance(hosts, list) or not isinstance(port, int):
+        raise EgressPolicyError(f"{name}: [local_model_hosts] needs backend = \"ollama\", hosts (a list) and port")
+    scheme, host, got_port = o
+    if scheme != "http" or got_port != port or host not in {str(h).lower() for h in hosts}:
+        raise EgressPolicyError(
+            f"{OLLAMA_URL_ENV} names {origin_str(o)}, which {name}'s [local_model_hosts] doesn't recognise as the local "
+            f"model server (http, port {port}, host one of {', '.join(hosts)}); the allowlist is not widened")
+    return Destination("ollama", f"the local model server named by {OLLAMA_URL_ENV}", o, True)
 
 
 class EgressBlocked(RuntimeError):

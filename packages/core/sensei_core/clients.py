@@ -6,6 +6,7 @@ Standard library only. FakeClient lives in router.py.
 from __future__ import annotations
 
 import json
+import os
 import socket
 import urllib.error
 import urllib.request
@@ -13,12 +14,19 @@ from typing import Any, Callable
 
 from sensei_core.config import Route
 from sensei_core.credentials import ANTHROPIC_KEY_SERVICE, KIMI_KEY_SERVICE, keychain_secret
-from sensei_core.egress import EgressBlocked, EgressGuard, EgressPolicy, network_transport
+from sensei_core.egress import OLLAMA_URL_ENV, EgressBlocked, EgressGuard, EgressPolicy, network_transport
 
 OLLAMA_BASE_URL = "http://localhost:11434"
 # Slice 35: Moonshot's OpenAI-compatible API, as documented at build time (see CHANGELOG).
 KIMI_BASE_URL = "https://api.moonshot.ai/v1"
 KIMI_CHAT_PATH = "/chat/completions"
+
+
+def ollama_base_url(environ: dict[str, str] | None = None) -> str:
+    """This machine's Ollama, unless SENSEI_OLLAMA_URL names another (a container's host, #46; egress.toml must
+    recognise it, or the egress policy refuses to load)."""
+    env = os.environ if environ is None else environ
+    return env.get(OLLAMA_URL_ENV, "").strip() or OLLAMA_BASE_URL
 
 
 class OllamaUnavailable(RuntimeError):
@@ -46,7 +54,7 @@ class OllamaClient:
     def __init__(
         self,
         model: str,
-        base_url: str = OLLAMA_BASE_URL,
+        base_url: str | None = None,
         timeout: float = 120.0,
         think: bool | None = None,
         *,
@@ -54,7 +62,7 @@ class OllamaClient:
         egress_policy: EgressPolicy | None = None,
     ) -> None:
         self.model = model
-        self.url = base_url.rstrip("/") + "/api/generate"
+        self.url = (base_url or ollama_base_url()).rstrip("/") + "/api/generate"
         self.timeout = timeout
         self.think = think  # None: leave the field out and use the server default
         self.egress_guard = EgressGuard("ollama", policy=egress_policy, transport=opener)
@@ -235,8 +243,9 @@ def _error_type(e: urllib.error.HTTPError) -> str:
     return kind if isinstance(kind, str) and kind.replace("_", "").isalnum() else ""
 
 
-def list_ollama_models(base_url: str = OLLAMA_BASE_URL, timeout: float = 5.0) -> list[str]:
+def list_ollama_models(base_url: str | None = None, timeout: float = 5.0) -> list[str]:
     """Return the names of locally pulled models; raise OllamaUnavailable if unreachable."""
+    base_url = base_url or ollama_base_url()
     try:
         with EgressGuard("ollama")(base_url.rstrip("/") + "/api/tags", timeout=timeout) as r:
             data = json.loads(r.read().decode("utf-8"))
