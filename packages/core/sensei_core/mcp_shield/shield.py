@@ -33,6 +33,13 @@ its taint, in memory only, so nothing carries into a new run.
            stdio server's reach is unverified, §3.6, so in v1 that's every tool) is gated: step 5 of §3.2's order
            raises the tier the gate sees, as probation does, and the approval names the tainting results and
            their flags.
+
+Slice 4 (#62), §3.4 and D7: step 4 of §3.2's order, argument inspection (inspection.py), over every string, key and
+number in the arguments, at any depth. A secret shape, a registered canary, or a 32-character run of the run's
+private content denies the call, before any approval is requested: no approver's answer can pass it. Personal data
+and volume over the tool's cap gate it: like probation and taint, they raise the tier the gate sees, and join the
+one approval request, which names the field and the rule, never the value. Every hit is traced as
+{kind, path, rule}. Canaries are registered with the shield; private content is held by the run, in memory only.
 """
 
 from __future__ import annotations
@@ -46,11 +53,12 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from datetime import datetime, timezone
-from typing import Callable
+from typing import Callable, Iterable
 
 from mcp import ClientSession, StdioServerParameters, types
 from mcp.client.stdio import stdio_client
 
+from sensei_core.mcp_shield import inspection as inspection_
 from sensei_core.mcp_shield import policy as constraints_
 from sensei_core.mcp_shield import results as results_
 from sensei_core.mcp_shield.registry import PROBATION_CALLS, SENSITIVITY_CLASSES, Registry, RegistryError
@@ -84,10 +92,16 @@ class ShieldRun:
     run_id: str = field(default_factory=lambda: uuid.uuid4().hex[:12])
     taint: list[dict[str, Any]] = field(default_factory=list)  # [{"source", "call_id", "flags"}], in order
     calls: int = 0
+    private: inspection_.PrivateIndex = field(default_factory=inspection_.PrivateIndex, repr=False)
 
     def __post_init__(self) -> None:
         if self.sensitivity not in SENSITIVITY_CLASSES:
             raise ValueError(f"a run's sensitivity is one of {', '.join(SENSITIVITY_CLASSES)}")
+
+    def hold_private(self, *texts: str) -> None:
+        """§3.4: LOCAL_ONLY content and memory entries this run holds. Kept in memory for inspection, never traced."""
+        for t in texts:
+            self.private.add(t)
 
     @property
     def tainted(self) -> bool:
@@ -152,8 +166,11 @@ class _Connection:
 class MCPShield:
     def __init__(self, registry: Registry, *, trace: TraceWriter | None = None, errlog: Any = None,
                  approver: Approver | None = None, clock: Callable[[], datetime] | None = None,
-                 listed_hosts: set[str] | None = None) -> None:
+                 listed_hosts: set[str] | None = None, canaries: Iterable[str] = ()) -> None:
         self.registry = registry
+        self._canaries = tuple(canaries)  # §3.4: planted values; a call carrying one is an unapprovable deny
+        if any(not isinstance(c, str) or len(c) < inspection_.CANARY_MIN for c in self._canaries):
+            raise ValueError(f"a canary is a string of at least {inspection_.CANARY_MIN} characters")
         self._listed_hosts = listed_hosts  # None: egress.toml's destinations (for the unlisted-url flag)
         self.trace = trace
         self._errlog = errlog
@@ -290,8 +307,12 @@ class MCPShield:
         return ShieldRefusal(f"{qname}: {reason}")
 
     def _authorize(self, qname: str, record: dict[str, Any], arguments: dict[str, Any], run: ShieldRun) -> dict[str, Any]:
-        """Steps 2, 3 and 5 of §3.2's order (4, inspection, is slice 4). Returns the decision's trace fields; raises
-        ShieldRefusal on a deny."""
+        """Steps 2 to 5 of §3.2's order. Returns the decision's trace fields; raises ShieldRefusal on a deny.
+
+        Everything is computed before the gate decides, because the gate-kind findings (probation, gate-policy
+        violations, inspection's personal and volume hits, taint) are what raise the tier it sees. The denies are
+        then taken in the spec's order, so the first deny wins: the gate (2), constraints (3), inspection (4).
+        All of them come before any approval is requested."""
         sensitivity = run.sensitivity
         pol = record.get("policy") or {}
         now = self.clock()
@@ -299,19 +320,32 @@ class MCPShield:
         violations = constraints_.check(pol.get("constraints", {}), arguments)
         gate_violations = violations if pol.get("on_violation") == "gate" else []
         tier = Tier(pol.get("tier", "irreversible"))
-        tainted = run.tainted and outward_capable(self.registry.server(record["server"]), tier)  # D4
-        effective = Tier.IRREVERSIBLE if (probation or gate_violations or tainted) else tier
+        outward = outward_capable(self.registry.server(record["server"]), tier)
+        broken = {v["argument"] for v in violations}
+        pinned = [a for a, rules in pol.get("constraints", {}).items()
+                  if a not in broken and {"enum", "fixed", "pattern"} & set(rules)]  # the owner allowed these values
+        hits = inspection_.inspect(arguments, canaries=self._canaries, private=run.private, outward=outward,
+                                   cap=pol.get("max_argument_bytes", inspection_.DEFAULT_ARGUMENT_CAP),
+                                   policy_allowed=pinned)  # step 4 (§3.4)
+        deny_hits = [h for h in hits if h.kind in inspection_.DENY_KINDS]
+        gate_hits = [h for h in hits if h.kind in inspection_.GATE_KINDS]
+        tainted = run.tainted and outward  # D4
+        effective = Tier.IRREVERSIBLE if (probation or gate_violations or gate_hits or tainted) else tier
         spec = ToolSpec(qname, effective, frozenset(pol.get("sensitivity", ["API_OK"])), (f"mcp:{record['server']}",))
         decision = PermissionGate({qname: spec}, trace=self.trace).decide(qname, sensitivity)
         fields = {"tier": tier.value, "effective_tier": effective.value, "sensitivity_class": sensitivity,
                   "gate": decision.outcome.value, "probation": probation,
                   "constraint_violations": violations,  # argument names and rules, never values
+                  "inspection": [h.as_dict() for h in hits],  # kind, path, rule: never values (§3.4)
                   "taint": {**run.taint_state(), "gated": tainted}}
         if decision.outcome is Outcome.DENY:
             raise self._deny(qname, record, f"gate: {decision.reason}", **fields)
         if violations and not gate_violations:
             raise self._deny(qname, record, "argument constraints: " + ", ".join(
                 f"{v['argument']} ({v['rule']})" for v in violations), **fields)
+        if deny_hits:  # D7: unapprovable, so never put to the approver
+            raise self._deny(qname, record, "inspection: " + ", ".join(
+                f"{h.rule if h.kind != 'private' else 'private content'} in {h.path}" for h in deny_hits), **fields)
         if decision.outcome is Outcome.HALT_FOR_APPROVAL:
             reasons = []
             if tier is Tier.IRREVERSIBLE:
@@ -320,12 +354,14 @@ class MCPShield:
                 p = record["probation"]
                 reasons.append(f"on probation (D2): {p['calls']} of {PROBATION_CALLS} calls, approved {p['since'][:10]}")
             reasons += [f"argument {v['argument']} breaks {v['rule']}" for v in gate_violations]
+            reasons += [f"argument {h.path}: personal data ({h.rule}), value redacted" if h.kind == "personal"
+                        else f"arguments: {h.rule} (volume)" for h in gate_hits]  # D7: the field, not the value
             if tainted:  # the approval shows where the run's untrusted content came from (Threat 10)
                 reasons += [f"taint: {t['source']} (call {t['call_id']}, D4)"
                             + (f", flagged: {', '.join(t['flags'])}" if t["flags"] else "") for t in run.taint]
             request = {"tool": qname, "server": record["server"], "digest": record["digest"],
                        "arguments": sorted(arguments), "reasons": reasons, "sensitivity_class": sensitivity,
-                       "run": run.run_id}
+                       "run": run.run_id, "inspection": [h.as_dict() for h in gate_hits]}
             self._event("mcp_approval_requested", request)
             granted = bool(self.approver(request)) if self.approver is not None else False
             self._event("mcp_approval_answered", {"tool": qname, "granted": granted,
@@ -405,6 +441,8 @@ class MCPShield:
             self._event("mcp_result_withheld", {"tool": qname, "run": run.run_id, "call_id": call_id,
                                                 "result_sensitivity": sensitivity, "run_sensitivity": run.sensitivity})
             raise ResultWithheld(reason)
+        if sensitivity == "LOCAL_ONLY":  # §3.4: private content this run now holds
+            run.hold_private(handled.text)
         run.taint.append({"source": source, "call_id": call_id, "flags": handled.trace["flags"]})
         self._event("mcp_run_tainted", {**run.taint_state(), "source": source, "call_id": call_id,
                                         "flags": handled.trace["flags"]})

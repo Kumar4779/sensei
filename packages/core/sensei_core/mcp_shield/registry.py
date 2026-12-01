@@ -35,6 +35,9 @@ Slice 3 (#58), decision D10: the policy also carries `result_sensitivity`, the c
 assigned by the owner (never from anything the server claims about its output). The default is the most
 restrictive class, LOCAL_ONLY. It governs results coming back (results.py), not content going out: a stdio tool
 still accepts no LOCAL_ONLY content (`sensitivity`), whatever its results are.
+
+Slice 4 (#62), §3.4: the policy's `max_argument_bytes` is the tool's volume cap (default 16 KB): arguments over it
+gate the call (D7).
 """
 
 from __future__ import annotations
@@ -49,6 +52,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
+from sensei_core.mcp_shield.inspection import DEFAULT_ARGUMENT_CAP
 from sensei_core.private import append_private, private_dir, write_private
 
 DESCRIPTION_LIMIT = 1024  # D8
@@ -56,7 +60,7 @@ TIERS = ("read", "reversible", "irreversible")
 SENSITIVITY_CLASSES = ("API_OK", "LOCAL_ONLY")
 CONSTRAINT_RULES = ("enum", "pattern", "max_length", "path_roots", "allowed_hosts", "fixed")
 DEFAULT_POLICY = {"tier": "irreversible", "sensitivity": ["API_OK"], "constraints": {}, "on_violation": "deny",
-                  "result_sensitivity": "LOCAL_ONLY"}
+                  "result_sensitivity": "LOCAL_ONLY", "max_argument_bytes": DEFAULT_ARGUMENT_CAP}
 PROBATION_CALLS = 5  # D2
 PROBATION_DAYS = 7  # D2
 STATES = ("unreviewed", "approved", "changed", "revoked", "collision")
@@ -169,6 +173,9 @@ def validate_policy(policy: dict[str, Any]) -> dict[str, Any]:
         raise RegistryError(f"sensitivity must be a non-empty list of {', '.join(SENSITIVITY_CLASSES)}")
     if out["result_sensitivity"] not in SENSITIVITY_CLASSES:
         raise RegistryError(f"result_sensitivity must be one of {', '.join(SENSITIVITY_CLASSES)}")
+    cap = out["max_argument_bytes"]
+    if not isinstance(cap, int) or isinstance(cap, bool) or cap <= 0:
+        raise RegistryError("max_argument_bytes must be a positive integer")
     if out["on_violation"] not in ("deny", "gate"):
         raise RegistryError("on_violation must be deny or gate")
     if not isinstance(out["constraints"], dict):
