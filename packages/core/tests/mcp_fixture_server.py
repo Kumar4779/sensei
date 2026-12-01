@@ -1,6 +1,8 @@
 """A local fixture MCP server for MCPShield's tests (#54). Stdio only; no network.
 
-    python mcp_fixture_server.py --state STATE.json
+    python mcp_fixture_server.py --state STATE.json [--http PORT]
+
+With --http, it serves streamable HTTP on 127.0.0.1:PORT at /mcp (slice 5, #64) instead of stdio.
 
 STATE.json decides its behaviour, so the same command and arguments (the same pinned identity) can serve a changed
 definition on a later session: the rug-pull. Fields:
@@ -31,7 +33,9 @@ from mcp import types
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--state", required=True)
-state = json.loads(Path(ap.parse_args().state).read_text())
+ap.add_argument("--http", type=int, help="serve streamable HTTP on this loopback port instead of stdio")
+cli = ap.parse_args()
+state = json.loads(Path(cli.state).read_text())
 
 def received(tool: str, **args) -> None:
     """The server's own record of every call it received (slice 2's proof that a denied call never arrives)."""
@@ -154,4 +158,7 @@ if state.get("inspect"):  # slice 4 (#62): what goes out
         received("submit", payload=payload)
         return "submitted"
 
-server.run("stdio")
+if cli.http:
+    server.run("streamable-http", host="127.0.0.1", port=cli.http)
+else:
+    server.run("stdio")

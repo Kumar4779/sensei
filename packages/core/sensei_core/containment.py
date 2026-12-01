@@ -240,8 +240,11 @@ def check_egress(routes: dict[str, Route] | None = None, clients: dict[str, obje
 
 
 def check_mcp_servers(home: Path) -> ProbeResult:
-    """Pinned MCP servers. A stdio server is local code execution whose own network reach is unverified (no sandbox
-    in v1), so any is a warn naming each, with its pinned executable digest. None registered: skipped."""
+    """Pinned MCP servers, each named with its reach. A stdio server is local code execution whose own network
+    reach is unverified (no sandbox in v1): a warn, with its pinned executable digest. An HTTP server (#64) reaches
+    its origin, which egress must list for backend mcp:<id>: listed, it passes; unlisted, every connection is
+    refused, a warn. None registered: skipped."""
+    from sensei_core.egress import EgressPolicyError, load_egress_policy
     from sensei_core.mcp_shield.registry import Registry
 
     reg = Registry(home)
@@ -251,10 +254,22 @@ def check_mcp_servers(home: Path) -> ProbeResult:
         return ProbeResult("mcp_servers", "fail", f"MCP registry unreadable ({type(e).__name__})")
     if not servers:
         return ProbeResult("mcp_servers", "skipped", "no MCP servers registered")
-    listed = "; ".join(f"{sid} ({s['transport']}: {s['executable']} {s['executable_sha256'][:19]}…)"
-                       for sid, s in sorted(servers.items()))
-    return ProbeResult("mcp_servers", "warn", f"stdio MCP servers are local code execution, network reach "
-                                              f"unverified: {listed}")
+    try:
+        egress = load_egress_policy()
+    except (OSError, ValueError, EgressPolicyError):
+        egress = None
+    named, warn = [], False
+    for sid, s in sorted(servers.items()):
+        if s["transport"] == "http":
+            ok = egress is not None and egress.match(f"mcp:{sid}", s["url"]) is not None
+            warn |= not ok
+            named.append(f"{sid} (http: {s['origin']}, " + (f"egress-listed for mcp:{sid})" if ok else
+                         f"not in egress.toml for mcp:{sid}, so every connection is refused)"))
+        else:
+            warn = True
+            named.append(f"{sid} (stdio: {s['executable']} {s['executable_sha256'][:19]}…, local code execution, "
+                         "network reach unverified)")
+    return ProbeResult("mcp_servers", "warn" if warn else "pass", "MCP servers and their reach: " + "; ".join(named))
 
 
 # ---- d. kill state ----------------------------------------------------------------------

@@ -76,3 +76,15 @@ hosts = ["host.docker.internal"]
 # configured at all. Unset: no effect.
 [oidc_issuer]
 backend = "oidc"
+
+# ---- MCP servers over HTTP (MCPShield slice 5, #64) ----
+#
+# An HTTP MCP server's origin is a destination like any other, for backend "mcp:<server-id>" (the id it was pinned
+# under: python -m sensei_core.mcp_shield add-server ID --url URL). MCPShield checks it before every connection and
+# every redirect hop, and refuses an unlisted one before a byte is sent. A server off this machine must be https;
+# a loopback one is marked local. None is listed yet. Each is added here, in a reviewed change, like Kimi or Deepgram:
+#
+# [[destination]]
+# backend = "mcp:notes"
+# purpose = "MCP server 'notes': tool discovery and calls (MCPShield)"
+# url = "https://notes.example.com"
