@@ -340,7 +340,8 @@ def test_no_other_code_holds_a_raw_mcp_client_session():
         if f.parent.name == "mcp_shield" and f.name == "shield.py":
             continue
         text = f.read_text()
-        if re.search(r"\b(ClientSession|stdio_client|streamablehttp_client|sse_client)\b|from mcp import Client\b|mcp\.Client\(", text):
+        if re.search(r"\b(ClientSession|stdio_client|streamable_?http_client|sse_client|StreamableHTTPTransport)\b"
+                     r"|from mcp import Client\b|mcp\.Client\(", text):
             offenders.append(str(f.relative_to(CORE)))
     assert offenders == []
 

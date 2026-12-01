@@ -28,8 +28,8 @@ Slice 2 (#56), §3.2 and D2:
              asks) until the owner sets one. A stdio server's network reach is unverified (§3.6, D5), so no tool of
              one may accept LOCAL_ONLY content. A changed definition is a new tool, so its policy resets too.
   probation  D2: a newly approved tool's every call asks, until it has made 5 calls AND 7 days have passed since its
-             approval ("whichever is later"). Read-tier tools on loopback-only servers skip probation; v1 has none
-             (every server is stdio). Probation is persisted here, and graduation is recorded when it happens.
+             approval ("whichever is later"). Read-tier tools on loopback-only servers skip probation (from slice 5,
+             loopback HTTP servers; stdio servers never qualify). Probation is persisted here, and graduation is recorded when it happens.
 
 Slice 3 (#58), decision D10: the policy also carries `result_sensitivity`, the class of what the tool returns,
 assigned by the owner (never from anything the server claims about its output). The default is the most
@@ -38,6 +38,12 @@ still accepts no LOCAL_ONLY content (`sensitivity`), whatever its results are.
 
 Slice 4 (#62), §3.4: the policy's `max_argument_bytes` is the tool's volume cap (default 16 KB): arguments over it
 gate the call (D7).
+
+Slice 5 (#64), §3.6: HTTP servers. An HTTP server's identity is its pinned URL (and so its origin), plus, as for
+every server, the serverInfo it reports and its pinned tool definitions. There is no executable to digest: the
+origin is the identity, and it must be an egress.toml destination for backend `mcp:<id>` (checked by the shield
+before every connection). Re-pinning a different URL is a new server: every tool it exposes returns to review. A
+server on a loopback origin is `loopback_only`, so D2's exemption (read-tier tools skip probation) can apply.
 """
 
 from __future__ import annotations
@@ -249,6 +255,36 @@ class Registry:
                                              "replaced": replace})
         return record
 
+    def add_http_server(self, server_id: str, url: str, *, replace: bool = False) -> dict[str, Any]:
+        """Pin an HTTP server by its URL (§3.6). Its origin must also be an egress.toml destination for backend
+        mcp:<id>, which the shield checks before every connection, not here: listing it is a reviewed change."""
+        from sensei_core.egress import LOOPBACK_HOSTS, origin, safe_origin
+
+        if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,39}", server_id):
+            raise RegistryError("a server id is lowercase letters, digits and hyphens (up to 40)")
+        try:
+            scheme, host, _ = origin(url)
+        except ValueError as e:
+            raise RegistryError(f"server URL: {e}") from None
+        loopback = host in LOOPBACK_HOSTS
+        if scheme != "https" and not loopback:
+            raise RegistryError("an HTTP MCP server off this machine must be https")
+        with self._lock:
+            data = self.load()
+            if server_id in data["servers"] and not replace:
+                raise RegistryError(f"server {server_id!r} is already registered (use --replace to re-pin it)")
+            record = {"id": server_id, "transport": "http", "url": url, "origin": safe_origin(url),
+                      "loopback_only": loopback, "server_info": None, "pinned_at": _now()}
+            data["servers"][server_id] = record
+            if replace:  # a re-pinned identity is a new server: nothing it exposes stays approved
+                for t in data["tools"].values():
+                    if t["server"] == server_id and t["state"] == "approved":
+                        t["state"], t["changed_fields"] = "changed", ["server identity"]
+            self._save(data)
+        self.audit("mcp_server_registered", {"server": server_id, "transport": "http", "url": record["origin"],
+                                             "loopback_only": loopback, "replaced": replace})
+        return record
+
     def server(self, server_id: str) -> dict[str, Any]:
         s = self.load()["servers"].get(server_id)
         if s is None:
@@ -258,6 +294,8 @@ class Registry:
     def verify_identity(self, server_id: str) -> dict[str, Any]:
         """Before launching: the executable on disk must be the one pinned (D5). Raises on any mismatch."""
         s = self.server(server_id)
+        if s["transport"] == "http":
+            return s  # its identity is its origin, checked against egress by the shield before connecting
         exe = resolve_executable(s["command"])
         problems = []
         if str(exe) != s["executable"]:
@@ -351,7 +389,7 @@ class Registry:
                       "acknowledged": sorted(acknowledged or []), "changed_fields": []})
             t.setdefault("policy", dict(DEFAULT_POLICY))
             server = data["servers"][t["server"]]
-            skip = t["policy"]["tier"] == "read" and server.get("loopback_only", False)  # D2's exemption; none in v1
+            skip = t["policy"]["tier"] == "read" and server.get("loopback_only", False)  # D2's exemption (#64)
             t["probation"] = {"calls": 0, "since": approved_at, "graduated_at": approved_at if skip else None,
                               "skipped": skip}
             self._save(data)
@@ -374,8 +412,15 @@ class Registry:
                 raise RegistryError(f"{qname!r}: a {server['transport']} server's network reach is unverified (§3.6), "
                                     "so its tools can't accept LOCAL_ONLY content")
             t["policy"] = policy
+            p = t.get("probation")
+            exempt = (policy["tier"] == "read" and server.get("loopback_only", False) and p is not None
+                      and not p.get("graduated_at"))
+            if exempt:  # D2's exemption: a read-tier tool on a loopback-only server skips probation
+                p.update({"graduated_at": _now(), "skipped": True})
             self._save(data)
-        self.audit("mcp_tool_policy_set", {"tool": qname, "digest": t["digest"], "policy": policy, "by": by})
+        self.audit("mcp_tool_policy_set", {"tool": qname, "digest": t["digest"], "policy": policy, "by": by,
+                                           **({"probation": "skipped (D2: read tier, loopback-only server)"}
+                                              if exempt else {})})
         return t
 
     @staticmethod

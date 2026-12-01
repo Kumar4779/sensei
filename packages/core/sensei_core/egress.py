@@ -331,6 +331,29 @@ class EgressLog:
             line["redirect_from"] = redirect_from
         return self._append(line)
 
+    def record_exchange(self, *, backend: str, purpose: str, destination: str, host: str, method: str,
+                        request: bytes, status: int | None, response_bytes: int, redirect_to: str | None = None,
+                        error_class: str | None = None) -> dict[str, Any]:
+        """One HTTP exchange (MCPShield slice 5, #64: an HTTP MCP server's requests): origin, method, status, sizes
+        and a digest of the request body. Never a path, a query, a header or a payload."""
+        line: dict[str, Any] = {
+            "backend": backend,
+            "purpose": purpose,
+            "destination": destination,
+            "destination_host": host,
+            "method": method,
+            "status": status,
+            "request_bytes": len(request),
+            "response_bytes": response_bytes,
+            "request_sha256": bytes_digest(request),
+            "ok": error_class is None,
+        }
+        if redirect_to is not None:
+            line["redirect_to"] = redirect_to
+        if error_class is not None:
+            line["error_class"] = error_class
+        return self._append(line)
+
     def lines(self) -> list[dict[str, Any]]:
         if not self.path.is_file():
             return []
@@ -481,6 +504,52 @@ class EgressGuard:
                 self.inner.close()
 
         return GuardedTransport()
+
+    def httpx_async_transport(self, purpose: str, inner: Any = None) -> Any:
+        """An async httpx2 transport (the MCP SDK's HTTP layer, MCPShield slice 5) that checks every request before
+        `inner` (the network by default) sends it, and judges every redirect at its hop: a 3xx pointing to an
+        unlisted origin is refused there (logged "blocked", EgressBlocked), whether or not the client would follow
+        it. Every exchange, allowed or refused, is written to the egress log, loopback included."""
+        import httpx2
+
+        guard = self
+
+        class GuardedAsyncTransport(httpx2.AsyncBaseTransport):
+            def __init__(self) -> None:
+                self.inner = inner if inner is not None else httpx2.AsyncHTTPTransport()
+
+            async def handle_async_request(self, request: Any) -> Any:
+                url = str(request.url)
+                guard.check(url)  # before a byte is sent
+                try:
+                    body = bytes(request.content)
+                except Exception:  # noqa: BLE001  (a streamed body: its size isn't known here)
+                    body = b""
+                where = dict(backend=guard.backend, purpose=purpose, destination=safe_origin(url),
+                             host=request.url.host, method=request.method, request=body)
+                try:
+                    response = await self.inner.handle_async_request(request)
+                except Exception as e:
+                    guard.sink().record_exchange(**where, status=None, response_bytes=0,
+                                                 error_class=type(e).__name__)
+                    raise
+                size = int(response.headers.get("content-length", 0) or 0)  # streamed (SSE) responses: 0
+                location = response.headers.get("location") if response.status_code in REDIRECT_CODES else None
+                target = urllib.parse.urljoin(url, location) if location else None
+                guard.sink().record_exchange(**where, status=response.status_code, response_bytes=size,
+                                             redirect_to=safe_origin(target) if target else None)
+                if target is not None:
+                    try:
+                        guard.check(target, redirect_from=url)  # the hop, judged before anyone follows it
+                    except EgressBlocked:
+                        await response.aclose()
+                        raise
+                return response
+
+            async def aclose(self) -> None:
+                await self.inner.aclose()
+
+        return GuardedAsyncTransport()
 
 
 def bind_egress(client: object, log: EgressLog | None) -> None:

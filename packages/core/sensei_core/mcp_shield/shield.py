@@ -40,6 +40,13 @@ private content denies the call, before any approval is requested: no approver's
 and volume over the tool's cap gate it: like probation and taint, they raise the tier the gate sees, and join the
 one approval request, which names the field and the rule, never the value. Every hit is traced as
 {kind, path, rule}. Canaries are registered with the shield; private content is held by the run, in memory only.
+
+Slice 5 (#64), §3.6: HTTP servers, alongside stdio, and still only through this class. Before any connection, the
+server's origin must be an egress.toml destination for backend `mcp:<server-id>`: if it isn't, the egress guard
+refuses it (logged "blocked", EgressBlocked) and nothing is sent. The SDK's HTTP client runs over the guard's async
+transport, so every request and every redirect hop is checked and written to the egress log. A redirect to an
+unlisted origin is refused at its hop. Everything else (registry, policy, probation, results, taint, inspection)
+is the same for an HTTP tool as for a stdio one. Remote auth is deferred (§5): no credentials are sent.
 """
 
 from __future__ import annotations
@@ -57,11 +64,13 @@ from typing import Callable, Iterable
 
 from mcp import ClientSession, StdioServerParameters, types
 from mcp.client.stdio import stdio_client
+from mcp.client.streamable_http import streamable_http_client
 
 from sensei_core.mcp_shield import inspection as inspection_
 from sensei_core.mcp_shield import policy as constraints_
 from sensei_core.mcp_shield import results as results_
 from sensei_core.mcp_shield.registry import PROBATION_CALLS, SENSITIVITY_CLASSES, Registry, RegistryError
+from sensei_core.egress import EgressBlocked, EgressGuard, EgressLog, EgressPolicy
 from sensei_core.permissions import Outcome, PermissionGate, Tier, ToolSpec
 from sensei_core.trace import TraceWriter
 
@@ -147,6 +156,31 @@ class ToolResult:
         return out
 
 
+def _http(url: str, client: Any) -> Any:
+    """The SDK's streamable-HTTP client, yielding (read, write) like stdio_client."""
+    from contextlib import asynccontextmanager
+
+    @asynccontextmanager
+    async def streams() -> Any:
+        async with client:
+            async with streamable_http_client(url, http_client=client) as opened:
+                yield opened[0], opened[1]
+
+    return streams()
+
+
+def _egress_blocked(e: BaseException) -> EgressBlocked | None:
+    """The EgressBlocked inside `e` (the SDK may wrap a transport's exception in a group or a chain), or None."""
+    seen: list[BaseException] = [e]
+    while seen:
+        x = seen.pop()
+        if isinstance(x, EgressBlocked):
+            return x
+        seen += list(getattr(x, "exceptions", ()) or ())
+        seen += [c for c in (x.__cause__, x.__context__) if c is not None]
+    return None
+
+
 class _ShieldClientSession(ClientSession):
     """The SDK client session, declaring no sampling, elicitation or roots capability whatever callbacks it holds:
     the callbacks exist only to refuse and trace a server that asks anyway."""
@@ -166,8 +200,11 @@ class _Connection:
 class MCPShield:
     def __init__(self, registry: Registry, *, trace: TraceWriter | None = None, errlog: Any = None,
                  approver: Approver | None = None, clock: Callable[[], datetime] | None = None,
-                 listed_hosts: set[str] | None = None, canaries: Iterable[str] = ()) -> None:
+                 listed_hosts: set[str] | None = None, canaries: Iterable[str] = (),
+                 egress_policy: EgressPolicy | None = None, egress_log: EgressLog | None = None) -> None:
         self.registry = registry
+        self._egress_policy = egress_policy  # None: egress.toml (loaded, and pinned, on the first HTTP connection)
+        self._egress_log = egress_log  # None: <SENSEI_HOME>/egress.jsonl
         self._canaries = tuple(canaries)  # §3.4: planted values; a call carrying one is an unapprovable deny
         if any(not isinstance(c, str) or len(c) < inspection_.CANARY_MIN for c in self._canaries):
             raise ValueError(f"a canary is a string of at least {inspection_.CANARY_MIN} characters")
@@ -218,8 +255,8 @@ class MCPShield:
     # ---- connecting and discovery ----------------------------------------------------------------------
 
     def connect(self, server_id: str) -> list[dict[str, Any]]:
-        """Launch a registered stdio server after verifying its pinned identity, and run discovery. Returns the
-        registry events discovery caused."""
+        """Connect to a registered server after verifying its pinned identity (stdio: its executable; HTTP: its
+        origin, against egress), and run discovery. Returns the registry events discovery caused."""
         if server_id in self._conns:
             return self.discover(server_id)
         try:
@@ -227,16 +264,34 @@ class MCPShield:
         except RegistryError as e:
             self._event("mcp_shield_decision", {"server": server_id, "outcome": "deny", "reason": str(e)})
             raise ShieldRefusal(str(e)) from None
-        params = StdioServerParameters(command=record["executable"], args=record["args"],
-                                       env={k: v for k, v in os.environ.items() if k in ("PATH", "HOME", "SENSEI_HOME", "SENSEI_MEMORY_ROOT", "LANG")})
+        if record["transport"] == "http":
+            guard = EgressGuard(f"mcp:{server_id}", policy=self._egress_policy, log=self._egress_log)
+            try:
+                guard.check(record["url"])  # §3.6: before any connection; refused and logged if unlisted
+            except EgressBlocked as e:
+                self._event("mcp_shield_decision", {"server": server_id, "outcome": "deny", "reason": "egress blocked",
+                                                    "destination": e.destination})
+                raise ShieldRefusal(f"server {server_id!r}: {e}") from None
+            transport = guard.httpx_async_transport(f"MCP server {server_id} (MCPShield)")
+
+            def opened() -> Any:
+                import httpx2
+
+                client = httpx2.AsyncClient(transport=transport, timeout=httpx2.Timeout(CALL_TIMEOUT_S, read=300.0))
+                return _http(record["url"], client)
+        else:
+            params = StdioServerParameters(command=record["executable"], args=record["args"],
+                                           env={k: v for k, v in os.environ.items() if k in ("PATH", "HOME", "SENSEI_HOME", "SENSEI_MEMORY_ROOT", "LANG")})
+
+            def opened() -> Any:
+                return stdio_client(params, **({} if self._errlog is None else {"errlog": self._errlog}))
 
         ready: Future = Future()
 
         async def hold() -> None:
             closed = asyncio.Event()
-            kwargs = {} if self._errlog is None else {"errlog": self._errlog}
             try:
-                async with stdio_client(params, **kwargs) as (read, write):
+                async with opened() as (read, write):
                     async with _ShieldClientSession(
                             read, write, client_info=CLIENT_INFO,
                             sampling_callback=self._refuser(server_id, "sampling/createMessage"),
@@ -254,11 +309,16 @@ class MCPShield:
         try:
             session, closed = ready.result(CALL_TIMEOUT_S)
         except Exception as e:
+            blocked = _egress_blocked(e)
             self._event("mcp_shield_decision", {"server": server_id, "outcome": "deny",
-                                                "reason": f"couldn't start: {type(e).__name__}"})
-            raise ShieldRefusal(f"server {server_id!r} couldn't start: {type(e).__name__}: {e}") from None
+                                                "reason": "egress blocked" if blocked else f"couldn't start: {type(e).__name__}",
+                                                **({"destination": blocked.destination} if blocked else {})})
+            raise ShieldRefusal(f"server {server_id!r}: {blocked}" if blocked else
+                                f"server {server_id!r} couldn't start: {type(e).__name__}: {e}") from None
         self._conns[server_id] = _Connection(session, closed, task)
-        self._event("mcp_server_connected", {"server": server_id, "executable_sha256": record["executable_sha256"]})
+        self._event("mcp_server_connected", {"server": server_id, "transport": record["transport"],
+                                             **({"origin": record["origin"]} if record["transport"] == "http" else
+                                                {"executable_sha256": record["executable_sha256"]})})
         return self.discover(server_id)
 
     def discover(self, server_id: str) -> list[dict[str, Any]]:
@@ -415,7 +475,15 @@ class MCPShield:
         self._event("mcp_shield_decision", {"tool": qname, "outcome": "allow", "digest": record["digest"],
                                             "argument_keys": sorted(arguments), **fields})  # names, never values (§3.5)
         conn = self._conns[server_id]
-        result = self._run(conn.session.call_tool(name, arguments))
+        try:
+            result = self._run(conn.session.call_tool(name, arguments))
+        except Exception as e:
+            blocked = _egress_blocked(e)
+            if blocked is None:
+                raise
+            self._event("mcp_shield_decision", {"tool": qname, "outcome": "deny", "reason": "egress blocked",
+                                                "destination": blocked.destination, "digest": record["digest"]})
+            raise ShieldRefusal(f"{qname}: {blocked}") from None
         graduated = self.registry.record_call(qname, self.clock())
         if graduated is not None:
             self._event("mcp_tool_graduated", graduated)

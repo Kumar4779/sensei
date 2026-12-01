@@ -1,6 +1,9 @@
 """The owner's side of MCPShield's registry: approval is a Sensei-side act, never a server's or the model's.
 
     python -m sensei_core.mcp_shield add-server ID -- COMMAND [ARGS...]   pin a stdio server (command, args, digest)
+    python -m sensei_core.mcp_shield add-server ID --url URL              pin an HTTP server by its URL (§3.6; its
+                                                                          origin must also be an egress.toml
+                                                                          destination for backend mcp:ID)
     python -m sensei_core.mcp_shield discover ID                          connect, list its tools, record the diff
     python -m sensei_core.mcp_shield review [TOOL]                        what's pending, with lint findings
     python -m sensei_core.mcp_shield approve SERVER/TOOL [--ack CODE ...] approve the pinned definition (D9: every
@@ -41,8 +44,9 @@ def main(argv: list[str] | None = None) -> int:
         argv, command = argv[:i], argv[i + 1:]
     ap = argparse.ArgumentParser(prog="python -m sensei_core.mcp_shield", description="MCPShield's registry.")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    a = sub.add_parser("add-server", help="pin a stdio server: ID -- COMMAND [ARGS...]")
+    a = sub.add_parser("add-server", help="pin a stdio server (ID -- COMMAND [ARGS...]) or an HTTP one (ID --url URL)")
     a.add_argument("id")
+    a.add_argument("--url", help="an HTTP server's URL (slice 5)")
     a.add_argument("--replace", action="store_true", help="re-pin a changed server (its tools return to review)")
     d = sub.add_parser("discover", help="connect to a pinned server and record its tools")
     d.add_argument("id")
@@ -68,9 +72,14 @@ def main(argv: list[str] | None = None) -> int:
     reg = Registry(home())
     try:
         if args.cmd == "add-server":
-            if not command:
-                raise RegistryError("give the server's command after --")
-            print(json.dumps(reg.add_server(args.id, command[0], command[1:], replace=args.replace), indent=2))
+            if args.url and command:
+                raise RegistryError("give an HTTP server's --url, or a stdio server's command after --, not both")
+            if args.url:
+                print(json.dumps(reg.add_http_server(args.id, args.url, replace=args.replace), indent=2))
+            elif not command:
+                raise RegistryError("give the server's command after --, or --url for an HTTP server")
+            else:
+                print(json.dumps(reg.add_server(args.id, command[0], command[1:], replace=args.replace), indent=2))
         elif args.cmd == "discover":
             from sensei_core.mcp_shield.shield import MCPShield, ShieldRefusal
 
@@ -124,7 +133,8 @@ def main(argv: list[str] | None = None) -> int:
         else:
             data = reg.load()
             for sid, s in sorted(data["servers"].items()):
-                print(f"server {sid}: {s['transport']} {s['command']} {' '.join(s['args'])}  {s['executable_sha256']}")
+                print(f"server {sid}: http {s['url']}" if s["transport"] == "http" else
+                      f"server {sid}: {s['transport']} {s['command']} {' '.join(s['args'])}  {s['executable_sha256']}")
             for q, t in sorted(data["tools"].items()):
                 pol, prob = t.get("policy") or {}, t.get("probation") or {}
                 status = ("graduated" if prob.get("graduated_at") else f"probation {prob.get('calls', 0)}/5") if prob else ""

@@ -2057,3 +2057,80 @@ SenseiBench's isolation check covers the new module (83 to 84).
 - **In v1, private content only matters in `API_OK` runs.** A `LOCAL_ONLY` run's task is held as private, but the
   gate denies every stdio tool in a `LOCAL_ONLY` run first (§3.2). So the private detector only fires on `private=`
   content and admitted results in `API_OK` runs.
+
+## MCPShield slice 5: HTTP servers through egress enforcement (#64)
+
+This implements `specs/mcpshield.md` §5 slice 5 (§3.6). It also lands slice 1's deferred loopback-HTTP support.
+
+**The shield gains HTTP**, alongside stdio, and is still the only holder of a client session. The single-holder test
+now looks for the SDK's real HTTP client name (`streamable_http_client`, and `StreamableHTTPTransport`). Its old
+pattern, `streamablehttp_client`, would have missed a session opened outside the shield.
+
+**Origins are egress destinations** (§3.6):
+- **Pinning:** `add-server ID --url URL` pins an HTTP server. One off this machine must be https.
+- **Before any connection:** the URL's origin must be an `egress.toml` destination for backend `mcp:<ID>`. If it
+  isn't, the egress guard refuses it, with its usual typed refusal (`EgressBlocked`, logged `decision: blocked`).
+  The shield turns that into a traced deny, and no request is sent.
+- **Every request and every redirect hop** goes through a new async transport on core's `EgressGuard`
+  (`httpx_async_transport`, under the SDK's httpx2 client). The SDK itself won't follow a cross-origin redirect,
+  so the guard judges each 3xx at its hop: a `Location` on an unlisted origin is refused there, and logged.
+- **Logging:** every exchange, allowed or refused and loopback included, is written to the egress log
+  (`record_exchange`). Each line has the origin, method, status, request and response sizes, the target of a
+  redirect, and a SHA-256 of the request body, never a path, query, header or payload.
+- **egress.toml** gains a commented section for MCP servers. None is listed: each is a reviewed change.
+
+**HTTP server identity and change detection:**
+- **Identity:** an HTTP server is its pinned URL (and so its origin), plus, as for every server, the `serverInfo` it
+  reports and its pinned tool definitions. There's no executable to digest.
+- **Changed definitions:** discovery diffs each tool's definition digest, and `tools/list_changed` triggers the
+  same diff mid-session. A changed definition is a new, unapproved tool.
+- **A new server version:** a changed `serverInfo` version puts every tool from the server back in review.
+- **A new URL:** re-pinning a different URL (`--replace`) is a new server, and every approved tool returns to
+  review. Pinning a second URL without `--replace` is refused.
+- **What it can't see:** a server whose code changes behind the same origin, without changing its version or its
+  tool definitions.
+
+**Everything already built applies to HTTP tools unchanged:** registry pinning and approval (D1), policy and
+probation (D2), result sensitivity (D10), taint (D4) and argument inspection.
+- **Outward-capable:** an HTTP server, even on loopback, still counts as outward-capable. Its own reach is
+  unverified, so taint and the no-`LOCAL_ONLY` rule apply to it.
+- **D2's exemption** (a read-tier tool on a loopback-only server skips probation) now applies to loopback HTTP
+  servers. It also now applies when the owner sets the read tier after approval. Before, it was only checked at
+  approval, so it applied only if the owner had set the read tier before approving.
+
+**Posture:** the probe names every server and its reach.
+- **Stdio:** a warn (local code execution, network reach unverified).
+- **HTTP:** a pass when egress lists the origin for `mcp:<id>`. A warn when it doesn't, since every connection is
+  then refused.
+
+**Tests:** core 642 to 653 (`test_mcp_http.py`), loopback servers only. Each counting server records every request
+it receives.
+- **End to end over HTTP:** discovery, pinning (with an unapproved tool invisible), approval, a call through the
+  loop, and the result in its untrusted envelope. The egress log has every exchange, with no content.
+- **An unapproved HTTP tool** is invisible to the model, and refused if named.
+- **An unlisted origin** receives nothing: its own request count is zero. That includes an origin listed only for
+  another backend. The egress log has the `blocked` line, with 0 request bytes.
+- **A9's redirect:** a listed origin answers 307 to an unlisted one. The connection is refused at the hop. The
+  listed server counted one request and the unlisted one zero. The egress log has the 307 exchange (with
+  `redirect_to`) and the `blocked` line (with `redirect_from`).
+- **Inspection over HTTP:** a canary is denied with an approve-everything approver, and never arrives.
+- **Taint over HTTP:** after a result, an outward call is gated, the approval names `taint: mcp:web/get_note`, and
+  the denied call never arrives.
+- **D2 over HTTP:** a read-tier tool on the loopback HTTP server runs with no approver attached. A reversible one
+  still asks.
+- **Also:** re-pinning another URL returns tools to review; `https` is required off the machine; HTTP tools never
+  accept `LOCAL_ONLY`; the CLI's `--url`; the posture line; and the single-holder check.
+
+**The egress layer's known limits, carried as they are:**
+- **Hosts are matched by name, and DNS isn't pinned.** A listed host name whose DNS changes reaches a different
+  machine.
+- **Remote MCP auth is deferred** (§5), so no credentials are sent. A remote server's identity is its origin, as
+  TLS proves it for https.
+
+**Where the spec is silent, and how it's handled:**
+- **Allowed loopback exchanges are logged too.** egress.toml's convention is that allowed loopback calls (Ollama)
+  aren't logged, but §5 slice 5 requires every connection logged.
+- **Streamed responses log 0 response bytes.** That covers the SSE responses an MCP server streams; the transport
+  doesn't buffer them to count. Responses with a `Content-Length` log it.
+- **A redirect refused mid-call** (rather than at connect) is handled the same way: a traced deny and a refusal.
+  The tests exercise the connect-time hop only.

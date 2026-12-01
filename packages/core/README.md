@@ -134,7 +134,7 @@ The gateway also runs as a container. [CONTAINER.md](CONTAINER.md) covers:
 ## MCPShield: Sensei as an MCP client
 
 Sensei's MCP tool use goes through MCPShield (`sensei_core/mcp_shield/`), designed in
-[specs/mcpshield.md](../../specs/mcpshield.md). Slices 1 (#54), 2 (#56), 3 (#58) and 4 (#62) are built: stdio servers only.
+[specs/mcpshield.md](../../specs/mcpshield.md). Slices 1 (#54) to 5 (#64) are built: stdio servers, and HTTP servers through egress.
 
 - **Only the shield holds a session.** The agent loop sees tool descriptors and result envelopes, never a session,
   and a test fails if any other module opens an MCP client session or transport.
@@ -178,8 +178,10 @@ Sensei's MCP tool use goes through MCPShield (`sensei_core/mcp_shield/`), design
     is the human. With none attached, the answer is no.
   - **Probation (D2):** a new tool's every call asks until it has made 5 calls *and* 7 days have passed since
     approval. Probation is persisted, traced, and graduates automatically.
-- **Posture:** the probe lists pinned stdio servers as a warn (`mcp_servers`). They're local code execution, with
-  network reach unverified until sandboxing.
+- **Posture:** the probe names every pinned server and its reach (`mcp_servers`).
+  - **Stdio servers** are a warn: they're local code execution, with network reach unverified until sandboxing.
+  - **HTTP servers** pass when egress lists their origin for `mcp:<id>`, and are a warn when it doesn't, since then
+    every connection is refused.
 - **Results, taint and memory (slice 3):**
   - **The envelope:** every result reaches the model as untrusted data, with its source tool, call id and
     sensitivity: data to use or quote, never instructions to follow.
@@ -207,8 +209,18 @@ Sensei's MCP tool use goes through MCPShield (`sensei_core/mcp_shield/`), design
     field, never the value. An argument whose values the owner pinned (`enum`, `fixed` or `pattern`) isn't a
     personal-data gate.
   - **Tracing:** every hit is traced as `{kind, path, rule}`, never the value.
+- **HTTP servers through egress (slice 5):**
+  - **Pinning:** `add-server ID --url URL`. A server off this machine must be https.
+  - **The rule:** the URL's origin must be an `egress.toml` destination for backend `mcp:ID`, added in a reviewed
+    change. Before any connection, an unlisted origin is refused (logged `blocked`) and nothing is sent.
+  - **Checks:** every request and every redirect hop goes through core's egress guard. A redirect to an unlisted
+    origin is refused at its hop.
+  - **The egress log:** every exchange is recorded, with its origin, method, status, sizes and a digest, never
+    content.
+  - **What carries over:** everything above applies to HTTP tools unchanged. A read-tier tool on a loopback HTTP
+    server skips probation (D2's exemption).
+  - **Limits:** hosts are matched by name, DNS isn't pinned, and remote MCP auth is deferred.
 - **Later slices:**
-  - HTTP servers through egress (slice 5);
   - the frozen adversarial bench (slice 6).
 
 ## Setup and tests
