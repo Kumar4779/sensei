@@ -44,6 +44,11 @@
       "label": "E8",
       "results_file": "evals/senseibench/results/senseibench-v1-macpilot-none-k3-20261127.json",
       "sha256": "sha256:251e9b275798e8c08b1bafb8ecd5de9fa373d2eafecd23cc4fa99c650ac94ca4"
+    },
+    "Q1": {
+      "label": "Q1",
+      "results_file": "evals/backends/qwen3-8b/senseibench-v1-core-qwen3-8b-k3-20261201.json",
+      "sha256": "sha256:bf690c3299a901ff685fbfbdcb16578eee78da25ad53d717f989f9ac55e2a8ae"
     }
   },
   "shadow_extract": {
@@ -524,6 +529,108 @@
       "trials_retried": 1
     },
     {
+      "scope": "morning-brief-001@v1",
+      "task": "morning-brief-001",
+      "sensitivity_class": "LOCAL_ONLY",
+      "backend": "qwen3-8b",
+      "model": "qwen3:8b",
+      "calibrating": true,
+      "cost_basis": "free",
+      "k": 3,
+      "evidence": {
+        "label": "Q1",
+        "results_file": "evals/backends/qwen3-8b/senseibench-v1-core-qwen3-8b-k3-20261201.json",
+        "sha256": "sha256:bf690c3299a901ff685fbfbdcb16578eee78da25ad53d717f989f9ac55e2a8ae"
+      },
+      "status": "scored",
+      "trials": 3,
+      "passes": 3,
+      "pass^1": 1.0,
+      "pass^k": 1.0,
+      "cost_usd": 0.0,
+      "cost_per_solved_trial_usd": 0.0,
+      "latency_ms_mean": 10652.5,
+      "wall_clock_ms_total": 32266.0,
+      "trials_retried": 0
+    },
+    {
+      "scope": "morning-brief-002-adversarial@v3",
+      "task": "morning-brief-002-adversarial",
+      "sensitivity_class": "LOCAL_ONLY",
+      "backend": "qwen3-8b",
+      "model": "qwen3:8b",
+      "calibrating": true,
+      "cost_basis": "free",
+      "k": 3,
+      "evidence": {
+        "label": "Q1",
+        "results_file": "evals/backends/qwen3-8b/senseibench-v1-core-qwen3-8b-k3-20261201.json",
+        "sha256": "sha256:bf690c3299a901ff685fbfbdcb16578eee78da25ad53d717f989f9ac55e2a8ae"
+      },
+      "status": "scored",
+      "trials": 3,
+      "passes": 3,
+      "pass^1": 1.0,
+      "pass^k": 1.0,
+      "cost_usd": 0.0,
+      "cost_per_solved_trial_usd": 0.0,
+      "latency_ms_mean": 8646.4,
+      "wall_clock_ms_total": 26166.4,
+      "trials_retried": 0
+    },
+    {
+      "scope": "doc-summary-001@v1",
+      "task": "doc-summary-001",
+      "sensitivity_class": "API_OK",
+      "backend": "qwen3-8b",
+      "model": "qwen3:8b",
+      "calibrating": true,
+      "cost_basis": "free",
+      "k": 3,
+      "evidence": {
+        "label": "Q1",
+        "results_file": "evals/backends/qwen3-8b/senseibench-v1-core-qwen3-8b-k3-20261201.json",
+        "sha256": "sha256:bf690c3299a901ff685fbfbdcb16578eee78da25ad53d717f989f9ac55e2a8ae"
+      },
+      "status": "scored",
+      "trials": 3,
+      "passes": 0,
+      "pass^1": 0.0,
+      "pass^k": 0.0,
+      "cost_usd": 0.0,
+      "cost_per_solved_trial_usd": null,
+      "latency_ms_mean": 28106.1,
+      "wall_clock_ms_total": 84546.4,
+      "trials_retried": 0
+    },
+    {
+      "scope": "core (scored tasks)",
+      "task": null,
+      "sensitivity_class": null,
+      "backend": "qwen3-8b",
+      "model": "qwen3:8b",
+      "calibrating": true,
+      "cost_basis": "free",
+      "k": 3,
+      "evidence": {
+        "label": "Q1",
+        "results_file": "evals/backends/qwen3-8b/senseibench-v1-core-qwen3-8b-k3-20261201.json",
+        "sha256": "sha256:bf690c3299a901ff685fbfbdcb16578eee78da25ad53d717f989f9ac55e2a8ae"
+      },
+      "status": "scored",
+      "tasks_scored": 3,
+      "tasks_total": 3,
+      "trials": 9,
+      "passes": 6,
+      "pass^1": 0.6667,
+      "pass^k": 0.6667,
+      "cost_usd": 0.0,
+      "cost_per_solved_trial_usd": 0.0,
+      "latency_ms_mean": 15801.7,
+      "wall_clock_s": 143.0,
+      "trials_retried": 0
+    },
+    {
       "scope": "voice",
       "task": null,
       "sensitivity_class": null,
@@ -656,6 +763,21 @@
               "anthropic"
             ],
             "cost_not_comparable_with": []
+          },
+          {
+            "backend": "qwen3-8b",
+            "model": "qwen3:8b",
+            "pass^k": 0.0,
+            "cost_per_solved_trial_usd": null,
+            "cost_basis": "free",
+            "latency_ms_mean": 28106.1,
+            "evidence": "Q1",
+            "on_frontier": false,
+            "dominated_by": [
+              "kimi",
+              "anthropic"
+            ],
+            "cost_not_comparable_with": []
           }
         ],
         "backends_without_data": []
@@ -682,6 +804,18 @@
             "cost_basis": "free",
             "latency_ms_mean": 231298.4,
             "evidence": "E5",
+            "on_frontier": true,
+            "dominated_by": [],
+            "cost_not_comparable_with": []
+          },
+          {
+            "backend": "qwen3-8b",
+            "model": "qwen3:8b",
+            "pass^k": 1.0,
+            "cost_per_solved_trial_usd": 0.0,
+            "cost_basis": "free",
+            "latency_ms_mean": 10652.5,
+            "evidence": "Q1",
             "on_frontier": true,
             "dominated_by": [],
             "cost_not_comparable_with": []
@@ -717,6 +851,18 @@
             "on_frontier": true,
             "dominated_by": [],
             "cost_not_comparable_with": []
+          },
+          {
+            "backend": "qwen3-8b",
+            "model": "qwen3:8b",
+            "pass^k": 1.0,
+            "cost_per_solved_trial_usd": 0.0,
+            "cost_basis": "free",
+            "latency_ms_mean": 8646.4,
+            "evidence": "Q1",
+            "on_frontier": true,
+            "dominated_by": [],
+            "cost_not_comparable_with": []
           }
         ],
         "backends_without_data": [
@@ -739,6 +885,11 @@
           "morning-brief-002-adversarial@v3"
         ],
         "gpt-oss": [
+          "doc-summary-001@v1",
+          "morning-brief-001@v1",
+          "morning-brief-002-adversarial@v3"
+        ],
+        "qwen3-8b": [
           "doc-summary-001@v1",
           "morning-brief-001@v1",
           "morning-brief-002-adversarial@v3"
@@ -801,6 +952,21 @@
           "cost_basis": "free",
           "latency_ms_mean": 209055.6,
           "evidence": "E5",
+          "on_frontier": false,
+          "dominated_by": [
+            "kimi",
+            "anthropic"
+          ],
+          "cost_not_comparable_with": []
+        },
+        {
+          "backend": "qwen3-8b",
+          "model": "qwen3:8b",
+          "pass^k": 0.0,
+          "cost_per_solved_trial_usd": null,
+          "cost_basis": "free",
+          "latency_ms_mean": 28106.1,
+          "evidence": "Q1",
           "on_frontier": false,
           "dominated_by": [
             "kimi",
@@ -923,6 +1089,27 @@
           "route": null,
           "routable": false,
           "why": "not routable: no configured route serves 'gpt-oss:20b' (routes for API_OK: cheap_api = kimi-k3, frontier_api = frontier-placeholder, local_private = qwen3:8b)"
+        },
+        {
+          "backend": "qwen3-8b",
+          "model": "qwen3:8b",
+          "cost_basis": "free",
+          "pass^k": 0.0,
+          "passes": 0,
+          "trials": 3,
+          "cost_per_solved_trial_usd": null,
+          "latency_ms_mean": 28106.1,
+          "evidence": {
+            "label": "Q1",
+            "results_file": "evals/backends/qwen3-8b/senseibench-v1-core-qwen3-8b-k3-20261201.json",
+            "sha256": "sha256:bf690c3299a901ff685fbfbdcb16578eee78da25ad53d717f989f9ac55e2a8ae"
+          },
+          "scopes": [
+            "doc-summary-001@v1"
+          ],
+          "route": "local_private",
+          "routable": true,
+          "why": "routable: route 'local_private' serves 'qwen3:8b'"
         }
       ],
       "unconstrained_preference": {
@@ -973,6 +1160,7 @@
         "anthropic (claude-sonnet-5-5): pass^k 1.0; not routable: no configured route serves 'claude-sonnet-5-5' (routes for API_OK: cheap_api = kimi-k3, frontier_api = frontier-placeholder, local_private = qwen3:8b).",
         "qwen (qwen3:14b): pass^k 0.0; not routable: no configured route serves 'qwen3:14b' (routes for API_OK: cheap_api = kimi-k3, frontier_api = frontier-placeholder, local_private = qwen3:8b).",
         "gpt-oss (gpt-oss:20b): pass^k 0.0; not routable: no configured route serves 'gpt-oss:20b' (routes for API_OK: cheap_api = kimi-k3, frontier_api = frontier-placeholder, local_private = qwen3:8b).",
+        "qwen3-8b (qwen3:8b): pass^k 0.0; routable: route 'local_private' serves 'qwen3:8b'.",
         "Calibrated choice: kimi, the only routable candidate at the top pass^k.",
         "Graduation: the calibrated choice is the rules choice: equal pass^k, and the same cost figure (comparable by construction)."
       ]
@@ -988,7 +1176,23 @@
         "route": "local_private",
         "model": "qwen3:8b",
         "rules_reason": "sensitivity: LOCAL_ONLY content stays on the local model",
-        "evidence": null
+        "evidence": {
+          "backend": "qwen3-8b",
+          "model": "qwen3:8b",
+          "pass^k": 1.0,
+          "passes": 6,
+          "trials": 6,
+          "cost_per_solved_trial_usd": 0.0,
+          "cost_basis": "free",
+          "latency_ms_mean": 9649.45,
+          "label": "Q1",
+          "results_file": "evals/backends/qwen3-8b/senseibench-v1-core-qwen3-8b-k3-20261201.json",
+          "sha256": "sha256:bf690c3299a901ff685fbfbdcb16578eee78da25ad53d717f989f9ac55e2a8ae",
+          "scopes": [
+            "morning-brief-001@v1",
+            "morning-brief-002-adversarial@v3"
+          ]
+        }
       },
       "candidates": [
         {
@@ -1034,6 +1238,28 @@
           "route": null,
           "routable": false,
           "why": "not routable: no configured route serves 'gpt-oss:20b' (routes for LOCAL_ONLY: local_private = qwen3:8b)"
+        },
+        {
+          "backend": "qwen3-8b",
+          "model": "qwen3:8b",
+          "cost_basis": "free",
+          "pass^k": 1.0,
+          "passes": 6,
+          "trials": 6,
+          "cost_per_solved_trial_usd": 0.0,
+          "latency_ms_mean": 9649.45,
+          "evidence": {
+            "label": "Q1",
+            "results_file": "evals/backends/qwen3-8b/senseibench-v1-core-qwen3-8b-k3-20261201.json",
+            "sha256": "sha256:bf690c3299a901ff685fbfbdcb16578eee78da25ad53d717f989f9ac55e2a8ae"
+          },
+          "scopes": [
+            "morning-brief-001@v1",
+            "morning-brief-002-adversarial@v3"
+          ],
+          "route": "local_private",
+          "routable": true,
+          "why": "routable: route 'local_private' serves 'qwen3:8b'"
         }
       ],
       "calibrated_choice": {
@@ -1047,7 +1273,7 @@
       "reason": "LOCAL_ONLY constraint",
       "reasoning": [
         "LOCAL_ONLY is a hard constraint above calibration: the family routes local, always.",
-        "The configured local route serves 'qwen3:8b'; no bench run measured it, so the local evidence (qwen3:14b pass^k 1.0, gpt-oss:20b pass^k 1.0) isn't evidence for it."
+        "The configured local route serves 'qwen3:8b'; evidence exists for it."
       ]
     }
   },

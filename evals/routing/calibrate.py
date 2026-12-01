@@ -7,7 +7,9 @@ offline from the committed SenseiBench results files, with report.py's anti-drif
     python evals/routing/calibrate.py extract-shadow DIR   # once: the committed shadow-decision extract, from traces
 
 Evidence:
-  - calibration: evals/senseibench/results/ only (the files report.py reads). Never memory, prose or new runs.
+  - calibration: evals/senseibench/results/ (the files report.py reads), plus backend qualifications (#48): each
+    evals/backends/<backend>/qualification.json that is evidence-eligible names a senseibench-v1 results file,
+    labelled Q1, Q2, ... Never memory, prose or new runs. REPORT.md reads only the first set.
   - shadow agreement: shadow-decisions-20261127.jsonl, a committed extract of the shadow_decision events the
     existing shadow router logged (routes, families and the run's route->model map only: no prompt sizes, no content).
   - the routing table the verdicts are made against: packages/core/sensei_core/models.toml, as shipped.
@@ -47,6 +49,36 @@ BACKEND_NAMES = {"kimi1": "kimi (Slice 1)", "kimi": "kimi", "anthropic": "anthro
                  "gptoss": "gpt-oss"}
 LABELS = {"kimi1": "E1", "kimi": "E2", "anthropic": "E3", "qwen": "E4", "gptoss": "E5", "voice": "E6",
           "graphrag": "E7", "macpilot": "E8"}  # the report's evidence labels
+QUALIFICATIONS = ROOT / "evals" / "backends"
+
+
+def qualified_evidence(root: Path | None = None) -> dict[str, dict[str, str]]:
+    """#48: evidence-eligible backend qualifications, by name "q:<backend>": its results file and its label (Q1...).
+    Each is measured by the same SenseiBench core runner as the Slice 2 rows, against the same frozen manifest."""
+    out: dict[str, dict[str, str]] = {}
+    for i, f in enumerate(sorted((root or QUALIFICATIONS).glob("*/qualification.json")), 1):
+        q = json.loads(f.read_text(encoding="utf-8"))
+        if q.get("evidence_eligible"):
+            out[f"q:{q['backend']}"] = {"backend": q["backend"], "results_file": q["results_file"], "label": f"Q{i}"}
+    return out
+
+
+def evidence_files() -> dict[str, str]:
+    return {**report.FILES, **{n: q["results_file"] for n, q in qualified_evidence().items()}}
+
+
+def calibrating() -> tuple[str, ...]:
+    return CALIBRATING + tuple(qualified_evidence())
+
+
+def backend_name(name: str) -> str:
+    q = qualified_evidence().get(name)
+    return q["backend"] if q else BACKEND_NAMES[name]
+
+
+def label(name: str) -> str:
+    q = qualified_evidence().get(name)
+    return q["label"] if q else LABELS[name]
 
 # Routing families: the task_family names core's workflows run under, the bench tasks that measure them, and the
 # difficulty they route at (the code's, not a results file's: doc_summary.build_summary and brief.build_brief both
@@ -90,20 +122,20 @@ def per_solved(cost: Any, passes: int) -> float | None:
 
 
 def evidence(name: str) -> dict[str, str]:
-    rel = report.FILES[name]
-    return {"label": LABELS[name], "results_file": rel, "sha256": report.sha256(rel)}
+    rel = evidence_files()[name]
+    return {"label": label(name), "results_file": rel, "sha256": report.sha256(rel)}
 
 
 # ---------------------------------------------------------------- the calibration table
 
 def table_rows(data: dict[str, dict]) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
-    for name in ("kimi1", *CALIBRATING):
+    for name in ("kimi1", *calibrating()):
         d = data[name]
         fam, k = d["families"]["core"], d["run"]["k"]
         cost_basis = basis(d["spend"]["basis"])
         model = (fam.get("backend_detail") or {}).get("model") or fam["settings"]["model"]
-        common = {"backend": BACKEND_NAMES[name], "model": model, "calibrating": name in CALIBRATING,
+        common = {"backend": backend_name(name), "model": model, "calibrating": name in calibrating(),
                   "cost_basis": cost_basis, "k": k, "evidence": evidence(name)}
         for t in fam["tasks"]:
             row = {"scope": f"{t['id']}@v{t['version']}", "task": t["id"], "sensitivity_class": t["sensitivity"],
@@ -182,10 +214,10 @@ def pareto(rows: list[dict]) -> dict[str, Any]:
     scopes: dict[str, Any] = {}
     for scope in sorted({r["scope"] for r in cal}):
         pts = [r for r in cal if r["scope"] == scope]
-        missing = [BACKEND_NAMES[n] for n in CALIBRATING if BACKEND_NAMES[n] not in {r["backend"] for r in pts}]
+        missing = [backend_name(n) for n in calibrating() if backend_name(n) not in {r["backend"] for r in pts}]
         scopes[scope] = {**frontier(pts), "backends_without_data": missing}
-    per_backend = {BACKEND_NAMES[n]: sorted(r["scope"] for r in cal if r["backend"] == BACKEND_NAMES[n])
-                   for n in CALIBRATING}
+    per_backend = {backend_name(n): sorted(r["scope"] for r in cal if r["backend"] == backend_name(n))
+                   for n in calibrating()}
     common = sorted(set.intersection(*(set(v) for v in per_backend.values())))
     uneven = len({tuple(v) for v in per_backend.values()}) > 1
     overall = {
@@ -229,7 +261,7 @@ def graduate(rows: list[dict], routes: dict) -> dict[str, Any]:
         request = RouteRequest(sensitivity, spec["difficulty"])
         rules_route, rules_reason = Router._choose(request)
         rules_model = routes[rules_route].model
-        points = [p for b in CALIBRATING if (p := family_point(rows, BACKEND_NAMES[b], spec["tasks"]))]
+        points = [p for b in calibrating() if (p := family_point(rows, backend_name(b), spec["tasks"]))]
         steps: list[str] = []
         candidates = []
         for p in points:
@@ -400,9 +432,12 @@ def _count(items) -> dict[str, int]:
 # ---------------------------------------------------------------- outputs
 
 def build() -> dict[str, Any]:
-    data = {name: report.load(rel) for name, rel in report.FILES.items()}
+    data = {name: report.load(rel) for name, rel in evidence_files().items()}
     routes = load_models(MODELS)
     rows = table_rows(data)
+    measured = [r["model"] for r in rows if r["calibrating"] and r["task"] == "doc-summary-001"]
+    if len(measured) != len(set(measured)):
+        raise ValueError(f"a model is measured by more than one calibrating run: {sorted(measured)}")
     families = graduate(rows, routes)
     return {
         "calibration": "calibrated-v1",
@@ -410,7 +445,7 @@ def build() -> dict[str, Any]:
         "bench": "senseibench-v1",
         "manifest_sha256": data["qwen"]["manifest_sha256"],
         "generated_by": "evals/routing/calibrate.py (offline, from the committed results files; never by hand)",
-        "evidence": {LABELS[n]: evidence(n) for n in report.FILES},
+        "evidence": {label(n): evidence(n) for n in evidence_files()},
         "shadow_extract": {"file": str(SHADOW.relative_to(ROOT)), "sha256": report.sha256(str(SHADOW.relative_to(ROOT)))},
         "routing_table": {"file": str(MODELS.relative_to(ROOT)),
                           "routes": {n: r.model for n, r in sorted(routes.items())}},

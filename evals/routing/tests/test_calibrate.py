@@ -4,6 +4,8 @@ estimate against an actual, and never putting LOCAL_ONLY above its rule."""
 import json
 import shutil
 
+import pytest
+
 import calibrate
 import report
 
@@ -21,7 +23,8 @@ def test_the_committed_calibration_pareto_and_doc_match_the_evidence():
 
 
 def test_a_changed_results_file_makes_the_calibration_stale(tmp_path, monkeypatch):
-    for rel in [*report.FILES.values(), report.ABLATION, str(calibrate.SHADOW.relative_to(calibrate.ROOT))]:
+    for rel in [*calibrate.evidence_files().values(), report.ABLATION,
+                str(calibrate.SHADOW.relative_to(calibrate.ROOT))]:
         (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(report.ROOT / rel, tmp_path / rel)
     rel = report.FILES["kimi"]
@@ -41,7 +44,7 @@ def test_every_table_row_names_its_results_file_and_hash():
     cal = calibrate.build()
     for row in cal["table"]:
         ev = row["evidence"]
-        assert ev["results_file"] in report.FILES.values()
+        assert ev["results_file"] in calibrate.evidence_files().values()
         assert ev["sha256"] == report.sha256(ev["results_file"])
 
 
@@ -104,7 +107,8 @@ def test_local_only_families_never_graduate_and_their_choice_is_the_local_route(
 def test_a_candidate_is_routable_only_if_a_route_serves_exactly_its_model():
     entry = calibrate.build()["routing_families"]["doc_summary"]
     routable = {c["backend"]: c["routable"] for c in entry["candidates"]}
-    assert routable == {"kimi": True, "anthropic": False, "qwen": False, "gpt-oss": False}
+    # #48: the configured local model (qwen3-8b, Q1) is now measured, so it's a routable candidate. The rule is unchanged.
+    assert routable == {"kimi": True, "anthropic": False, "qwen": False, "gpt-oss": False, "qwen3-8b": True}
 
 
 def test_the_slice_1_run_corroborates_but_never_decides():
@@ -145,3 +149,50 @@ def test_the_routing_difficulty_matches_what_the_shadow_router_logged():
         fam = calibrate.routing_family(d["task_family"])
         if fam in calibrate.ROUTING_FAMILIES:
             assert d["difficulty"] == calibrate.ROUTING_FAMILIES[fam]["difficulty"]
+
+
+# ---- #48: backend qualifications are evidence; the criteria are unchanged --------------------------
+
+
+def test_a_qualified_backend_is_calibrating_evidence_with_its_own_label():
+    cal = calibrate.build()
+    q1 = [r for r in cal["table"] if r["evidence"]["label"] == "Q1"]
+    assert {r["backend"] for r in q1} == {"qwen3-8b"} and all(r["calibrating"] for r in q1)
+    assert all(r["evidence"]["results_file"].startswith("evals/backends/qwen3-8b/") for r in q1)
+    assert cal["evidence"]["Q1"]["results_file"].startswith("evals/backends/")
+
+
+def test_the_configured_local_model_now_backs_morning_briefs_rules_choice_and_the_verdict_holds():
+    mb = calibrate.build()["routing_families"]["morning_brief"]
+    assert mb["rules_choice"]["evidence"]["label"] == "Q1" and mb["rules_choice"]["evidence"]["pass^k"] == 1.0
+    assert mb["graduated"] is False and mb["reason"] == "LOCAL_ONLY constraint"  # the constraint, not the evidence
+    assert "evidence exists for it" in mb["reasoning"][1]
+
+
+def test_doc_summary_sees_the_configured_local_model_as_routable_and_keeps_its_choice():
+    ds = calibrate.build()["routing_families"]["doc_summary"]
+    local = [c for c in ds["candidates"] if c["model"] == "qwen3:8b"]
+    assert local and local[0]["routable"] and local[0]["route"] == "local_private" and local[0]["pass^k"] == 0.0
+    assert ds["calibrated_choice"]["route"] == "cheap_api" and ds["graduated"] is True
+
+
+def test_an_incomplete_qualification_is_not_evidence(tmp_path, monkeypatch):
+    home = tmp_path / "backends" / "half-run"
+    home.mkdir(parents=True)
+    (home / "qualification.json").write_text(json.dumps({"backend": "half-run", "evidence_eligible": False,
+                                                         "results_file": "nowhere.json"}))
+    monkeypatch.setattr(calibrate, "QUALIFICATIONS", tmp_path / "backends")
+    assert calibrate.qualified_evidence() == {}
+
+
+def test_a_model_measured_twice_is_refused_so_nothing_is_counted_twice(tmp_path, monkeypatch):
+    real = calibrate.qualified_evidence()
+    dup = {**real, "q:qwen3-14b-again": {"backend": "qwen3-14b-again", "label": "Q2",
+                                         "results_file": calibrate.report.FILES["qwen"]}}  # the Slice 2 qwen3:14b run
+    monkeypatch.setattr(calibrate, "qualified_evidence", lambda root=None: dup)
+    with pytest.raises(ValueError, match="more than one calibrating run"):
+        calibrate.build()
+
+
+def test_the_report_never_reads_qualifications():
+    assert not [f for f in calibrate.report.FILES.values() if "evals/backends" in f]
