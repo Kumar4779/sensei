@@ -1824,3 +1824,60 @@ id has no `_`). Caught on CI (Python 3.11), on PR #55.
 **Deviation:** the spec's slice 1 says "stdio and loopback HTTP". HTTP moves to slice 5, because the spec's own §3.6
 requires every HTTP server origin to be an egress destination, and that's slice 5's work. Shipping an HTTP path
 before then would bypass egress enforcement.
+
+## MCPShield slice 2: per-tool policy through the PermissionGate (#56)
+
+This implements `specs/mcpshield.md` §5 slice 2 (§3.2) and decision D2.
+
+**Policy in the registry:**
+- **What every tool carries:** an owner-set policy, recorded with its entry:
+  - a tier (`read`, `reversible` or `irreversible`);
+  - sensitivity classes;
+  - argument constraints (`enum`, `pattern`, `max_length`, `path_roots` resolved through symlinks,
+    `allowed_hosts` and `fixed`);
+  - whether a constraint violation denies or gates.
+- **Managing it:** `python -m sensei_core.mcp_shield set-policy`. It's validated and audited as
+  `mcp_tool_policy_set`.
+- **The default:** a tool is approved at `irreversible`, so every call asks until the owner says otherwise.
+- **Stdio and LOCAL_ONLY:** a stdio server's network reach is unverified (§3.6), so no MCP tool can accept
+  `LOCAL_ONLY` content in v1.
+- **Changed definitions:** a changed definition is a new tool, so its policy and probation reset.
+
+**One gate:** every call goes through core's existing `PermissionGate`, which is the only producer of
+`permission_decision` (a test checks). In §3.2's order, the first deny wins:
+1. registry state;
+2. the gate: tier and sensitivity against the run's class;
+3. constraints.
+
+- **Probation and gate-policy violations** raise the tier the gate sees to irreversible, so the gate itself halts
+  the call. That's no second decision point.
+- **One request:** every reason a call needs approval goes into a single request (Threat 8).
+- **The answer:** the injected approver is the human, as in MacPilot's Approver pattern. With none attached, the
+  answer is no.
+- **Denied calls never reach the server.** The fixture's own log shows it.
+
+**Probation (D2):** a newly approved tool's every call asks until it has made 5 calls AND 7 days have passed ("whichever
+is later"). It's persisted in the registry, traced (`mcp_tool_graduated`), and graduates automatically. Tests use an
+injected clock.
+
+**Tests:** core 573 to 595.
+- **The policy classes:**
+  - a free tool calls without a prompt;
+  - a gated tool honours approve and deny;
+  - a denied-class call is never executed nor offered for approval.
+- **Attacks:** A4 (another repository) and A11 (paths escaping the roots by `~`, `..`, a symlink, an absolute path
+  or a relative path) are denied.
+- **Probation:** both arms, and persistence.
+- **The gate:** it stays the sole producer of `permission_decision`.
+- **The Custodian's real tools** under policy: a `permission`-category proposal is denied by a constraint; a
+  `general` one goes through probation approval and lands pending.
+
+SenseiBench's isolation check covers the new module (81 to 82).
+
+**Where the spec is silent, and how it's handled** (not invented silently):
+- **Re-proposing a denied call** in the same run: each proposal is a new decision. No denial memory is carried
+  (MacPilot's #40 guard isn't pulled in).
+- **The default policy at approval:** `irreversible` and `API_OK`, the fail-safe choice.
+- **Probation across a policy change:** kept. Only a definition change resets it.
+- **What counts as a probation call:** only executed calls.
+- **D2's exemption** for read-tier tools on loopback-only servers is built, but no v1 server qualifies.

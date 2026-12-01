@@ -20,6 +20,16 @@ The rules:
   - D8: the model is shown at most DESCRIPTION_LIMIT characters of a description; a longer one is a lint finding.
   - D9: approving a tool with lint findings needs each finding acknowledged by its code, typed.
 Approval is a Sensei-side act (the CLI); nothing a server or the model sends can approve anything.
+
+Slice 2 (#56), §3.2 and D2:
+  policy     every tool's entry carries its policy: a tier (read | reversible | irreversible) and sensitivity classes,
+             both assigned by the owner (never from a server's annotations), argument constraints, and whether a
+             constraint violation denies or gates. A tool is approved with DEFAULT_POLICY (irreversible: every call
+             asks) until the owner sets one. A stdio server's network reach is unverified (§3.6, D5), so no tool of
+             one may accept LOCAL_ONLY content. A changed definition is a new tool, so its policy resets too.
+  probation  D2: a newly approved tool's every call asks, until it has made 5 calls AND 7 days have passed since its
+             approval ("whichever is later"). Read-tier tools on loopback-only servers skip probation; v1 has none
+             (every server is stdio). Probation is persisted here, and graduation is recorded when it happens.
 """
 
 from __future__ import annotations
@@ -30,13 +40,19 @@ import re
 import shutil
 import threading
 import unicodedata
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
 from sensei_core.private import append_private, private_dir, write_private
 
 DESCRIPTION_LIMIT = 1024  # D8
+TIERS = ("read", "reversible", "irreversible")
+SENSITIVITY_CLASSES = ("API_OK", "LOCAL_ONLY")
+CONSTRAINT_RULES = ("enum", "pattern", "max_length", "path_roots", "allowed_hosts", "fixed")
+DEFAULT_POLICY = {"tier": "irreversible", "sensitivity": ["API_OK"], "constraints": {}, "on_violation": "deny"}
+PROBATION_CALLS = 5  # D2
+PROBATION_DAYS = 7  # D2
 STATES = ("unreviewed", "approved", "changed", "revoked", "collision")
 REGISTRY_FILE = "registry.json"
 AUDIT_FILE = "audit.jsonl"
@@ -131,6 +147,39 @@ def lint(definition: dict[str, Any], other_tools: set[str]) -> list[dict[str, st
             if other != definition.get("name") and re.search(rf"\b{re.escape(other)}\b", text):
                 add("cross-tool", where, f"refers to another tool, {other!r}")
     return findings
+
+
+def validate_policy(policy: dict[str, Any]) -> dict[str, Any]:
+    """A complete, valid policy (missing keys take DEFAULT_POLICY's values), or RegistryError."""
+    if not isinstance(policy, dict):
+        raise RegistryError("a policy is a JSON object")
+    out = {**DEFAULT_POLICY, **policy}
+    if set(out) != set(DEFAULT_POLICY):
+        raise RegistryError(f"unknown policy keys: {sorted(set(out) - set(DEFAULT_POLICY))}")
+    if out["tier"] not in TIERS:
+        raise RegistryError(f"tier must be one of {', '.join(TIERS)}")
+    sens = out["sensitivity"]
+    if not isinstance(sens, list) or not sens or any(c not in SENSITIVITY_CLASSES for c in sens):
+        raise RegistryError(f"sensitivity must be a non-empty list of {', '.join(SENSITIVITY_CLASSES)}")
+    if out["on_violation"] not in ("deny", "gate"):
+        raise RegistryError("on_violation must be deny or gate")
+    if not isinstance(out["constraints"], dict):
+        raise RegistryError("constraints map argument names to rules")
+    for arg, rules in out["constraints"].items():
+        if not isinstance(rules, dict) or not rules or set(rules) - set(CONSTRAINT_RULES):
+            raise RegistryError(f"constraint on {arg!r}: rules must be some of {', '.join(CONSTRAINT_RULES)}")
+        if "pattern" in rules:
+            try:
+                re.compile(rules["pattern"])
+            except re.error as e:
+                raise RegistryError(f"constraint on {arg!r}: bad pattern ({e})") from None
+        for key in ("enum", "path_roots", "allowed_hosts"):
+            if key in rules and (not isinstance(rules[key], list) or not rules[key]):
+                raise RegistryError(f"constraint on {arg!r}: {key} must be a non-empty list")
+        if "max_length" in rules and (not isinstance(rules["max_length"], int) or rules["max_length"] < 0):
+            raise RegistryError(f"constraint on {arg!r}: max_length must be a non-negative integer")
+    out["sensitivity"] = sorted(set(sens))
+    return out
 
 
 class Registry:
@@ -245,7 +294,8 @@ class Registry:
                 if digest != record["digest"]:
                     fields = sorted(k for k in set(definition) | set(record["definition"])
                                     if definition.get(k) != record["definition"].get(k))
-                    record.update({"digest": digest, "definition": definition,
+                    record.pop("probation", None)  # a new tool: its probation starts again at approval
+                    record.update({"policy": dict(DEFAULT_POLICY), "digest": digest, "definition": definition,
                                    "shown_description": shown_description(definition.get("description")),
                                    "lint": lint(definition, names | set(bare_elsewhere)),
                                    "state": "collision" if collides else "changed", "changed_fields": fields})
@@ -281,11 +331,63 @@ class Registry:
             missing = [f["code"] for f in t["lint"] if f["code"] not in set(acknowledged or [])]
             if missing:  # D9: every finding acknowledged, by its code, typed
                 raise RegistryError(f"{qname!r} has lint findings to acknowledge first: {', '.join(missing)}")
-            t.update({"state": "approved", "approved_digest": t["digest"], "approved_at": _now(), "approved_by": by,
+            approved_at = _now()
+            t.update({"state": "approved", "approved_digest": t["digest"], "approved_at": approved_at, "approved_by": by,
                       "acknowledged": sorted(acknowledged or []), "changed_fields": []})
+            t.setdefault("policy", dict(DEFAULT_POLICY))
+            server = data["servers"][t["server"]]
+            skip = t["policy"]["tier"] == "read" and server.get("loopback_only", False)  # D2's exemption; none in v1
+            t["probation"] = {"calls": 0, "since": approved_at, "graduated_at": approved_at if skip else None,
+                              "skipped": skip}
             self._save(data)
-        self.audit("mcp_tool_approved", {"tool": qname, "digest": t["digest"], "acknowledged": t["acknowledged"]})
+        self.audit("mcp_tool_approved", {"tool": qname, "digest": t["digest"], "acknowledged": t["acknowledged"],
+                                         "policy": t["policy"], "probation": t["probation"]})
         return t
+
+    # ---- policy (§3.2) and probation (D2) -----------------------------------------------------------
+
+    def set_policy(self, qname: str, policy: dict[str, Any], *, by: str = "owner") -> dict[str, Any]:
+        """The owner sets a tool's policy. Validated, persisted and audited."""
+        policy = validate_policy(policy)
+        with self._lock:
+            data = self.load()
+            t = data["tools"].get(qname)
+            if t is None:
+                raise RegistryError(f"no tool {qname!r} has been discovered")
+            server = data["servers"][t["server"]]
+            if "LOCAL_ONLY" in policy["sensitivity"] and not server.get("offline_verified", False):
+                raise RegistryError(f"{qname!r}: a {server['transport']} server's network reach is unverified (§3.6), "
+                                    "so its tools can't accept LOCAL_ONLY content")
+            t["policy"] = policy
+            self._save(data)
+        self.audit("mcp_tool_policy_set", {"tool": qname, "digest": t["digest"], "policy": policy, "by": by})
+        return t
+
+    @staticmethod
+    def on_probation(t: dict[str, Any], now: datetime) -> bool:
+        p = t.get("probation")
+        if p is None or p.get("graduated_at"):
+            return False
+        return not (p["calls"] >= PROBATION_CALLS and now - datetime.fromisoformat(p["since"]) >= timedelta(days=PROBATION_DAYS))
+
+    def record_call(self, qname: str, now: datetime) -> dict[str, Any] | None:
+        """Count an executed call toward probation; graduate the tool when both thresholds have passed. Returns a
+        graduation event, or None."""
+        with self._lock:
+            data = self.load()
+            t = data["tools"][qname]
+            p = t.get("probation")
+            if p is None or p.get("graduated_at"):
+                return None
+            p["calls"] += 1
+            event = None
+            if not self.on_probation(t, now):
+                p["graduated_at"] = now.isoformat()
+                event = {"tool": qname, "calls": p["calls"], "since": p["since"], "graduated_at": p["graduated_at"]}
+            self._save(data)
+        if event:
+            self.audit("mcp_tool_graduated", event)
+        return event
 
     def revoke(self, qname: str) -> dict[str, Any]:
         with self._lock:

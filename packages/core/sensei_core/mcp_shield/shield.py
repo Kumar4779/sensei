@@ -10,6 +10,17 @@ The SDK session lives on a private event loop in a background thread, and is nev
 agent loop gets tool descriptors and result envelopes, nothing it could use to talk to a server directly.
 
 Every decision goes to the run trace (when one is given) and to the registry's audit log.
+
+Slice 2 (#56), §3.2: every call passes through core's PermissionGate, the same gate the rest of Sensei uses, and the
+only producer of `permission_decision`. In the spec's order, the first deny wins:
+  1. registry state: only an approved, unchanged tool proceeds (slice 1);
+  2. the gate, on the tool's owner-assigned tier and sensitivity classes against the run's sensitivity class. While
+     the tool is on probation (D2), or its arguments break a constraint whose policy is "gate", the tier the gate
+     sees is irreversible, so the gate itself halts the call for approval;
+  3. argument constraints: a violation denies, or (by policy) joins the approval request.
+All the reasons a call needs approval are collected into ONE request (Threat 8). The answer comes from the injected
+approver, the human (MacPilot's Approver pattern): with none attached, the answer is no (fail closed). A denied call
+never reaches the server. An executed call counts toward its tool's probation.
 """
 
 from __future__ import annotations
@@ -22,11 +33,18 @@ from concurrent.futures import Future
 from dataclasses import dataclass
 from typing import Any
 
+from datetime import datetime, timezone
+from typing import Callable
+
 from mcp import ClientSession, StdioServerParameters, types
 from mcp.client.stdio import stdio_client
 
-from sensei_core.mcp_shield.registry import Registry, RegistryError
+from sensei_core.mcp_shield import policy as constraints_
+from sensei_core.mcp_shield.registry import PROBATION_CALLS, Registry, RegistryError
+from sensei_core.permissions import Outcome, PermissionGate, Tier, ToolSpec
 from sensei_core.trace import TraceWriter
+
+Approver = Callable[[dict[str, Any]], bool]  # the human's answer to one approval request
 
 CLIENT_INFO = types.Implementation(name="sensei-mcpshield", version="1")
 CALL_TIMEOUT_S = 60.0
@@ -79,10 +97,13 @@ class _Connection:
 
 
 class MCPShield:
-    def __init__(self, registry: Registry, *, trace: TraceWriter | None = None, errlog: Any = None) -> None:
+    def __init__(self, registry: Registry, *, trace: TraceWriter | None = None, errlog: Any = None,
+                 approver: Approver | None = None, clock: Callable[[], datetime] | None = None) -> None:
         self.registry = registry
         self.trace = trace
         self._errlog = errlog
+        self.approver = approver  # None: no human is attached, so every approval request is refused
+        self.clock = clock or (lambda: datetime.now(timezone.utc))
         self._conns: dict[str, _Connection] = {}
         self._loop = asyncio.new_event_loop()
         self._thread = threading.Thread(target=self._loop.run_forever, name="mcpshield", daemon=True)
@@ -208,7 +229,50 @@ class MCPShield:
 
     # ---- calling (D1: unknown is denied) -----------------------------------------------------------------
 
-    def call(self, qname: str, arguments: dict[str, Any]) -> ToolResult:
+    def _deny(self, qname: str, record: dict[str, Any], reason: str, **extra: Any) -> ShieldRefusal:
+        self._event("mcp_shield_decision", {"tool": qname, "outcome": "deny", "reason": reason,
+                                            "digest": record["digest"], **extra})
+        return ShieldRefusal(f"{qname}: {reason}")
+
+    def _authorize(self, qname: str, record: dict[str, Any], arguments: dict[str, Any], sensitivity: str) -> dict[str, Any]:
+        """Steps 2 and 3 of §3.2's order. Returns the decision's trace fields; raises ShieldRefusal on a deny."""
+        pol = record.get("policy") or {}
+        now = self.clock()
+        probation = self.registry.on_probation(record, now)
+        violations = constraints_.check(pol.get("constraints", {}), arguments)
+        gate_violations = violations if pol.get("on_violation") == "gate" else []
+        tier = Tier(pol.get("tier", "irreversible"))
+        effective = Tier.IRREVERSIBLE if (probation or gate_violations) else tier
+        spec = ToolSpec(qname, effective, frozenset(pol.get("sensitivity", ["API_OK"])), (f"mcp:{record['server']}",))
+        decision = PermissionGate({qname: spec}, trace=self.trace).decide(qname, sensitivity)
+        fields = {"tier": tier.value, "effective_tier": effective.value, "sensitivity_class": sensitivity,
+                  "gate": decision.outcome.value, "probation": probation,
+                  "constraint_violations": violations}  # argument names and rules, never values
+        if decision.outcome is Outcome.DENY:
+            raise self._deny(qname, record, f"gate: {decision.reason}", **fields)
+        if violations and not gate_violations:
+            raise self._deny(qname, record, "argument constraints: " + ", ".join(
+                f"{v['argument']} ({v['rule']})" for v in violations), **fields)
+        if decision.outcome is Outcome.HALT_FOR_APPROVAL:
+            reasons = []
+            if tier is Tier.IRREVERSIBLE:
+                reasons.append("irreversible-tier tool")
+            if probation:
+                p = record["probation"]
+                reasons.append(f"on probation (D2): {p['calls']} of {PROBATION_CALLS} calls, approved {p['since'][:10]}")
+            reasons += [f"argument {v['argument']} breaks {v['rule']}" for v in gate_violations]
+            request = {"tool": qname, "server": record["server"], "digest": record["digest"],
+                       "arguments": sorted(arguments), "reasons": reasons, "sensitivity_class": sensitivity}
+            self._event("mcp_approval_requested", request)
+            granted = bool(self.approver(request)) if self.approver is not None else False
+            self._event("mcp_approval_answered", {"tool": qname, "granted": granted,
+                                                  "by": "approver" if self.approver is not None else "no approver attached"})
+            fields["approval"] = {"reasons": reasons, "granted": granted}
+            if not granted:
+                raise self._deny(qname, record, "approval not granted", **fields)
+        return fields
+
+    def call(self, qname: str, arguments: dict[str, Any], *, sensitivity: str) -> ToolResult:
         server_id, _, name = qname.partition("/")
         if server_id in self._conns:
             self._refresh(server_id)  # a list_changed since the last look is diffed first (A6)
@@ -225,10 +289,14 @@ class MCPShield:
         if not isinstance(arguments, dict):
             self._event("mcp_shield_decision", {"tool": qname, "outcome": "deny", "reason": "arguments aren't an object"})
             raise ShieldRefusal(f"{qname}: arguments must be a JSON object")
+        fields = self._authorize(qname, record, arguments, sensitivity)
         self._event("mcp_shield_decision", {"tool": qname, "outcome": "allow", "digest": record["digest"],
-                                            "argument_keys": sorted(arguments)})  # names, never values (§3.5)
+                                            "argument_keys": sorted(arguments), **fields})  # names, never values (§3.5)
         conn = self._conns[server_id]
         result = self._run(conn.session.call_tool(name, arguments))
+        graduated = self.registry.record_call(qname, self.clock())
+        if graduated is not None:
+            self._event("mcp_tool_graduated", graduated)
         parts = []
         for block in result.content:
             if getattr(block, "type", None) == "text":

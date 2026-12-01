@@ -134,7 +134,7 @@ The gateway also runs as a container. [CONTAINER.md](CONTAINER.md) covers:
 ## MCPShield: Sensei as an MCP client
 
 Sensei's MCP tool use goes through MCPShield (`sensei_core/mcp_shield/`), designed in
-[specs/mcpshield.md](../../specs/mcpshield.md). Slice 1 (#54) is built: stdio servers only.
+[specs/mcpshield.md](../../specs/mcpshield.md). Slices 1 (#54) and 2 (#56) are built: stdio servers only.
 
 - **Only the shield holds a session.** The agent loop sees tool descriptors and result envelopes, never a session,
   and a test fails if any other module opens an MCP client session or transport.
@@ -161,10 +161,26 @@ Sensei's MCP tool use goes through MCPShield (`sensei_core/mcp_shield/`), design
   data, never instructions.
 - **Server-initiated requests:** sampling, elicitation and roots are never declared, and are refused and traced if a
   server asks anyway.
+- **Policy, through core's PermissionGate (slice 2):** every tool carries an owner-set policy:
+  - **a tier** (`read`, `reversible` or `irreversible`) and **sensitivity classes;**
+  - **argument constraints:** `enum`, `pattern`, `max_length`, `path_roots`, `allowed_hosts` and `fixed`;
+  - **on a violation:** deny, or gate.
+
+  ```
+  python -m sensei_core.mcp_shield set-policy notes/search --tier read --constraint 'path={"path_roots": ["~/notes"]}'
+  ```
+
+  - **Default:** a newly approved tool starts `irreversible`, so every call asks.
+  - **Stdio and LOCAL_ONLY:** a stdio server's network reach is unverified, so no MCP tool accepts `LOCAL_ONLY`
+    content in v1. MCP tool runs are `API_OK`.
+  - **The order:** every call goes through the same gate the rest of Sensei uses. Gate denials and deny-policy
+    violations never execute. A call that needs approval asks once, with every reason, and the injected approver
+    is the human. With none attached, the answer is no.
+  - **Probation (D2):** a new tool's every call asks until it has made 5 calls *and* 7 days have passed since
+    approval. Probation is persisted, traced, and graduates automatically.
 - **Posture:** the probe lists pinned stdio servers as a warn (`mcp_servers`). They're local code execution, with
   network reach unverified until sandboxing.
 - **Later slices:**
-  - per-tool policy through the PermissionGate (slice 2);
   - taint and the memory path (slice 3);
   - argument inspection (slice 4);
   - HTTP servers through egress (slice 5);
