@@ -1490,3 +1490,56 @@ the Custodian's embedder, and the Anthropic SDK as its HTTP transport.
 - **Voice** (+5) and **demo** (+1): speech calls in the egress log.
 - **Test isolation:** each suite's `SENSEI_HOME` is pinned to a temp directory, so no test can write the real
   `~/.sensei` log.
+
+## Memory v1: the memory store in the agent loop (#44)
+
+**Before this slice:**
+- **The store** (Slice 6) was a file-backed `MemoryStore`, with owner-only files (Slice 33), provenance, write gating
+  (user statements active, tool content proposed, permission, money and trusted-contact facts awaiting
+  confirmation), a changelog, rollback and provable deletion.
+- **Retrieval** (Slice 21) was the Custodian's search: active entries only, over a derived local embedding index
+  with a keyword fallback.
+- **Inspection and deletion** were the gateway's `/memory/beliefs`, `/memory/pending`, `/memory/confirm` and
+  `DELETE /memory/{id}` endpoints.
+
+No run read from or wrote to any of it.
+
+**Added: wiring.**
+- **`run_memory.py` (`RunMemory`):** the existing store and the Custodian's search, wired for the loop.
+- **`Executor`:** gains `memory=` and `run_once(..., memory=True, remember=[...])`.
+- **The gateway:** `/run` uses memory, with a bounded `remember` list. `local_setup` gives its executor the store
+  at `<SENSEI_HOME>/memory`.
+- **The trace:** `memory_recall` records ids, categories and scores, never text. `memory_write` and
+  `memory_write_skipped` record the id, source, status and why.
+
+**Added: new construction**, small and needed by the wiring:
+- **The recall preamble:** recalled facts are labelled as facts, not instructions.
+- **`REMEMBER:` proposals:** parsed from the model's reply, capped at 3, de-duplicated, stored as proposed and
+  removed from the reply.
+- **`Executor.memory_disabled(reason)`:** used by `run_benchmark` for every trial.
+
+**The rules:**
+- **Local only:** recall only happens in LOCAL_ONLY runs, which the Router keeps on the local model. An API_OK run
+  never gets memory in its prompt, and its trace says the memory was withheld. Memory isn't an egress destination,
+  and egress enforcement is unchanged.
+- **Writes:** these happen only after a run completes. A failed run establishes nothing.
+- **The public demo:** unchanged, with no memory.
+- **SenseiBench and MacPilot:** their executors have no store, and core's `run_benchmark` disables memory even for
+  an executor that has one.
+
+**Tests:**
+- **Core** (+13):
+  - two runs, where a fact written in run 1 is recalled in run 2 and its id appears in run 2's trace;
+  - a model proposal not recalled until it's confirmed;
+  - a fact deleted through the gateway, then not recalled;
+  - an API_OK run withheld from memory;
+  - the store owner-only;
+  - a bench whose workflow asks for memory: nothing read, nothing written.
+- **SenseiBench** (+2): a fake run of every family leaves a planted store byte-identical, with no memory events.
+  The second test is the existing ground-truth isolation check, which now covers `run_memory.py` too.
+- **MacPilot** (+1): the planner on a memory-equipped executor neither reads nor writes, and the harness's executor
+  has no store.
+
+**Measured:** a local two-run smoke through the gateway's setup on `qwen3:14b`, with `nomic-embed-text`
+embeddings, $0. It wrote the fact in run 1 and recalled it in run 2 by embedding search (score 0.72). The answer
+used it, and nothing reached the egress log.

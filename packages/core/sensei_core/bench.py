@@ -330,7 +330,8 @@ def run_benchmark(
         raise BenchError(f"no workflow registered for task {task.id!r} v{task.version}")
     started = datetime.now(timezone.utc).isoformat()
     outcomes = []
-    with tempfile.TemporaryDirectory(prefix="senseibench-") as root:
+    # #44: no trial reads or writes memory, so trials stay independent and ground truth never reaches the store.
+    with executor.memory_disabled("bench"), tempfile.TemporaryDirectory(prefix="senseibench-") as root:
         for n in range(1, trials + 1):
             inp = prepare_trial(task, Path(root) / f"trial-{n}")
             cwd = os.getcwd()

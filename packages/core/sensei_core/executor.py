@@ -15,6 +15,7 @@ lengths (DESIGN.md Threat 4).
 
 from __future__ import annotations
 
+import dataclasses
 import math
 import threading
 import uuid
@@ -23,7 +24,7 @@ from collections import Counter
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Iterator
+from typing import TYPE_CHECKING, Iterator
 
 from sensei_core.config import Route, SpendCaps
 from sensei_core.egress import API_TIERS, EgressBlocked, EgressLog, bind_egress, destination_host, prompt_digest
@@ -37,6 +38,9 @@ from sensei_core.shadow import COST_BASIS as SHADOW_COST_BASIS
 from sensei_core.shadow import ShadowPolicy, est_input_cost
 from sensei_core.trace import TraceWriter, read_events
 from sensei_core.verifier import Check, VerificationReport, Verifier
+
+if TYPE_CHECKING:
+    from sensei_core.run_memory import RunMemory
 
 # Rough token estimate until real token counts arrive from clients.
 CHARS_PER_TOKEN = 4
@@ -135,6 +139,7 @@ class Executor:
         kill_switch: KillSwitch | None = None,
         runs: RunStore | None = None,
         calibrated: CalibratedPolicy | None = None,
+        memory: RunMemory | None = None,
     ) -> None:
         self._router = router
         self._clients = dict(clients)
@@ -157,6 +162,20 @@ class Executor:
         self.runs = runs  # Slice 31: crash-safe run records; None = no records (tests, library use)
         # Routing Slice 1 (#34): per-family calibrated routing. None = the rules decide everywhere (the default).
         self.calibrated = calibrated
+        # #44: the memory store, wired into runs that ask for it (run_once(memory=True)). None = no memory
+        # (the default: benches, the demo, library use). Off for the duration of memory_disabled().
+        self.memory = memory
+        self._memory_off: str | None = None
+
+    @contextmanager
+    def memory_disabled(self, reason: str) -> Iterator[None]:
+        """No run inside reads or writes memory, whatever it asks for (a bench: trials stay independent, and
+        eval ground truth never reaches the store). Each run that asked is traced as memory_disabled."""
+        previous, self._memory_off = self._memory_off, reason
+        try:
+            yield
+        finally:
+            self._memory_off = previous
 
     @property
     def routes(self) -> dict[str, Route]:
@@ -315,10 +334,69 @@ class Executor:
         max_cost_usd: float | None = None,
         max_retries: int = 1,
         checks: list[Check] | None = None,
+        memory: bool = False,
+        remember: list[str] | None = None,
     ) -> RunResult:
+        """One run. memory=True (#44): recall relevant memories into it first, and keep what it established
+        after (`remember`: facts the user asked to keep; plus any the model proposes). See run_memory.py."""
         with self.run_scope():
-            return self._run_once(prompt, sensitivity_class, difficulty, max_cost_usd=max_cost_usd,
-                                  max_retries=max_retries, checks=checks)
+            use = self._memory_for_run(memory or bool(remember), sensitivity_class)
+            proposing = False
+            if use is not None and sensitivity_class == "LOCAL_ONLY":
+                prompt, proposing = self._recall(use, prompt), True
+            result = self._run_once(prompt, sensitivity_class, difficulty, max_cost_usd=max_cost_usd,
+                                    max_retries=max_retries, checks=checks)
+            if use is not None:
+                result = self._remember(use, result, remember or [], proposing)
+            return result
+
+    # ---- #44: memory in the loop ------------------------------------------------------------------
+
+    def _memory_for_run(self, wanted: bool, sensitivity_class: str) -> RunMemory | None:
+        if not wanted:
+            return None
+        if self._memory_off is not None:
+            self._event("memory_disabled", {"reason": self._memory_off})
+            return None
+        if self.memory is None:
+            self._event("memory_unavailable", {"reason": "no memory store configured"})
+            return None
+        if sensitivity_class != "LOCAL_ONLY":
+            # Memory is local: never added to a prompt that could leave the machine.
+            self._event("memory_recall", {"withheld": True, "recalled": 0,
+                                          "reason": f"{sensitivity_class} run may leave the machine"})
+        return self.memory
+
+    def _recall(self, memory: RunMemory, prompt: str) -> str:
+        mode, recalled = memory.recall(prompt)
+        self._event("memory_recall", {"withheld": False, "mode": mode, "query_chars": len(prompt),
+                                      "recalled": len(recalled), "entries": [r.traced() for r in recalled]})
+        return memory.preamble(recalled) + prompt
+
+    def _remember(self, memory: RunMemory, result: RunResult, remember: list[str], proposing: bool) -> RunResult:
+        run_id = getattr(self._scope, "run_id", None)
+        writes: list[tuple[str, str]] = [(fact, "user") for fact in remember]
+        if proposing:
+            cleaned, proposed = memory.proposals(result.response)
+            writes += [(fact, "model") for fact in proposed]
+            if cleaned != result.response:
+                result = dataclasses.replace(result, response=cleaned)
+        for fact, who in writes:
+            known = memory.existing(fact)
+            if known is not None:
+                self._event("memory_write_skipped", {"entry_id": known["id"], "status": known["status"],
+                                                     "why": "already in memory"})
+                continue
+            if who == "user":
+                entry = memory.store.write(fact, origin=f"user statement (run {run_id})")
+                why = "the user asked Sensei to remember it"
+            else:
+                entry = memory.store.propose(fact, origin=f"model reply (run {run_id})")
+                why = "the model proposed it (REMEMBER); not recalled until the user confirms it"
+            self._event("memory_write", {"entry_id": entry["id"], "source": entry["source"],
+                                         "status": entry["status"], "category": entry["category"],
+                                         "fact_chars": len(fact), "why": why})
+        return result
 
     def _run_once(
         self,

@@ -163,3 +163,33 @@ def test_unknown_backend_and_bad_k_are_refused(tmp_path):
         sb.run(["voice"], "gpt", 3, max_usd=1, home=tmp_path)
     with pytest.raises(ValueError):
         sb.run(["voice"], "fake", 0, max_usd=1, home=tmp_path)
+
+
+# #44: SenseiBench trials are independent of memory
+
+
+def test_senseibench_runs_neither_read_nor_write_memory(tmp_path):
+    """A planted personal fact in the run's Sensei home is never recalled into a trial, and nothing a trial sees
+    (ground truth included) is written to the store: the runner's executors have no memory at all."""
+    import json as _json
+
+    from sensei_core.memory import MemoryStore
+
+    home = tmp_path / "home"
+    store = MemoryStore(home / "memory")
+    store.write("The user's dentist is Dr. Okafor")
+    before = {p.relative_to(home).as_posix(): p.read_bytes() for p in (home / "memory").rglob("*") if p.is_file()}
+
+    executor, _, _, fake = sb._core_executor("fake", home, None, None)
+    assert executor.memory is None
+    sb.run(list(sb.FAMILIES), "fake", 1, max_usd=0.50, home=home)
+
+    after = {p.relative_to(home).as_posix(): p.read_bytes() for p in (home / "memory").rglob("*") if p.is_file()}
+    assert after == before
+    for trace in home.rglob("*.jsonl"):
+        if "memory" in trace.parts:
+            continue
+        for line in trace.read_text(encoding="utf-8").splitlines():
+            event = _json.loads(line)
+            assert not str(event.get("event_type", "")).startswith("memory_"), trace
+            assert "Okafor" not in line

@@ -123,6 +123,11 @@ evals/               SenseiBench tasks, checkers and published results
 - **Memory is inspectable files.** Writes are gated, provenance is recorded,
   deletion is provable, and the store is shared with MCP clients through the
   Custodian, which can propose entries but never activate them.
+- **Runs remember, visibly.** A gateway run recalls relevant memories at its
+  start and keeps what it established at its end, and both are traced. Recall
+  only happens in LOCAL_ONLY runs, so memory never leaves the machine. Benches
+  and the public demo get no memory. See
+  [core's memory in runs](packages/core/README.md#memory-in-runs).
 
 The full design, including the threat model and eval design, is in
 [DESIGN.md](DESIGN.md). The engineering bar every component must meet is in

@@ -30,7 +30,7 @@ import os
 import sys
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, Header, Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
@@ -44,6 +44,7 @@ from sensei_core.executor import BudgetExceeded, Executor, LoopDetected, SpendCa
 from sensei_core.killswitch import KILL_FILE, KillSwitch, KillSwitchEngaged
 from sensei_core.ledger import CostLedger
 from sensei_core.memory import MemoryStore
+from sensei_core.run_memory import MAX_FACT_CHARS, RunMemory
 from sensei_core.resume import resume_run
 from sensei_core.runs import ResumeDiverged, RunNotResumable, RunStore
 from sensei_core.workflows import BRIEF_FAMILY, run_brief_workflow
@@ -70,6 +71,8 @@ class RunRequest(BaseModel):
     sensitivity_class: Literal["API_OK", "LOCAL_ONLY"]
     difficulty: Literal["simple", "standard", "hard"]
     max_cost_usd: float | None = Field(default=None, ge=0)
+    # #44: facts the user asks Sensei to keep, written to memory if the run completes.
+    remember: list[Annotated[str, Field(min_length=1, max_length=MAX_FACT_CHARS)]] = Field(default=[], max_length=5)
 
 
 class ConfirmRequest(BaseModel):
@@ -186,8 +189,10 @@ def create_app(
             return _error(503, "kill switch engaged")
         executor.manifests.verify()  # Slice 24: raises ManifestTamperError -> 500
         try:
+            # #44: the gateway's runs use memory (recall when LOCAL_ONLY; keep what the run established).
             result = executor.run_once(
-                body.prompt, body.sensitivity_class, body.difficulty, max_cost_usd=body.max_cost_usd
+                body.prompt, body.sensitivity_class, body.difficulty, max_cost_usd=body.max_cost_usd,
+                memory=True, remember=body.remember,
             )
         except (BudgetExceeded, LoopDetected, KillSwitchEngaged) as e:
             return _halt_response(e)
@@ -380,6 +385,7 @@ def local_setup(home: Path) -> tuple[Executor, TraceWriter, KillSwitch]:
         kill_switch=switch,
         runs=RunStore(home / "runs"),
         calibrated=CalibratedPolicy.load(),  # #34: None unless routing.toml enables a graduated family
+        memory=RunMemory.for_root(home / "memory"),  # #44: the store the /memory endpoints review
     )
     return executor, trace, switch
 
