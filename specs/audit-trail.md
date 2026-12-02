@@ -3,7 +3,8 @@
 
 Status: SPEC (#68), D1–D9 approved as recommended. Built: #70 covers §5 slice 1, the signing, checkpoints and
 receipts of slice 2, and slice 4's core and MCPShield wiring. #73 covers the rest of slice 2: the export and the
-standalone verifier. #75 is slice 3: the tamper bench, frozen and published (`evals/audit-trail/REPORT.md`). Still to
+standalone verifier. #75 is slice 3: the tamper bench, frozen and published (`evals/audit-trail/REPORT.md`). #77 fixes
+the verifier for its first run's two findings (T5, T10); the bench's current run passes. Still to
 come: MacPilot (slice 5).
 Done bar: the repository's standard. Every guarantee is enforced in code and tested. Every limit is stated here, not
 discovered later. The bench that measures it is frozen, scored deterministically, and published with its failures.

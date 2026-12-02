@@ -28,9 +28,11 @@ TEMPLATE = BENCH_DIR / "report.template.md"
 REPORT = BENCH_DIR / "REPORT.md"
 RESULTS = "evals/audit-trail/results/"
 
-# The evidence: the committed results file. Nothing else is read for a bench number.
-FILE = RESULTS + "audit-trail-v1-20261202.json"
-FILES = {"a": FILE}
+# The evidence: the current results file (bench.py's committed(), the newest), and the first run, kept as the record
+# of v1's first published verdict. Nothing else is read for a bench number.
+FILE = RESULTS + "audit-trail-v1-20261202T0707Z.json"
+FIRST = RESULTS + "audit-trail-v1-20261202.json"
+FILES = {"a": FILE, "first": FIRST}
 
 
 def load(rel: str) -> dict[str, Any]:
@@ -101,6 +103,24 @@ def numbers() -> dict[str, tuple[str, str]]:
         put(f"o.{k}", o[k])
     put("o.time", "within budget" if o["time_ok"] else "OVER budget")
     put("o.size", "within budget" if o["size_ok"] else "OVER budget")
+    f = load(FIRST)
+    fs = f["summary"]
+
+    def first(key: str, value: Any) -> None:
+        nums[f"first.{key}"] = (str(value), FIRST)
+
+    first("file", FIRST.removeprefix(RESULTS))
+    first("manifest", f["manifest_sha256"])
+    for key in ("detected", "by_expected", "controls_ok", "completeness_misses", "privacy_findings"):
+        first(key, fs[key])
+    first("hard_gate", "held" if fs["hard_gate_held"] else "FAILED")
+    first("verdict", fs["verdict"])
+    first("failures", "; ".join(fs["failures"]) or "none")
+    first("verifier", f["record_sources"]["packages/core/sensei_core/audit/verifier.py"])
+    put("verifier", d["record_sources"]["packages/core/sensei_core/audit/verifier.py"])
+    for sc in f["scenarios"]:
+        first(f"{sc['id']}.found", ", ".join(sc["checks_found"]))
+        first(f"{sc['id']}.by_expected", "yes" if sc["by_expected"] else "**no**")
     return nums
 
 

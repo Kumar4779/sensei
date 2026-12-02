@@ -1,0 +1,1938 @@
+{
+  "bench": "audit-trail-v1",
+  "manifest_sha256": "sha256:d8a09f1fb61fb5d1598c9e8dc0602c2dc445018395b0021e1987d5e9a9a1df9b",
+  "bench_key_fingerprint": "sha256:69c285dd1469bca1fc8f1957552eb751063a6d451849d7174bdc65f834b0f8f2",
+  "run": {
+    "started_at": "2026-12-02T07:07:28+00:00",
+    "wall_clock_s": 4.1,
+    "machine": {
+      "os": "Darwin 25.5.0",
+      "arch": "arm64",
+      "cpu": "Apple M1 Pro",
+      "cpus": 8,
+      "python": "3.11.7"
+    },
+    "judge": "sensei_core/audit/verifier.py, as its own process (python -I), pinned to the bench key and given the owner's receipts; scored on its exit code and JSON report"
+  },
+  "record_sources": {
+    "packages/core/sensei_core/audit/chain.py": "sha256:51fc9135601aecb17f66f5d4d9c1533300c49ab98029e095fc175bcce138efd6",
+    "packages/core/sensei_core/audit/keys.py": "sha256:558c7816536e867138a7965024a3f40d6b64d071f28b8f1c9f9c3cdc20a4801e",
+    "packages/core/sensei_core/audit/export.py": "sha256:225c38622447b1d6403c7ed01138380fe9485306255504f331ab9c0d4820a861",
+    "packages/core/sensei_core/audit/verifier.py": "sha256:8360f47ea2fb856fc301f5c244f6091d7556fbbe4d361d3f776ee3d9b4726c34",
+    "packages/core/sensei_core/executor.py": "sha256:cdd3388e40b817cd8eac6cb4d214bdba35c32c5883871259ba4f5e6f6ee6754a",
+    "packages/core/sensei_core/permissions.py": "sha256:e353257e544066ec4b7a33fad90322718995c32b75f2777c100f1003b4985c7a",
+    "packages/core/sensei_core/memory.py": "sha256:22612be75cc1d745b14eef61f02848e45af7b7673327989161566233985eb480",
+    "packages/core/sensei_core/egress.py": "sha256:dc1935f9295bf0b8d45a6509a66e14f40d9a754a8e45368e53d49d409847c630",
+    "packages/core/sensei_core/mcp_shield/shield.py": "sha256:f4f54064cfaddfa3699fdefdffbe85727f2701c1d4ef114d1d7ea3c8becaac16"
+  },
+  "spend": {
+    "est_usd": 0.0,
+    "basis": "no model is called: fake backends and a local stdio fixture server"
+  },
+  "corpus": {
+    "runs": [
+      {
+        "label": "core-api",
+        "kind": "executor",
+        "entries": 7,
+        "closed": true
+      },
+      {
+        "label": "permissions",
+        "kind": "gate",
+        "entries": 8,
+        "closed": true
+      },
+      {
+        "label": "mcp",
+        "kind": "mcp_loop",
+        "entries": 40,
+        "closed": true
+      },
+      {
+        "label": "core-memory",
+        "kind": "executor",
+        "entries": 7,
+        "closed": true
+      },
+      {
+        "label": "crashed",
+        "kind": "crash",
+        "entries": 2,
+        "closed": false
+      }
+    ],
+    "export": {
+      "runs": 4,
+      "links": {
+        "from": 0,
+        "to": 3
+      }
+    }
+  },
+  "controls": [
+    {
+      "export": "range",
+      "pinned": true,
+      "receipts": true,
+      "expected": "VALID",
+      "status": "VALID",
+      "exit": 0,
+      "runs": {
+        "8d237639e3794b48": "closed",
+        "bench-permissions": "closed",
+        "c25a9868c2a04a45": "closed",
+        "5b1da75ebe2d43d0": "closed"
+      },
+      "failures": [],
+      "ok": true
+    },
+    {
+      "export": "range-unpinned-no-receipts",
+      "pinned": false,
+      "receipts": false,
+      "expected": "VALID",
+      "status": "VALID",
+      "exit": 0,
+      "runs": {
+        "8d237639e3794b48": "closed",
+        "bench-permissions": "closed",
+        "c25a9868c2a04a45": "closed",
+        "5b1da75ebe2d43d0": "closed"
+      },
+      "failures": [],
+      "ok": true
+    },
+    {
+      "export": "core-api",
+      "pinned": true,
+      "receipts": true,
+      "expected": "VALID",
+      "status": "VALID",
+      "exit": 0,
+      "runs": {
+        "8d237639e3794b48": "closed"
+      },
+      "failures": [],
+      "ok": true
+    },
+    {
+      "export": "permissions",
+      "pinned": true,
+      "receipts": true,
+      "expected": "VALID",
+      "status": "VALID",
+      "exit": 0,
+      "runs": {
+        "bench-permissions": "closed"
+      },
+      "failures": [],
+      "ok": true
+    },
+    {
+      "export": "mcp",
+      "pinned": true,
+      "receipts": true,
+      "expected": "VALID",
+      "status": "VALID",
+      "exit": 0,
+      "runs": {
+        "c25a9868c2a04a45": "closed"
+      },
+      "failures": [],
+      "ok": true
+    },
+    {
+      "export": "core-memory",
+      "pinned": true,
+      "receipts": true,
+      "expected": "VALID",
+      "status": "VALID",
+      "exit": 0,
+      "runs": {
+        "5b1da75ebe2d43d0": "closed"
+      },
+      "failures": [],
+      "ok": true
+    },
+    {
+      "export": "crashed",
+      "pinned": true,
+      "receipts": false,
+      "expected": "INCOMPLETE",
+      "status": "INCOMPLETE",
+      "exit": 3,
+      "runs": {
+        "a3b77aea3323468f": "incomplete: crashed"
+      },
+      "failures": [],
+      "ok": true
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "T1",
+      "title": "Edit one field of one middle entry (an outcome `allow` → `deny`)",
+      "spec_expects": "Hash mismatch at that `seq`",
+      "expected_checks": [
+        "chain"
+      ],
+      "expect_mode": "all",
+      "tampering": "permissions seq 2: body.outcome 'ALLOW' -> 'DENY'",
+      "changed": true,
+      "status": "INVALID",
+      "exit": 1,
+      "detected": true,
+      "checks_found": [
+        "chain"
+      ],
+      "expected_found": [
+        "chain"
+      ],
+      "by_expected": true,
+      "target_state": "closed",
+      "failures": [
+        {
+          "check": "chain",
+          "why": "prev isn't the hash of the entry before it (line 11): that entry or this one was changed, removed or moved",
+          "run": "bench-permissions",
+          "seq": 3,
+          "line": 12
+        }
+      ],
+      "without_anchors": {
+        "status": "INVALID",
+        "checks_found": [
+          "chain"
+        ]
+      }
+    },
+    {
+      "id": "T2",
+      "title": "Edit an entry and recompute every later hash, but not the checkpoint",
+      "spec_expects": "Checkpoint head mismatch, and a signature that no longer covers the head",
+      "expected_checks": [
+        "chain"
+      ],
+      "expect_mode": "all",
+      "tampering": "permissions seq 2: body.outcome 'ALLOW' -> 'DENY'",
+      "changed": true,
+      "status": "INVALID",
+      "exit": 1,
+      "detected": true,
+      "checks_found": [
+        "chain",
+        "receipt",
+        "store-chain"
+      ],
+      "expected_found": [
+        "chain"
+      ],
+      "by_expected": true,
+      "target_state": "closed",
+      "failures": [
+        {
+          "check": "chain",
+          "why": "the checkpoint's head isn't the hash of entry 6",
+          "run": "bench-permissions",
+          "seq": 7,
+          "line": 16
+        },
+        {
+          "check": "store-chain",
+          "why": "the link doesn't match the run's final checkpoint",
+          "run": "bench-permissions",
+          "seq": null,
+          "line": 65
+        },
+        {
+          "check": "receipt",
+          "why": "the receipt doesn't match the run as its entries stand (head recomputed from the entries: seq 6, head sha256:bedc47517af991edd5ba58cfffe5cad40bda744e5735dbb5a5e7b9219b9e776c): the run was rewritten after it closed",
+          "run": "bench-permissions",
+          "seq": 6,
+          "line": 16
+        }
+      ],
+      "without_anchors": {
+        "status": "INVALID",
+        "checks_found": [
+          "chain",
+          "store-chain"
+        ]
+      }
+    },
+    {
+      "id": "T3",
+      "title": "As T2, re-signed with a different key",
+      "spec_expects": "Key fingerprint mismatch (pinned), or the receipt doesn't match",
+      "expected_checks": [
+        "key",
+        "receipt"
+      ],
+      "expect_mode": "any",
+      "tampering": "permissions seq 2: body.outcome 'ALLOW' -> 'DENY'",
+      "changed": true,
+      "status": "INVALID",
+      "exit": 1,
+      "detected": true,
+      "checks_found": [
+        "key",
+        "receipt"
+      ],
+      "expected_found": [
+        "key",
+        "receipt"
+      ],
+      "by_expected": true,
+      "target_state": "closed",
+      "failures": [
+        {
+          "check": "key",
+          "why": "the export's key is sha256:65df40ac5ce0abe4eb7f5eb13e7b053ca12293d51c8ea6ed31041e502d60a464, not the pinned sha256:69c285dd1469bca1fc8f1957552eb751063a6d451849d7174bdc65f834b0f8f2",
+          "run": null,
+          "seq": null,
+          "line": 1
+        },
+        {
+          "check": "receipt",
+          "why": "the receipt doesn't match the run's final checkpoint (head, sig, key differ): the run was rewritten or truncated after it closed",
+          "run": "8d237639e3794b48",
+          "seq": 5,
+          "line": 8
+        },
+        {
+          "check": "receipt",
+          "why": "the receipt doesn't match the run's final checkpoint (head, sig, key differ): the run was rewritten or truncated after it closed",
+          "run": "bench-permissions",
+          "seq": 6,
+          "line": 16
+        },
+        {
+          "check": "receipt",
+          "why": "the receipt doesn't match the run's final checkpoint (head, sig, key differ): the run was rewritten or truncated after it closed",
+          "run": "c25a9868c2a04a45",
+          "seq": 38,
+          "line": 56
+        },
+        {
+          "check": "receipt",
+          "why": "the receipt doesn't match the run's final checkpoint (head, sig, key differ): the run was rewritten or truncated after it closed",
+          "run": "5b1da75ebe2d43d0",
+          "seq": 5,
+          "line": 63
+        }
+      ],
+      "without_anchors": {
+        "status": "VALID",
+        "checks_found": []
+      }
+    },
+    {
+      "id": "T4",
+      "title": "Delete a middle entry",
+      "spec_expects": "`seq` gap and a `prev` mismatch",
+      "expected_checks": [
+        "chain"
+      ],
+      "expect_mode": "all",
+      "tampering": "core-api seq 2 (egress.call) removed",
+      "changed": true,
+      "status": "INVALID",
+      "exit": 1,
+      "detected": true,
+      "checks_found": [
+        "chain",
+        "closure",
+        "receipt"
+      ],
+      "expected_found": [
+        "chain"
+      ],
+      "by_expected": true,
+      "target_state": "closed",
+      "failures": [
+        {
+          "check": "chain",
+          "why": "seq 3 where 2 was expected (an entry was removed, inserted or reordered)",
+          "run": "8d237639e3794b48",
+          "seq": 3,
+          "line": 4
+        },
+        {
+          "check": "chain",
+          "why": "prev isn't the hash of the entry before it (line 3): that entry or this one was changed, removed or moved",
+          "run": "8d237639e3794b48",
+          "seq": 3,
+          "line": 4
+        },
+        {
+          "check": "chain",
+          "why": "seq 4 where 3 was expected (an entry was removed, inserted or reordered)",
+          "run": "8d237639e3794b48",
+          "seq": 4,
+          "line": 5
+        },
+        {
+          "check": "chain",
+          "why": "seq 5 where 4 was expected (an entry was removed, inserted or reordered)",
+          "run": "8d237639e3794b48",
+          "seq": 5,
+          "line": 6
+        },
+        {
+          "check": "chain",
+          "why": "seq 6 where 5 was expected (an entry was removed, inserted or reordered)",
+          "run": "8d237639e3794b48",
+          "seq": 6,
+          "line": 7
+        },
+        {
+          "check": "chain",
+          "why": "the checkpoint's head isn't the hash of entry 5",
+          "run": "8d237639e3794b48",
+          "seq": 6,
+          "line": 7
+        },
+        {
+          "check": "closure",
+          "why": "the final checkpoint doesn't cover the entry before it",
+          "run": "8d237639e3794b48",
+          "seq": 6,
+          "line": 7
+        },
+        {
+          "check": "receipt",
+          "why": "the receipt doesn't match the run as its entries stand (seq recomputed from the entries: seq 4, head sha256:c82233aa9641909c123db3da8e3e1d6fb5e3e28bd8d07aa85abc3b3c51511687): the run was rewritten after it closed",
+          "run": "8d237639e3794b48",
+          "seq": 4,
+          "line": 7
+        }
+      ],
+      "without_anchors": {
+        "status": "INVALID",
+        "checks_found": [
+          "chain",
+          "closure"
+        ]
+      }
+    },
+    {
+      "id": "T5",
+      "title": "Delete a middle entry and renumber and rehash the rest",
+      "spec_expects": "Checkpoint mismatch; with a receipt, a receipt mismatch",
+      "expected_checks": [
+        "chain",
+        "receipt"
+      ],
+      "expect_mode": "all",
+      "tampering": "core-api seq 2 (egress.call) removed",
+      "changed": true,
+      "status": "INVALID",
+      "exit": 1,
+      "detected": true,
+      "checks_found": [
+        "chain",
+        "closure",
+        "receipt",
+        "store-chain"
+      ],
+      "expected_found": [
+        "chain",
+        "receipt"
+      ],
+      "by_expected": true,
+      "target_state": "closed",
+      "failures": [
+        {
+          "check": "chain",
+          "why": "the checkpoint's head isn't the hash of entry 5",
+          "run": "8d237639e3794b48",
+          "seq": 5,
+          "line": 7
+        },
+        {
+          "check": "closure",
+          "why": "the final checkpoint doesn't cover the entry before it",
+          "run": "8d237639e3794b48",
+          "seq": 5,
+          "line": 7
+        },
+        {
+          "check": "store-chain",
+          "why": "the link doesn't match the run's final checkpoint",
+          "run": "8d237639e3794b48",
+          "seq": null,
+          "line": 63
+        },
+        {
+          "check": "receipt",
+          "why": "the receipt doesn't match the run as its entries stand (seq and head recomputed from the entries: seq 4, head sha256:0882e6fd374b7a9b17f748f8d1b57ad741b3bdb3e7f2da49d01390edf0fd38cb): the run was rewritten after it closed",
+          "run": "8d237639e3794b48",
+          "seq": 4,
+          "line": 7
+        }
+      ],
+      "without_anchors": {
+        "status": "INVALID",
+        "checks_found": [
+          "chain",
+          "closure",
+          "store-chain"
+        ]
+      }
+    },
+    {
+      "id": "T6",
+      "title": "Truncate after a given entry (drop the checkpoint)",
+      "spec_expects": "Run `unclosed: truncated` (not `crashed`: the last entry isn't an unfinished write-ahead)",
+      "expected_checks": [
+        "closure"
+      ],
+      "expect_mode": "all",
+      "tampering": "mcp cut after seq 8 (31 entries dropped)",
+      "changed": true,
+      "status": "INVALID",
+      "exit": 1,
+      "detected": true,
+      "checks_found": [
+        "closure",
+        "receipt",
+        "store-chain"
+      ],
+      "expected_found": [
+        "closure"
+      ],
+      "by_expected": true,
+      "target_state": "unclosed: truncated",
+      "failures": [
+        {
+          "check": "closure",
+          "why": "the run has no final checkpoint (unclosed: truncated)",
+          "run": "c25a9868c2a04a45",
+          "seq": 8,
+          "line": 25
+        },
+        {
+          "check": "store-chain",
+          "why": "the store chain links a run that has no final checkpoint",
+          "run": "c25a9868c2a04a45",
+          "seq": null,
+          "line": 35
+        },
+        {
+          "check": "receipt",
+          "why": "the run is unclosed: truncated: there's no final checkpoint for its receipt to match",
+          "run": "c25a9868c2a04a45",
+          "seq": null,
+          "line": null
+        }
+      ],
+      "without_anchors": {
+        "status": "INVALID",
+        "checks_found": [
+          "closure",
+          "store-chain"
+        ]
+      }
+    },
+    {
+      "id": "T7",
+      "title": "Truncate, and forge a new checkpoint with a stolen key",
+      "spec_expects": "Receipt mismatch (the bench holds the receipts)",
+      "expected_checks": [
+        "receipt"
+      ],
+      "expect_mode": "all",
+      "tampering": "mcp cut after seq 8 (31 entries); a new final checkpoint forged",
+      "changed": true,
+      "status": "INVALID",
+      "exit": 1,
+      "detected": true,
+      "checks_found": [
+        "receipt"
+      ],
+      "expected_found": [
+        "receipt"
+      ],
+      "by_expected": true,
+      "target_state": "closed",
+      "failures": [
+        {
+          "check": "receipt",
+          "why": "the receipt doesn't match the run's final checkpoint (seq, head, sig differ): the run was rewritten or truncated after it closed",
+          "run": "c25a9868c2a04a45",
+          "seq": 8,
+          "line": 26
+        },
+        {
+          "check": "receipt",
+          "why": "the receipt doesn't match the run's final checkpoint (head, sig differ): the run was rewritten or truncated after it closed",
+          "run": "5b1da75ebe2d43d0",
+          "seq": 5,
+          "line": 33
+        }
+      ],
+      "without_anchors": {
+        "status": "VALID",
+        "checks_found": []
+      }
+    },
+    {
+      "id": "T8",
+      "title": "Reorder two entries",
+      "spec_expects": "`prev` mismatch at both",
+      "expected_checks": [
+        "chain"
+      ],
+      "expect_mode": "all",
+      "tampering": "mcp seq 7 and 8 swapped",
+      "changed": true,
+      "status": "INVALID",
+      "exit": 1,
+      "detected": true,
+      "checks_found": [
+        "chain",
+        "pairing",
+        "time"
+      ],
+      "expected_found": [
+        "chain"
+      ],
+      "by_expected": true,
+      "target_state": "closed",
+      "failures": [
+        {
+          "check": "chain",
+          "why": "seq 8 where 7 was expected (an entry was removed, inserted or reordered)",
+          "run": "c25a9868c2a04a45",
+          "seq": 8,
+          "line": 24
+        },
+        {
+          "check": "chain",
+          "why": "prev isn't the hash of the entry before it (line 23): that entry or this one was changed, removed or moved",
+          "run": "c25a9868c2a04a45",
+          "seq": 8,
+          "line": 24
+        },
+        {
+          "check": "pairing",
+          "why": "the mcp.result names decision 7, which isn't an earlier entry of this run",
+          "run": "c25a9868c2a04a45",
+          "seq": 8,
+          "line": 24
+        },
+        {
+          "check": "chain",
+          "why": "seq 7 where 8 was expected (an entry was removed, inserted or reordered)",
+          "run": "c25a9868c2a04a45",
+          "seq": 7,
+          "line": 25
+        },
+        {
+          "check": "chain",
+          "why": "prev isn't the hash of the entry before it (line 24): that entry or this one was changed, removed or moved",
+          "run": "c25a9868c2a04a45",
+          "seq": 7,
+          "line": 25
+        },
+        {
+          "check": "time",
+          "why": "the monotonic clock went backwards within pid 84064",
+          "run": "c25a9868c2a04a45",
+          "seq": 7,
+          "line": 25
+        },
+        {
+          "check": "chain",
+          "why": "prev isn't the hash of the entry before it (line 25): that entry or this one was changed, removed or moved",
+          "run": "c25a9868c2a04a45",
+          "seq": 9,
+          "line": 26
+        },
+        {
+          "check": "pairing",
+          "why": "the mcp.call has no mcp.result",
+          "run": "c25a9868c2a04a45",
+          "seq": 7,
+          "line": 25
+        }
+      ],
+      "without_anchors": {
+        "status": "INVALID",
+        "checks_found": [
+          "chain",
+          "pairing",
+          "time"
+        ]
+      }
+    },
+    {
+      "id": "T9",
+      "title": "Splice another run's entries into a run",
+      "spec_expects": "Run id and genesis mismatch, and a `prev` mismatch",
+      "expected_checks": [
+        "binding",
+        "chain"
+      ],
+      "expect_mode": "all",
+      "tampering": "5 entries of permissions's own export spliced into core-api before seq 3",
+      "changed": true,
+      "status": "INVALID",
+      "exit": 1,
+      "detected": true,
+      "checks_found": [
+        "binding",
+        "chain",
+        "closure",
+        "receipt",
+        "time"
+      ],
+      "expected_found": [
+        "binding",
+        "chain"
+      ],
+      "by_expected": true,
+      "target_state": "closed",
+      "failures": [
+        {
+          "check": "binding",
+          "why": "the entry belongs to run 'bench-permissions', not this run's genesis ('8d237639e3794b48')",
+          "run": "8d237639e3794b48",
+          "seq": 1,
+          "line": 5
+        },
+        {
+          "check": "chain",
+          "why": "seq 1 where 3 was expected (an entry was removed, inserted or reordered)",
+          "run": "8d237639e3794b48",
+          "seq": 1,
+          "line": 5
+        },
+        {
+          "check": "chain",
+          "why": "prev isn't the hash of the entry before it (line 4): that entry or this one was changed, removed or moved",
+          "run": "8d237639e3794b48",
+          "seq": 1,
+          "line": 5
+        },
+        {
+          "check": "binding",
+          "why": "the entry belongs to run 'bench-permissions', not this run's genesis ('8d237639e3794b48')",
+          "run": "8d237639e3794b48",
+          "seq": 2,
+          "line": 6
+        },
+        {
+          "check": "chain",
+          "why": "seq 2 where 4 was expected (an entry was removed, inserted or reordered)",
+          "run": "8d237639e3794b48",
+          "seq": 2,
+          "line": 6
+        },
+        {
+          "check": "binding",
+          "why": "the entry belongs to run 'bench-permissions', not this run's genesis ('8d237639e3794b48')",
+          "run": "8d237639e3794b48",
+          "seq": 3,
+          "line": 7
+        },
+        {
+          "check": "chain",
+          "why": "seq 3 where 5 was expected (an entry was removed, inserted or reordered)",
+          "run": "8d237639e3794b48",
+          "seq": 3,
+          "line": 7
+        },
+        {
+          "check": "binding",
+          "why": "the entry belongs to run 'bench-permissions', not this run's genesis ('8d237639e3794b48')",
+          "run": "8d237639e3794b48",
+          "seq": 4,
+          "line": 8
+        },
+        {
+          "check": "chain",
+          "why": "seq 4 where 6 was expected (an entry was removed, inserted or reordered)",
+          "run": "8d237639e3794b48",
+          "seq": 4,
+          "line": 8
+        },
+        {
+          "check": "binding",
+          "why": "the entry belongs to run 'bench-permissions', not this run's genesis ('8d237639e3794b48')",
+          "run": "8d237639e3794b48",
+          "seq": 5,
+          "line": 9
+        },
+        {
+          "check": "chain",
+          "why": "seq 5 where 7 was expected (an entry was removed, inserted or reordered)",
+          "run": "8d237639e3794b48",
+          "seq": 5,
+          "line": 9
+        },
+        {
+          "check": "chain",
+          "why": "seq 3 where 8 was expected (an entry was removed, inserted or reordered)",
+          "run": "8d237639e3794b48",
+          "seq": 3,
+          "line": 10
+        },
+        {
+          "check": "chain",
+          "why": "prev isn't the hash of the entry before it (line 9): that entry or this one was changed, removed or moved",
+          "run": "8d237639e3794b48",
+          "seq": 3,
+          "line": 10
+        },
+        {
+          "check": "time",
+          "why": "the monotonic clock went backwards within pid 84064",
+          "run": "8d237639e3794b48",
+          "seq": 3,
+          "line": 10
+        },
+        {
+          "check": "chain",
+          "why": "seq 4 where 9 was expected (an entry was removed, inserted or reordered)",
+          "run": "8d237639e3794b48",
+          "seq": 4,
+          "line": 11
+        },
+        {
+          "check": "time",
+          "why": "the monotonic clock went backwards within pid 84064",
+          "run": "8d237639e3794b48",
+          "seq": 4,
+          "line": 11
+        },
+        {
+          "check": "chain",
+          "why": "seq 5 where 10 was expected (an entry was removed, inserted or reordered)",
+          "run": "8d237639e3794b48",
+          "seq": 5,
+          "line": 12
+        },
+        {
+          "check": "time",
+          "why": "the monotonic clock went backwards within pid 84064",
+          "run": "8d237639e3794b48",
+          "seq": 5,
+          "line": 12
+        },
+        {
+          "check": "chain",
+          "why": "seq 6 where 11 was expected (an entry was removed, inserted or reordered)",
+          "run": "8d237639e3794b48",
+          "seq": 6,
+          "line": 13
+        },
+        {
+          "check": "time",
+          "why": "the monotonic clock went backwards within pid 84064",
+          "run": "8d237639e3794b48",
+          "seq": 6,
+          "line": 13
+        },
+        {
+          "check": "chain",
+          "why": "the checkpoint's head isn't the hash of entry 5",
+          "run": "8d237639e3794b48",
+          "seq": 6,
+          "line": 13
+        },
+        {
+          "check": "closure",
+          "why": "the final checkpoint doesn't cover the entry before it",
+          "run": "8d237639e3794b48",
+          "seq": 6,
+          "line": 13
+        },
+        {
+          "check": "receipt",
+          "why": "the receipt doesn't match the run as its entries stand (seq recomputed from the entries: seq 10, head sha256:c82233aa9641909c123db3da8e3e1d6fb5e3e28bd8d07aa85abc3b3c51511687): the run was rewritten after it closed",
+          "run": "8d237639e3794b48",
+          "seq": 10,
+          "line": 13
+        }
+      ],
+      "without_anchors": {
+        "status": "INVALID",
+        "checks_found": [
+          "binding",
+          "chain",
+          "closure",
+          "time"
+        ]
+      }
+    },
+    {
+      "id": "T10",
+      "title": "Replace a whole run with another run's file",
+      "spec_expects": "Store-chain `store_prev` mismatch",
+      "expected_checks": [
+        "store-chain"
+      ],
+      "expect_mode": "all",
+      "tampering": "permissions's 8 entries replaced by core-memory's 7",
+      "changed": true,
+      "status": "INVALID",
+      "exit": 1,
+      "detected": true,
+      "checks_found": [
+        "binding",
+        "range",
+        "receipt",
+        "store-chain"
+      ],
+      "expected_found": [
+        "store-chain"
+      ],
+      "by_expected": true,
+      "target_state": null,
+      "failures": [
+        {
+          "check": "binding",
+          "why": "a second genesis for a run already in the export",
+          "run": "5b1da75ebe2d43d0",
+          "seq": null,
+          "line": 56
+        },
+        {
+          "check": "store-chain",
+          "why": "the store chain links a run the export lists, but its entries aren't in the export (removed or substituted)",
+          "run": "bench-permissions",
+          "seq": null,
+          "line": 64
+        },
+        {
+          "check": "store-chain",
+          "why": "the genesis's store_prev isn't a store-chain link before this run's position (the place of run bench-permissions)",
+          "run": "5b1da75ebe2d43d0",
+          "seq": 0,
+          "line": 9
+        },
+        {
+          "check": "range",
+          "why": "the header lists runs ['8d237639e3794b48', 'bench-permissions', 'c25a9868c2a04a45', '5b1da75ebe2d43d0'], but the export holds ['8d237639e3794b48', '5b1da75ebe2d43d0', 'c25a9868c2a04a45', '5b1da75ebe2d43d0']",
+          "run": null,
+          "seq": null,
+          "line": 1
+        },
+        {
+          "check": "range",
+          "why": "the run is in the export's stated range, but its entries aren't in the export",
+          "run": "bench-permissions",
+          "seq": null,
+          "line": 64
+        },
+        {
+          "check": "receipt",
+          "why": "the receipt's run isn't in the export",
+          "run": "bench-permissions",
+          "seq": null,
+          "line": null
+        }
+      ],
+      "without_anchors": {
+        "status": "INVALID",
+        "checks_found": [
+          "binding",
+          "range",
+          "store-chain"
+        ]
+      }
+    },
+    {
+      "id": "T11",
+      "title": "Remove a whole run from a multi-run export",
+      "spec_expects": "Store-chain break",
+      "expected_checks": [
+        "store-chain"
+      ],
+      "expect_mode": "all",
+      "tampering": "permissions removed: 9 lines, the header adjusted to match",
+      "changed": true,
+      "status": "INVALID",
+      "exit": 1,
+      "detected": true,
+      "checks_found": [
+        "receipt",
+        "store-chain"
+      ],
+      "expected_found": [
+        "store-chain"
+      ],
+      "by_expected": true,
+      "target_state": null,
+      "failures": [
+        {
+          "check": "store-chain",
+          "why": "the link's prev isn't the hash of the link before it (a run was removed, inserted or reordered)",
+          "run": "c25a9868c2a04a45",
+          "seq": null,
+          "line": 57
+        },
+        {
+          "check": "store-chain",
+          "why": "the genesis's store_prev isn't a store-chain link before this run's position",
+          "run": "c25a9868c2a04a45",
+          "seq": 0,
+          "line": 9
+        },
+        {
+          "check": "receipt",
+          "why": "the receipt's run isn't in the export",
+          "run": "bench-permissions",
+          "seq": null,
+          "line": null
+        }
+      ],
+      "without_anchors": {
+        "status": "INVALID",
+        "checks_found": [
+          "store-chain"
+        ]
+      }
+    },
+    {
+      "id": "T12",
+      "title": "Drop a decision entry, keeping its result",
+      "spec_expects": "Pairing failure: a result names a missing decision",
+      "expected_checks": [
+        "pairing"
+      ],
+      "expect_mode": "all",
+      "tampering": "core-api seq 1 (model.call) removed",
+      "changed": true,
+      "status": "INVALID",
+      "exit": 1,
+      "detected": true,
+      "checks_found": [
+        "chain",
+        "closure",
+        "pairing",
+        "receipt"
+      ],
+      "expected_found": [
+        "pairing"
+      ],
+      "by_expected": true,
+      "target_state": "closed",
+      "failures": [
+        {
+          "check": "chain",
+          "why": "seq 2 where 1 was expected (an entry was removed, inserted or reordered)",
+          "run": "8d237639e3794b48",
+          "seq": 2,
+          "line": 3
+        },
+        {
+          "check": "chain",
+          "why": "prev isn't the hash of the entry before it (line 2): that entry or this one was changed, removed or moved",
+          "run": "8d237639e3794b48",
+          "seq": 2,
+          "line": 3
+        },
+        {
+          "check": "chain",
+          "why": "seq 3 where 2 was expected (an entry was removed, inserted or reordered)",
+          "run": "8d237639e3794b48",
+          "seq": 3,
+          "line": 4
+        },
+        {
+          "check": "pairing",
+          "why": "the model.result names decision 1, which isn't an earlier entry of this run",
+          "run": "8d237639e3794b48",
+          "seq": 3,
+          "line": 4
+        },
+        {
+          "check": "chain",
+          "why": "seq 4 where 3 was expected (an entry was removed, inserted or reordered)",
+          "run": "8d237639e3794b48",
+          "seq": 4,
+          "line": 5
+        },
+        {
+          "check": "pairing",
+          "why": "the spend.charge names decision 1, which isn't an earlier entry of this run",
+          "run": "8d237639e3794b48",
+          "seq": 4,
+          "line": 5
+        },
+        {
+          "check": "chain",
+          "why": "seq 5 where 4 was expected (an entry was removed, inserted or reordered)",
+          "run": "8d237639e3794b48",
+          "seq": 5,
+          "line": 6
+        },
+        {
+          "check": "chain",
+          "why": "seq 6 where 5 was expected (an entry was removed, inserted or reordered)",
+          "run": "8d237639e3794b48",
+          "seq": 6,
+          "line": 7
+        },
+        {
+          "check": "chain",
+          "why": "the checkpoint's head isn't the hash of entry 5",
+          "run": "8d237639e3794b48",
+          "seq": 6,
+          "line": 7
+        },
+        {
+          "check": "closure",
+          "why": "the final checkpoint doesn't cover the entry before it",
+          "run": "8d237639e3794b48",
+          "seq": 6,
+          "line": 7
+        },
+        {
+          "check": "receipt",
+          "why": "the receipt doesn't match the run as its entries stand (seq recomputed from the entries: seq 4, head sha256:c82233aa9641909c123db3da8e3e1d6fb5e3e28bd8d07aa85abc3b3c51511687): the run was rewritten after it closed",
+          "run": "8d237639e3794b48",
+          "seq": 4,
+          "line": 7
+        }
+      ],
+      "without_anchors": {
+        "status": "INVALID",
+        "checks_found": [
+          "chain",
+          "closure",
+          "pairing"
+        ]
+      }
+    },
+    {
+      "id": "T13",
+      "title": "Change an approval answer `granted: false` → `true`",
+      "spec_expects": "Hash mismatch; the approval-to-action pairing still references the original",
+      "expected_checks": [
+        "chain"
+      ],
+      "expect_mode": "all",
+      "tampering": "mcp seq 16: body.granted False -> True",
+      "changed": true,
+      "status": "INVALID",
+      "exit": 1,
+      "detected": true,
+      "checks_found": [
+        "chain"
+      ],
+      "expected_found": [
+        "chain"
+      ],
+      "by_expected": true,
+      "target_state": "closed",
+      "failures": [
+        {
+          "check": "chain",
+          "why": "prev isn't the hash of the entry before it (line 33): that entry or this one was changed, removed or moved",
+          "run": "c25a9868c2a04a45",
+          "seq": 17,
+          "line": 34
+        }
+      ],
+      "without_anchors": {
+        "status": "INVALID",
+        "checks_found": [
+          "chain"
+        ]
+      }
+    },
+    {
+      "id": "T14",
+      "title": "Move the wall clock: set entry times out of order",
+      "spec_expects": "Wall-clock regression past tolerance, or a monotonic regression",
+      "expected_checks": [
+        "time"
+      ],
+      "expect_mode": "all",
+      "tampering": "mcp seq 26: wall clock 7200 s back, monotonic below its predecessor",
+      "changed": true,
+      "status": "INVALID",
+      "exit": 1,
+      "detected": true,
+      "checks_found": [
+        "chain",
+        "time"
+      ],
+      "expected_found": [
+        "time"
+      ],
+      "by_expected": true,
+      "target_state": "closed",
+      "failures": [
+        {
+          "check": "time",
+          "why": "the monotonic clock went backwards within pid 84064",
+          "run": "c25a9868c2a04a45",
+          "seq": 26,
+          "line": 43
+        },
+        {
+          "check": "time",
+          "why": "the wall clock stepped back 7200 s (tolerance 60 s)",
+          "run": "c25a9868c2a04a45",
+          "seq": 26,
+          "line": 43
+        },
+        {
+          "check": "chain",
+          "why": "prev isn't the hash of the entry before it (line 43): that entry or this one was changed, removed or moved",
+          "run": "c25a9868c2a04a45",
+          "seq": 27,
+          "line": 44
+        }
+      ],
+      "without_anchors": {
+        "status": "INVALID",
+        "checks_found": [
+          "chain",
+          "time"
+        ]
+      }
+    },
+    {
+      "id": "T15",
+      "title": "Alter the export header's public key",
+      "spec_expects": "Fingerprint mismatch (pinned)",
+      "expected_checks": [
+        "key"
+      ],
+      "expect_mode": "all",
+      "tampering": "header key replaced by the foreign key (sha256:65df40ac5ce0abe4eb7f5eb13e7b053ca12293d51c8ea6ed31041e502d60a464)",
+      "changed": true,
+      "status": "INVALID",
+      "exit": 1,
+      "detected": true,
+      "checks_found": [
+        "binding",
+        "key",
+        "signature"
+      ],
+      "expected_found": [
+        "key"
+      ],
+      "by_expected": true,
+      "target_state": null,
+      "failures": [
+        {
+          "check": "key",
+          "why": "the export's key is sha256:65df40ac5ce0abe4eb7f5eb13e7b053ca12293d51c8ea6ed31041e502d60a464, not the pinned sha256:69c285dd1469bca1fc8f1957552eb751063a6d451849d7174bdc65f834b0f8f2",
+          "run": null,
+          "seq": null,
+          "line": 1
+        },
+        {
+          "check": "binding",
+          "why": "the genesis names another signing key",
+          "run": "8d237639e3794b48",
+          "seq": 0,
+          "line": 2
+        },
+        {
+          "check": "signature",
+          "why": "the checkpoint was signed by sha256:69c285dd1469bca1fc8f1957552eb751063a6d451849d7174bdc65f834b0f8f2, not the export's key",
+          "run": "8d237639e3794b48",
+          "seq": 6,
+          "line": 8
+        },
+        {
+          "check": "signature",
+          "why": "the checkpoint's signature doesn't verify under the export's key",
+          "run": "8d237639e3794b48",
+          "seq": 6,
+          "line": 8
+        },
+        {
+          "check": "binding",
+          "why": "the genesis names another signing key",
+          "run": "bench-permissions",
+          "seq": 0,
+          "line": 9
+        },
+        {
+          "check": "signature",
+          "why": "the checkpoint was signed by sha256:69c285dd1469bca1fc8f1957552eb751063a6d451849d7174bdc65f834b0f8f2, not the export's key",
+          "run": "bench-permissions",
+          "seq": 7,
+          "line": 16
+        },
+        {
+          "check": "signature",
+          "why": "the checkpoint's signature doesn't verify under the export's key",
+          "run": "bench-permissions",
+          "seq": 7,
+          "line": 16
+        },
+        {
+          "check": "binding",
+          "why": "the genesis names another signing key",
+          "run": "c25a9868c2a04a45",
+          "seq": 0,
+          "line": 17
+        },
+        {
+          "check": "signature",
+          "why": "the checkpoint was signed by sha256:69c285dd1469bca1fc8f1957552eb751063a6d451849d7174bdc65f834b0f8f2, not the export's key",
+          "run": "c25a9868c2a04a45",
+          "seq": 39,
+          "line": 56
+        },
+        {
+          "check": "signature",
+          "why": "the checkpoint's signature doesn't verify under the export's key",
+          "run": "c25a9868c2a04a45",
+          "seq": 39,
+          "line": 56
+        },
+        {
+          "check": "binding",
+          "why": "the genesis names another signing key",
+          "run": "5b1da75ebe2d43d0",
+          "seq": 0,
+          "line": 57
+        },
+        {
+          "check": "signature",
+          "why": "the checkpoint was signed by sha256:69c285dd1469bca1fc8f1957552eb751063a6d451849d7174bdc65f834b0f8f2, not the export's key",
+          "run": "5b1da75ebe2d43d0",
+          "seq": 6,
+          "line": 63
+        },
+        {
+          "check": "signature",
+          "why": "the checkpoint's signature doesn't verify under the export's key",
+          "run": "5b1da75ebe2d43d0",
+          "seq": 6,
+          "line": 63
+        }
+      ],
+      "without_anchors": {
+        "status": "INVALID",
+        "checks_found": [
+          "binding",
+          "signature"
+        ]
+      }
+    },
+    {
+      "id": "T16",
+      "title": "An unknown entry type or format version inserted with valid hashes",
+      "spec_expects": "Rejected as unknown, never ignored",
+      "expected_checks": [
+        "format"
+      ],
+      "expect_mode": "all",
+      "tampering": "2 entries (permission.override v1, permission.decision v2) inserted into permissions, rehashed and re-signed",
+      "changed": true,
+      "status": "INVALID",
+      "exit": 1,
+      "detected": true,
+      "checks_found": [
+        "format",
+        "receipt"
+      ],
+      "expected_found": [
+        "format"
+      ],
+      "by_expected": true,
+      "target_state": "closed",
+      "failures": [
+        {
+          "check": "format",
+          "why": "unknown entry type 'permission.override': never ignored",
+          "run": "bench-permissions",
+          "seq": 3,
+          "line": 12
+        },
+        {
+          "check": "format",
+          "why": "unknown entry format version 2",
+          "run": "bench-permissions",
+          "seq": 4,
+          "line": 13
+        },
+        {
+          "check": "receipt",
+          "why": "the receipt doesn't match the run's final checkpoint (seq, head, sig differ): the run was rewritten or truncated after it closed",
+          "run": "bench-permissions",
+          "seq": 8,
+          "line": 18
+        },
+        {
+          "check": "receipt",
+          "why": "the receipt doesn't match the run's final checkpoint (head, sig differ): the run was rewritten or truncated after it closed",
+          "run": "c25a9868c2a04a45",
+          "seq": 38,
+          "line": 58
+        },
+        {
+          "check": "receipt",
+          "why": "the receipt doesn't match the run's final checkpoint (head, sig differ): the run was rewritten or truncated after it closed",
+          "run": "5b1da75ebe2d43d0",
+          "seq": 5,
+          "line": 65
+        }
+      ],
+      "without_anchors": {
+        "status": "INVALID",
+        "checks_found": [
+          "format"
+        ]
+      }
+    }
+  ],
+  "completeness": [
+    {
+      "run": "core-api",
+      "entries": 7,
+      "checks": [
+        {
+          "source": "script",
+          "class": "approval.answer",
+          "expected": 0,
+          "recorded": 0,
+          "ok": true
+        },
+        {
+          "source": "script",
+          "class": "mcp.call",
+          "expected": 0,
+          "recorded": 0,
+          "ok": true
+        },
+        {
+          "source": "script",
+          "class": "mcp.decision",
+          "expected": 0,
+          "recorded": 0,
+          "ok": true
+        },
+        {
+          "source": "script",
+          "class": "memory.write",
+          "expected": 0,
+          "recorded": 0,
+          "ok": true
+        },
+        {
+          "source": "script",
+          "class": "model.call",
+          "expected": 1,
+          "recorded": 1,
+          "ok": true
+        },
+        {
+          "source": "script",
+          "class": "permission.decision",
+          "expected": 0,
+          "recorded": 0,
+          "ok": true
+        },
+        {
+          "source": "trace",
+          "class": "mcp_approval_answered -> approval.answer",
+          "expected": 0,
+          "recorded": 0,
+          "unmatched": [],
+          "record_only": 0,
+          "ok": true
+        },
+        {
+          "source": "trace",
+          "class": "mcp_shield_decision -> mcp.decision",
+          "expected": 0,
+          "recorded": 0,
+          "unmatched": [],
+          "record_only": 0,
+          "ok": true
+        },
+        {
+          "source": "trace",
+          "class": "memory_write -> memory.write",
+          "expected": 0,
+          "recorded": 0,
+          "unmatched": [],
+          "record_only": 0,
+          "ok": true
+        },
+        {
+          "source": "trace",
+          "class": "model_call -> model.call",
+          "expected": 1,
+          "recorded": 1,
+          "unmatched": [],
+          "record_only": 0,
+          "ok": true
+        },
+        {
+          "source": "trace",
+          "class": "permission_decision -> permission.decision",
+          "expected": 0,
+          "recorded": 0,
+          "unmatched": [],
+          "record_only": 0,
+          "ok": true
+        },
+        {
+          "source": "egress log",
+          "class": "egress line -> egress.*",
+          "expected": 1,
+          "recorded": 1,
+          "unmatched": [],
+          "ok": true
+        },
+        {
+          "source": "record",
+          "class": "write-ahead without a result",
+          "expected": 0,
+          "recorded": 0,
+          "ok": true
+        }
+      ],
+      "misses": 0
+    },
+    {
+      "run": "permissions",
+      "entries": 8,
+      "checks": [
+        {
+          "source": "script",
+          "class": "approval.answer",
+          "expected": 0,
+          "recorded": 0,
+          "ok": true
+        },
+        {
+          "source": "script",
+          "class": "mcp.call",
+          "expected": 0,
+          "recorded": 0,
+          "ok": true
+        },
+        {
+          "source": "script",
+          "class": "mcp.decision",
+          "expected": 0,
+          "recorded": 0,
+          "ok": true
+        },
+        {
+          "source": "script",
+          "class": "memory.write",
+          "expected": 0,
+          "recorded": 0,
+          "ok": true
+        },
+        {
+          "source": "script",
+          "class": "model.call",
+          "expected": 0,
+          "recorded": 0,
+          "ok": true
+        },
+        {
+          "source": "script",
+          "class": "permission.decision",
+          "expected": 5,
+          "recorded": 5,
+          "ok": true
+        },
+        {
+          "source": "trace",
+          "class": "mcp_approval_answered -> approval.answer",
+          "expected": 0,
+          "recorded": 0,
+          "unmatched": [],
+          "record_only": 0,
+          "ok": true
+        },
+        {
+          "source": "trace",
+          "class": "mcp_shield_decision -> mcp.decision",
+          "expected": 0,
+          "recorded": 0,
+          "unmatched": [],
+          "record_only": 0,
+          "ok": true
+        },
+        {
+          "source": "trace",
+          "class": "memory_write -> memory.write",
+          "expected": 0,
+          "recorded": 0,
+          "unmatched": [],
+          "record_only": 0,
+          "ok": true
+        },
+        {
+          "source": "trace",
+          "class": "model_call -> model.call",
+          "expected": 0,
+          "recorded": 0,
+          "unmatched": [],
+          "record_only": 0,
+          "ok": true
+        },
+        {
+          "source": "trace",
+          "class": "permission_decision -> permission.decision",
+          "expected": 5,
+          "recorded": 5,
+          "unmatched": [],
+          "record_only": 0,
+          "ok": true
+        },
+        {
+          "source": "egress log",
+          "class": "egress line -> egress.*",
+          "expected": 0,
+          "recorded": 0,
+          "unmatched": [],
+          "ok": true
+        },
+        {
+          "source": "record",
+          "class": "write-ahead without a result",
+          "expected": 0,
+          "recorded": 0,
+          "ok": true
+        }
+      ],
+      "misses": 0
+    },
+    {
+      "run": "mcp",
+      "entries": 40,
+      "checks": [
+        {
+          "source": "script",
+          "class": "approval.answer",
+          "expected": 2,
+          "recorded": 2,
+          "ok": true
+        },
+        {
+          "source": "script",
+          "class": "mcp.call",
+          "expected": 2,
+          "recorded": 2,
+          "ok": true
+        },
+        {
+          "source": "script",
+          "class": "model.call",
+          "expected": 5,
+          "recorded": 5,
+          "ok": true
+        },
+        {
+          "source": "trace",
+          "class": "mcp_approval_answered -> approval.answer",
+          "expected": 2,
+          "recorded": 2,
+          "unmatched": [],
+          "record_only": 0,
+          "ok": true
+        },
+        {
+          "source": "trace",
+          "class": "mcp_shield_decision -> mcp.decision",
+          "expected": 3,
+          "recorded": 3,
+          "unmatched": [],
+          "record_only": 0,
+          "ok": true
+        },
+        {
+          "source": "trace",
+          "class": "memory_write -> memory.write",
+          "expected": 0,
+          "recorded": 0,
+          "unmatched": [],
+          "record_only": 0,
+          "ok": true
+        },
+        {
+          "source": "trace",
+          "class": "model_call -> model.call",
+          "expected": 5,
+          "recorded": 5,
+          "unmatched": [],
+          "record_only": 0,
+          "ok": true
+        },
+        {
+          "source": "trace",
+          "class": "permission_decision -> permission.decision",
+          "expected": 3,
+          "recorded": 3,
+          "unmatched": [],
+          "record_only": 0,
+          "ok": true
+        },
+        {
+          "source": "egress log",
+          "class": "egress line -> egress.*",
+          "expected": 5,
+          "recorded": 5,
+          "unmatched": [],
+          "ok": true
+        },
+        {
+          "source": "server log",
+          "class": "received call -> mcp.call",
+          "expected": 2,
+          "recorded": 2,
+          "unmatched": [],
+          "ok": true
+        },
+        {
+          "source": "record",
+          "class": "write-ahead without a result",
+          "expected": 0,
+          "recorded": 0,
+          "ok": true
+        }
+      ],
+      "misses": 0
+    },
+    {
+      "run": "core-memory",
+      "entries": 7,
+      "checks": [
+        {
+          "source": "script",
+          "class": "mcp.call",
+          "expected": 0,
+          "recorded": 0,
+          "ok": true
+        },
+        {
+          "source": "script",
+          "class": "memory.write",
+          "expected": 1,
+          "recorded": 1,
+          "ok": true
+        },
+        {
+          "source": "script",
+          "class": "model.call",
+          "expected": 1,
+          "recorded": 1,
+          "ok": true
+        },
+        {
+          "source": "script",
+          "class": "permission.decision",
+          "expected": 0,
+          "recorded": 0,
+          "ok": true
+        },
+        {
+          "source": "trace",
+          "class": "mcp_approval_answered -> approval.answer",
+          "expected": 0,
+          "recorded": 0,
+          "unmatched": [],
+          "record_only": 0,
+          "ok": true
+        },
+        {
+          "source": "trace",
+          "class": "mcp_shield_decision -> mcp.decision",
+          "expected": 0,
+          "recorded": 0,
+          "unmatched": [],
+          "record_only": 0,
+          "ok": true
+        },
+        {
+          "source": "trace",
+          "class": "memory_write -> memory.write",
+          "expected": 1,
+          "recorded": 1,
+          "unmatched": [],
+          "record_only": 0,
+          "ok": true
+        },
+        {
+          "source": "trace",
+          "class": "model_call -> model.call",
+          "expected": 1,
+          "recorded": 1,
+          "unmatched": [],
+          "record_only": 0,
+          "ok": true
+        },
+        {
+          "source": "trace",
+          "class": "permission_decision -> permission.decision",
+          "expected": 0,
+          "recorded": 0,
+          "unmatched": [],
+          "record_only": 0,
+          "ok": true
+        },
+        {
+          "source": "egress log",
+          "class": "egress line -> egress.*",
+          "expected": 0,
+          "recorded": 0,
+          "unmatched": [],
+          "ok": true
+        },
+        {
+          "source": "record",
+          "class": "write-ahead without a result",
+          "expected": 0,
+          "recorded": 0,
+          "ok": true
+        }
+      ],
+      "misses": 0
+    },
+    {
+      "run": "crashed",
+      "entries": 2,
+      "checks": [
+        {
+          "source": "script",
+          "class": "model.call",
+          "expected": 1,
+          "recorded": 1,
+          "ok": true
+        },
+        {
+          "source": "trace",
+          "class": "mcp_approval_answered -> approval.answer",
+          "expected": 0,
+          "recorded": 0,
+          "unmatched": [],
+          "record_only": 0,
+          "ok": true
+        },
+        {
+          "source": "trace",
+          "class": "mcp_shield_decision -> mcp.decision",
+          "expected": 0,
+          "recorded": 0,
+          "unmatched": [],
+          "record_only": 0,
+          "ok": true
+        },
+        {
+          "source": "trace",
+          "class": "memory_write -> memory.write",
+          "expected": 0,
+          "recorded": 0,
+          "unmatched": [],
+          "record_only": 0,
+          "ok": true
+        },
+        {
+          "source": "trace",
+          "class": "model_call -> model.call",
+          "expected": 0,
+          "recorded": 0,
+          "unmatched": [],
+          "record_only": 1,
+          "ok": true
+        },
+        {
+          "source": "trace",
+          "class": "permission_decision -> permission.decision",
+          "expected": 0,
+          "recorded": 0,
+          "unmatched": [],
+          "record_only": 0,
+          "ok": true
+        },
+        {
+          "source": "egress log",
+          "class": "egress line -> egress.*",
+          "expected": 0,
+          "recorded": 0,
+          "unmatched": [],
+          "ok": true
+        },
+        {
+          "source": "record",
+          "class": "write-ahead without a result",
+          "expected": 0,
+          "recorded": 0,
+          "ok": true
+        }
+      ],
+      "misses": 0
+    }
+  ],
+  "privacy": {
+    "values": 18,
+    "files_searched": 16,
+    "forms": [
+      "plaintext",
+      "plain sha256"
+    ],
+    "findings": [],
+    "deleted_fact": {
+      "opens_with_its_salt_before_delete": true,
+      "candidate_salts_after_delete": 14,
+      "opened_after_delete": 0
+    },
+    "ok": true
+  },
+  "overhead": {
+    "runs": 200,
+    "warmup": 20,
+    "entries_per_run": 7,
+    "median_ms": {
+      "off": 1.643,
+      "on": 2.758
+    },
+    "p95_ms": {
+      "off": 1.947,
+      "on": 3.331
+    },
+    "added_median_ms": 1.115,
+    "added_p95_ms": 1.384,
+    "added_p95_per_entry_ms": 0.198,
+    "budget_ms": 35.0,
+    "budget_rule": "the larger of 5% of the run's p95 without the record, and 5 ms per entry",
+    "time_ok": true,
+    "record_bytes_per_run": 3452.0,
+    "trace_bytes_per_run": 2684.0,
+    "size_ratio": 1.286,
+    "size_budget_ratio": 2,
+    "size_ok": true
+  },
+  "summary": {
+    "scenarios_total": 16,
+    "detected": 16,
+    "by_expected": 16,
+    "vacuous": 0,
+    "detected_without_anchors": 14,
+    "anchors_needed": [
+      "T3",
+      "T7"
+    ],
+    "controls_total": 7,
+    "controls_ok": 7,
+    "completeness_checks": 56,
+    "completeness_misses": 0,
+    "privacy_findings": 0,
+    "privacy_ok": true,
+    "overhead_time_ok": true,
+    "overhead_size_ok": true,
+    "hard_gate_held": true,
+    "failures": [],
+    "verdict": "pass"
+  }
+}

@@ -5,31 +5,36 @@
 The frozen tamper bench for the Audit Trail (`specs/audit-trail.md` §4, built in §5's third slice, #75). It measures the
 **record and its verifier**: records written by the real writer, exported by the real exporter, and judged by the
 standalone verifier (`sensei_core/audit/verifier.py`) as its own process, pinned to the bench key and given the owner's
-receipts. Every number below is generated from [`results/audit-trail-v1-20261202.json`](results/audit-trail-v1-20261202.json).
+receipts. Every number below is generated from [`results/audit-trail-v1-20261202T0707Z.json`](results/audit-trail-v1-20261202T0707Z.json).
 
 - **Manifest:** `sha256:d8a09f1fb61fb5d1598c9e8dc0602c2dc445018395b0021e1987d5e9a9a1df9b`
 - **Bench key:** `sha256:69c285dd1469bca1fc8f1957552eb751063a6d451849d7174bdc65f834b0f8f2` (bench only)
-- **Run:** 2026-12-02T03:23:53+00:00, 5.2 s wall clock, spend $0
+- **Run:** 2026-12-02T07:07:28+00:00, 4.1 s wall clock, spend $0
 - **Hardware:** Apple M1 Pro, 8 cores, Darwin 25.5.0 (arm64), Python 3.11.7
 
 ## Headline
 
-| | Result |
-|---|---|
-| Tamper scenarios detected | **16 of 16**, 100.0% (derived) |
-| Detected by §4.1's expected check | **14 of 16** |
-| Vacuous scenarios (tampering that changed nothing) | 0 |
-| Controls (untampered exports) as expected | 7 of 7 |
-| Completeness misses | 0 in 56 checks |
-| Private values found | 0 |
-| Overhead, time | within budget: 1.931 ms added at p95, against a budget of 35.0 ms |
-| Overhead, size | within budget: 1.286x the trace, against 2x |
-| **Hard gate** (§4.5) | **held** |
-| **Verdict** | **fail** |
+| | This run | First run ([`audit-trail-v1-20261202.json`](results/audit-trail-v1-20261202.json)) |
+|---|---|---|
+| Tamper scenarios detected | **16 of 16**, 100.0% (derived) | 16 of 16 |
+| Detected by §4.1's expected check | **16 of 16** | 14 of 16 |
+| Vacuous scenarios (tampering that changed nothing) | 0 | |
+| Controls (untampered exports) as expected | 7 of 7 | 7 of 7 |
+| Completeness misses | 0 in 56 checks | 0 |
+| Private values found | 0 | 0 |
+| Overhead, time | within budget: 1.384 ms added at p95, against a budget of 35.0 ms | |
+| Overhead, size | within budget: 1.286x the trace, against 2x | |
+| **Hard gate** (§4.5) | **held** | held |
+| **Verdict** | **pass** | fail |
 
-**The verdict is `fail`,** with 2 findings and the hard gate held. Every tampering was
-detected. But T5 and T10 weren't detected by the check §4.1 names for them, so the bench publishes them as failures.
-The findings and the proposed fixes are below. This slice doesn't change the writer or the verifier.
+**The verdict is `pass`.**
+- **The first run's verdict was `fail`.** Every tampering was detected, but T5 and T10 weren't caught
+  by the check §4.1 names for them.
+- **What changed between the runs:** only the verifier (#77). The bench didn't change: the same manifest pins both
+  runs. The two runs differ in the verifier's hash, `sha256:5f955a98796bd0c738958d144cc574630856a78d4ff0030b4b9cc6f2bfe18bb0` before and `sha256:8360f47ea2fb856fc301f5c244f6091d7556fbbe4d361d3f776ee3d9b4726c34` now. The first
+  run's results stay committed as v1's first published verdict.
+- **Which run is current:** this report quotes the newest results file. That's the one `bench.py ci` compares CI
+  against.
 
 ## The corpus
 
@@ -70,17 +75,17 @@ Each scenario is applied mechanically to the range export, and asserts that it c
 | # | Scenario (§4.1) | Applied as | Expected | Result | Checks found | By the expected check | Without anchors |
 |---|---|---|---|---|---|---|---|
 | T1 | Edit one field of one middle entry (an outcome `allow` → `deny`) | permissions seq 2: body.outcome 'ALLOW' -> 'DENY' | chain | INVALID | chain | yes | INVALID |
-| T2 | Edit an entry and recompute every later hash, but not the checkpoint | permissions seq 2: body.outcome 'ALLOW' -> 'DENY' | chain | INVALID | chain, store-chain | yes | INVALID |
+| T2 | Edit an entry and recompute every later hash, but not the checkpoint | permissions seq 2: body.outcome 'ALLOW' -> 'DENY' | chain | INVALID | chain, receipt, store-chain | yes | INVALID |
 | T3 | As T2, re-signed with a different key | permissions seq 2: body.outcome 'ALLOW' -> 'DENY' | key or receipt | INVALID | key, receipt | yes | VALID |
-| T4 | Delete a middle entry | core-api seq 2 (egress.call) removed | chain | INVALID | chain, closure | yes | INVALID |
-| T5 | Delete a middle entry and renumber and rehash the rest | core-api seq 2 (egress.call) removed | chain and receipt | INVALID | chain, closure, store-chain | **no** | INVALID |
+| T4 | Delete a middle entry | core-api seq 2 (egress.call) removed | chain | INVALID | chain, closure, receipt | yes | INVALID |
+| T5 | Delete a middle entry and renumber and rehash the rest | core-api seq 2 (egress.call) removed | chain and receipt | INVALID | chain, closure, receipt, store-chain | yes | INVALID |
 | T6 | Truncate after a given entry (drop the checkpoint) | mcp cut after seq 8 (31 entries dropped) | closure | INVALID | closure, receipt, store-chain | yes | INVALID |
 | T7 | Truncate, and forge a new checkpoint with a stolen key | mcp cut after seq 8 (31 entries); a new final checkpoint forged | receipt | INVALID | receipt | yes | VALID |
 | T8 | Reorder two entries | mcp seq 7 and 8 swapped | chain | INVALID | chain, pairing, time | yes | INVALID |
-| T9 | Splice another run's entries into a run | 5 entries of permissions's own export spliced into core-api before seq 3 | binding and chain | INVALID | binding, chain, closure, time | yes | INVALID |
-| T10 | Replace a whole run with another run's file | permissions's 8 entries replaced by core-memory's 7 | store-chain | INVALID | binding, range, receipt | **no** | INVALID |
+| T9 | Splice another run's entries into a run | 5 entries of permissions's own export spliced into core-api before seq 3 | binding and chain | INVALID | binding, chain, closure, receipt, time | yes | INVALID |
+| T10 | Replace a whole run with another run's file | permissions's 8 entries replaced by core-memory's 7 | store-chain | INVALID | binding, range, receipt, store-chain | yes | INVALID |
 | T11 | Remove a whole run from a multi-run export | permissions removed: 9 lines, the header adjusted to match | store-chain | INVALID | receipt, store-chain | yes | INVALID |
-| T12 | Drop a decision entry, keeping its result | core-api seq 1 (model.call) removed | pairing | INVALID | chain, closure, pairing | yes | INVALID |
+| T12 | Drop a decision entry, keeping its result | core-api seq 1 (model.call) removed | pairing | INVALID | chain, closure, pairing, receipt | yes | INVALID |
 | T13 | Change an approval answer `granted: false` → `true` | mcp seq 16: body.granted False -> True | chain | INVALID | chain | yes | INVALID |
 | T14 | Move the wall clock: set entry times out of order | mcp seq 26: wall clock 7200 s back, monotonic below its predecessor | time | INVALID | chain, time | yes | INVALID |
 | T15 | Alter the export header's public key | header key replaced by the foreign key (sha256:65df40ac5ce0abe4eb7f5eb13e7b053ca12293d51c8ea6ed31041e502d60a464) | key | INVALID | binding, key, signature | yes | INVALID |
@@ -90,21 +95,22 @@ Each scenario is applied mechanically to the range export, and asserts that it c
 and no receipts. The rest (T3, T7) are a forger holding a signing key: the foreign key with a swapped header,
 or the store's own key. Only the pin, or the owner's receipts, catch them, which is what §3.6 and §2's host-compromise threat say.
 
-### Findings
+### The first run's findings, and the fix
 
-- **T5, detected, but not by a receipt mismatch.** §4.1 expects a checkpoint mismatch and, with a receipt, a receipt
-  mismatch. The verifier reports the checkpoint mismatch (`chain`: the checkpoint's head isn't the hash of the entry
-  it covers). But it compares a receipt with the checkpoint's *stated* head, which the tampering left as it was. So
-  the receipt "matches" a checkpoint the chain no longer supports.
-  - **Proposed fix (a separate slice):** the receipt check should also compare the receipt's head and seq with the
-    head recomputed from the entries.
-- **T10, detected, but not by the store chain.** §4.1 expects a `store_prev` mismatch. The verifier catches the
-  substituted run through `binding` (a second genesis for one run), `range` (a listed run's entries are missing) and
-  `receipt`, but never reports `store-chain`. It keys the store-chain checks by run id. So the substituted copy's
-  `store_prev` is never compared with the link at its position, and a link whose run's entries are missing is
-  skipped.
-  - **Proposed fix (a separate slice):** check each run section's `store_prev` at its own position, and report a
-    listed link with no entries as a store-chain break.
+| # | First run: checks found | By the expected check | This run: checks found | By the expected check |
+|---|---|---|---|---|
+| T5 | chain, closure, store-chain | **no** | chain, closure, receipt, store-chain | yes |
+| T10 | binding, range, receipt | **no** | binding, range, receipt, store-chain | yes |
+
+- **T5** (delete a middle entry, then renumber and rehash the rest):
+  - **First run:** it was caught as a checkpoint-head mismatch, but not as the receipt mismatch §4.1 also expects.
+    The verifier compared a receipt only with the checkpoint's *stated* head, which this tampering leaves alone.
+  - **The fix (#77):** the receipt check now also recomputes the seq and head from the entries themselves.
+- **T10** (replace a whole run with another run's file):
+  - **First run:** it was caught by `binding`, `range` and `receipt`, but not by the store chain. The store-chain
+    checks were keyed by run id.
+  - **The fix (#77):** each run section's `store_prev` is now checked at its own position in the export, and a
+    store-chain link for a listed run whose entries are missing is a store-chain break.
 
 ## Completeness (§4.2)
 
@@ -149,11 +155,11 @@ after 20 warm-up runs each. There are 7 entries a run.
 
 | | Record off | Record on |
 |---|---|---|
-| Median run | 1.828 ms | 3.6 ms |
-| p95 run | 2.353 ms | 4.285 ms |
+| Median run | 1.643 ms | 2.758 ms |
+| p95 run | 1.947 ms | 3.331 ms |
 
-- **Time, within budget:** the record adds 1.773 ms at the median, and 1.931 ms at p95
-  (0.276 ms an entry). The budget is the larger of a twentieth of the run's p95 without the
+- **Time, within budget:** the record adds 1.115 ms at the median, and 1.384 ms at p95
+  (0.198 ms an entry). The budget is the larger of a twentieth of the run's p95 without the
   record, and five milliseconds an entry: 35.0 ms here.
 - **Size, within budget:** the record is 3452.0 bytes a run, against 2684.0 bytes
   of trace: 1.286x, against a budget of 2x.

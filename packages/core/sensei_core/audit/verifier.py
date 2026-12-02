@@ -31,11 +31,12 @@ What it checks (§3.6), reporting every failure with its check, run, seq and lin
                crashed" when its last entry is a write-ahead with no result, "unclosed: truncated" otherwise
   pairing      every result names an earlier decision of the right type; every write-ahead has its result
   time         the monotonic clock never decreases within a pid; the wall clock never steps back over 60 s
-  store-chain  the links chain to each other, each matches its run, and each genesis's store_prev is a link
-               before it
+  store-chain  the links chain to each other, each matches its run, each genesis's store_prev is a link before
+               the run's own position in the export, and a link for a run the export lists has that run's entries
   range        the header's run list and stated range match what the export holds
-  receipt      each receipt the owner supplies matches its run's final checkpoint: run, seq, head, signature
-               and key. This is the check that catches a rewrite by someone holding the signing key.
+  receipt      each receipt the owner supplies matches its run's final checkpoint (run, seq, head, signature and
+               key), and the seq and head recomputed from the entries themselves. This is the check that catches
+               a rewrite by someone holding the signing key.
 
 Its verdict: VALID (exit 0) only when every check passes; INCOMPLETE (exit 3) when nothing failed but a run
 crashed; INVALID (exit 1) otherwise. It never repairs, never skips.
@@ -279,15 +280,20 @@ def verify(data: bytes, *, key_fingerprint: str | None = None,
 
     run_states: dict[str, str] = {}
     finals: dict[str, _Line] = {}  # run -> its final checkpoint entry
+    covered: dict[str, tuple[int, str]] = {}  # run -> (position, hash) of the entry its final checkpoint covers
     geneses: dict[str, _Line] = {}
     for run_id, section in sections:
         state, final = _check_run(run_id, section, header, public_raw, fingerprint, fail)
         run_states[run_id] = state
-        geneses[run_id] = section[0]
+        geneses.setdefault(run_id, section[0])
         if final is not None:
             finals[run_id] = final
+            at = next(i for i, ln in enumerate(section) if ln is final) - 1
+            covered[run_id] = (at, section[at].hash)
 
     # -- the store chain
+    listed_runs = header.get("runs")
+    claimed = set(r for r in listed_runs if isinstance(r, str)) if isinstance(listed_runs, list) else set()
     link_index: dict[str, int] = {}
     for i, ln in enumerate(links):
         lk = ln.obj
@@ -301,6 +307,9 @@ def verify(data: bytes, *, key_fingerprint: str | None = None,
             fail("store-chain", "a run linked into the store chain twice", run=run_id, line=ln.n)
         link_index.setdefault(run_id, i)
         if run_id not in geneses:
+            if run_id in claimed:  # #77 (T10): a run the export says it holds, linked here, with no entries
+                fail("store-chain", "the store chain links a run the export lists, but its entries aren't in the "
+                                    "export (removed or substituted)", run=run_id, line=ln.n)
             continue  # a link joining the exported runs, for a run not in this export
         g, f = geneses[run_id], finals.get(run_id)
         if lk.get("genesis") != g.hash:
@@ -312,18 +321,25 @@ def verify(data: bytes, *, key_fingerprint: str | None = None,
             fail("store-chain", "the link doesn't match the run's final checkpoint", run=run_id, line=ln.n)
     link_hashes = [ln.hash for ln in links]
     boundary = links[0].obj.get("prev") if links else None
-    for run_id, g in geneses.items():
+    # Each run section is checked at its own position in the export (#77, T10): the k-th section stands where the
+    # header's k-th run is linked, so a run's file put in another run's place is compared with the links before
+    # that place, not before its own run's link elsewhere.
+    positional = isinstance(listed_runs, list) and len(listed_runs) == len(sections)
+    for k, (run_id, section) in enumerate(sections):
+        g = section[0]
         store_prev = g.obj.get("body", {}).get("store_prev") if isinstance(g.obj.get("body"), dict) else None
-        if run_id in finals and run_id not in link_index:
+        if run_id in finals and run_id not in link_index and k == next(
+                j for j, (r, _) in enumerate(sections) if r == run_id):
             fail("store-chain", "a closed run with no store-chain link in the export", run=run_id, line=g.n)
         if not links:
             notes.append(f"run {run_id}'s store_prev ({store_prev}) can't be checked: the export holds no "
                          "store-chain links")
             continue
-        before = link_index.get(run_id, len(links))  # an unclosed run opened after every link it could follow
+        here = listed_runs[k] if positional and isinstance(listed_runs[k], str) else run_id
+        before = link_index.get(here, len(links))  # an unclosed run opened after every link it could follow
         if store_prev != boundary and store_prev not in link_hashes[:before]:
-            fail("store-chain", "the genesis's store_prev isn't a store-chain link before this run",
-                 run=run_id, seq=0, line=g.n)
+            fail("store-chain", "the genesis's store_prev isn't a store-chain link before this run's position"
+                 + (f" (the place of run {here})" if here != run_id else ""), run=run_id, seq=0, line=g.n)
 
     # -- what the header says the export holds
     listed = header.get("runs")
@@ -352,7 +368,7 @@ def verify(data: bytes, *, key_fingerprint: str | None = None,
 
     # -- receipts (the owner's copy of each run's head)
     for receipt in receipts:
-        _check_receipt(receipt, finals, run_states, fail)
+        _check_receipt(receipt, finals, covered, run_states, fail)
 
     return _report(fails, run_states, fingerprint, pinned, store_id, notes)
 
@@ -475,7 +491,8 @@ def _check_run(run_id: str, section: list[_Line], header: dict[str, Any], public
     return state, final
 
 
-def _check_receipt(receipt: Any, finals: dict[str, _Line], states: dict[str, str], fail) -> None:
+def _check_receipt(receipt: Any, finals: dict[str, _Line], covered: dict[str, tuple[int, str]],
+                   states: dict[str, str], fail) -> None:
     if not isinstance(receipt, dict) or not all(k in receipt for k in RECEIPT_KEYS):
         fail("receipt", f"not a receipt (it needs {', '.join(RECEIPT_KEYS)})")
         return
@@ -494,6 +511,15 @@ def _check_receipt(receipt: Any, finals: dict[str, _Line], states: dict[str, str
         fail("receipt", f"the receipt doesn't match the run's final checkpoint ({', '.join(differs)} differ"
                         f"{'s' if len(differs) == 1 else ''}): the run was rewritten or truncated after it closed",
              run=run_id, seq=body.get("seq"), line=f.n)
+    # The checkpoint states a seq and head; the entries themselves give them too. A receipt is checked against both,
+    # so a rewrite that leaves the checkpoint as it was (delete, renumber, rehash) still can't match it (#77, T5).
+    # Reported only when the stated seq and head matched: otherwise the failure above already says so.
+    at, head = covered[run_id]
+    recomputed = [k for k, mine in (("seq", at), ("head", head)) if receipt[k] != mine]
+    if recomputed and not {"seq", "head"} & set(differs):
+        fail("receipt", f"the receipt doesn't match the run as its entries stand ({' and '.join(recomputed)} "
+                        f"recomputed from the entries: seq {at}, head {head}): the run was rewritten after it closed",
+             run=run_id, seq=at, line=f.n)
 
 
 def _report(fails: list[Failure], runs: dict[str, str], fingerprint: str | None, pinned: bool,
