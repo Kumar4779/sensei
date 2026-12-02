@@ -229,6 +229,8 @@ The tamper-evident record of what Sensei did (`sensei_core/audit/`), designed in
 [specs/audit-trail.md](../../specs/audit-trail.md). Built so far:
 - **Slice 1 (#70):** the record and its writer, signing, and the wiring for core runs and MCPShield.
 - **Slice 2 (#73):** the export and the independent verifier.
+- **Slice 3 (#75):** the frozen tamper bench, [`evals/audit-trail/`](../../evals/audit-trail/), with its numbers in
+  [REPORT.md](../../evals/audit-trail/REPORT.md).
 
 - **Turning it on:**
 
@@ -284,7 +286,7 @@ The tamper-evident record of what Sensei did (`sensei_core/audit/`), designed in
   - **Exit codes:** 0 is `VALID`, 1 is `INVALID`, and 3 is `INCOMPLETE` (a run that crashed). 2 means the input
     couldn't be read.
   - **Without `--key-fingerprint`:** it prints the key it found, for you to compare with the fingerprint you hold.
-- **What's next:** the frozen tamper bench.
+- **What's next:** fixes for the bench's two findings (T5, T10), then MacPilot.
 
 ## Setup and tests
 

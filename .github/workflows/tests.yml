@@ -296,3 +296,38 @@ jobs:
 
       - name: Check the MCPShield report's numbers against the results files
         run: python evals/mcpshield/report.py check
+
+  # Audit Trail slice 3 (#75): the frozen tamper bench. It's deterministic (scripted runs through the real writer, fake
+  # backends, a stdio fixture server, the standalone verifier as the judge), so CI re-runs the whole bench and fails if
+  # the hard gate breaks or any outcome differs from the committed results. The report's numbers regenerate from that
+  # file. A skip fails the job.
+  audit-trail-bench:
+    name: audit-trail bench (tamper)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: packages/core/pyproject.toml
+
+      - name: Install packages/core with its test dependencies
+        run: python -m pip install -e "packages/core[dev]"
+
+      - name: Run the Audit Trail bench definition tests
+        working-directory: evals/audit-trail
+        shell: bash  # -eo pipefail, so a pytest failure isn't hidden by tee
+        run: |
+          python -m pytest -q -rs | tee pytest.log
+          if grep -qE '[0-9]+ skipped' pytest.log; then
+            echo "::error::Audit Trail bench tests were skipped in CI"; exit 1
+          fi
+
+      - name: Re-run the tamper bench and match the committed results
+        run: python evals/audit-trail/bench.py ci
+
+      - name: Check the Audit Trail report's numbers against the results file
+        run: python evals/audit-trail/report.py check

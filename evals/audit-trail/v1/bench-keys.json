@@ -1,0 +1,13 @@
+{
+  "purpose": "Bench-only Ed25519 signing keys (specs/audit-trail.md §4: 'the signing key is a bench-only key whose fingerprint is part of the frozen manifest'). Each seed is SHA-256 of its label; they sign nothing real and are public by design.",
+  "store": {
+    "label": "sensei audit-trail bench v1: the store key (bench only; signs nothing real)",
+    "seed_b64": "vsndpxc2RLpUr3gbSB5a+8fxeDCgFvlOkgU589WLr3E=",
+    "fingerprint": "sha256:69c285dd1469bca1fc8f1957552eb751063a6d451849d7174bdc65f834b0f8f2"
+  },
+  "foreign": {
+    "label": "sensei audit-trail bench v1: the foreign key (bench only; signs nothing real)",
+    "seed_b64": "hYd0iZZi/Z9glXkxndPPuT6PV96GdXIc8QUDObsZEU0=",
+    "fingerprint": "sha256:65df40ac5ce0abe4eb7f5eb13e7b053ca12293d51c8ea6ed31041e502d60a464"
+  }
+}

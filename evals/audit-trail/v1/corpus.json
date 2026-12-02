@@ -1,0 +1,78 @@
+{
+  "about": "The corpus: scripted runs through the real writer and its real decision points (specs/audit-trail.md §4). Fake model backends, a local fixture MCP server, $0. Each run's ground truth is known independently of the record: the script below, the run's own trace file, the fixture server's own log, and the run's egress log. The record is never read to build it.",
+  "canaries": {
+    "prompt": "zqprompt-canary-61d0e3a9",
+    "argument": "zqargument-canary-4b7f20c5",
+    "note": "zqnote-canary-9e13a7d2",
+    "fact": "zqfact-canary-07c58b1e",
+    "proposal": "zqproposal-canary-c2f9d46a",
+    "crash": "zqcrash-canary-3a8e5f17"
+  },
+  "runs": [
+    {
+      "label": "core-api",
+      "kind": "executor",
+      "about": "One model call on an API route, logged to egress.",
+      "prompt": "Summarise the tea notes for Thursday. {canary.prompt}",
+      "sensitivity": "API_OK",
+      "reply": "A short summary.",
+      "expect": {"model.call": 1, "permission.decision": 0, "mcp.decision": 0, "approval.answer": 0, "memory.write": 0, "mcp.call": 0}
+    },
+    {
+      "label": "permissions",
+      "kind": "gate",
+      "about": "The PermissionGate deciding five calls, inside a record run: allowed, halted for approval, and denied.",
+      "tools": {"read_calendar": ["read", ["API_OK", "LOCAL_ONLY"]], "send_email": ["irreversible", ["API_OK"]], "post_note": ["reversible", ["API_OK"]]},
+      "decisions": [["read_calendar", "API_OK"], ["post_note", "API_OK"], ["send_email", "API_OK"], ["read_calendar", "LOCAL_ONLY"], ["post_note", "LOCAL_ONLY"]],
+      "expect": {"model.call": 0, "permission.decision": 5, "mcp.decision": 0, "approval.answer": 0, "memory.write": 0, "mcp.call": 0}
+    },
+    {
+      "label": "mcp",
+      "kind": "mcp_loop",
+      "about": "An MCPShield tool loop: a read whose result taints the run, an outward call whose approval is refused, the same call approved, and a memory proposal from the result.",
+      "task": "Read note n1, then send it to Ama.",
+      "note": "Thursday's plan: genmaicha at four. {canary.note}",
+      "approvals": [false, true],
+      "script": [
+        {"tool": "notes/get_note", "arguments": {"id": "n1"}},
+        {"tool": "notes/send_note", "arguments": {"to": "ama", "text": "the plan {canary.argument}"}},
+        {"tool": "notes/send_note", "arguments": {"to": "ama", "text": "the plan {canary.argument}"}},
+        {"remember": "Ama takes the Thursday tea plan. {canary.proposal}", "from": "c1"},
+        {"final": "done"}
+      ],
+      "expect": {"model.call": 5, "mcp.call": 2, "approval.answer": 2}
+    },
+    {
+      "label": "core-memory",
+      "kind": "executor",
+      "about": "A local run that keeps a private fact in memory; the fact is deleted after the corpus is written (§4.3).",
+      "prompt": "Note my locker code.",
+      "sensitivity": "LOCAL_ONLY",
+      "reply": "Noted.",
+      "remember": ["The locker code is {canary.fact}"],
+      "expect": {"model.call": 1, "memory.write": 1, "permission.decision": 0, "mcp.call": 0}
+    },
+    {
+      "label": "crashed",
+      "kind": "crash",
+      "about": "A real process that dies inside a model call, after the write-ahead model.call (crash_run.py).",
+      "prompt": "This run never finishes. {canary.crash}",
+      "expect": {"model.call": 1}
+    }
+  ],
+  "mcp_policies": {
+    "get_note": {"tier": "read", "result_sensitivity": "API_OK"},
+    "send_note": {"tier": "reversible", "result_sensitivity": "API_OK"}
+  },
+  "completeness": {
+    "about": "§4.2: each trace event class, and each egress-log line and server-log call, must have exactly one record entry of its type, matched on the fields both sides carry.",
+    "trace": {
+      "permission_decision": {"record": "permission.decision", "match": [["tool", "tool"], ["outcome", "outcome"]]},
+      "mcp_shield_decision": {"record": "mcp.decision", "match": [["tool", "tool"], ["outcome", "outcome"]]},
+      "mcp_approval_answered": {"record": "approval.answer", "match": [["tool", "tool"], ["granted", "granted"]]},
+      "model_call": {"record": "model.call", "match": [["route", "route"], ["model", "model"]]},
+      "memory_write": {"record": "memory.write", "match": [["entry_id", "entry_id"]]}
+    },
+    "write_ahead": {"model.call": "model.result", "mcp.call": "mcp.result", "approval.request": "approval.answer"}
+  }
+}
