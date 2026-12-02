@@ -2429,3 +2429,45 @@ every committed outcome.
   verifier in another language must match it.
 - **Entries don't carry their run's genesis hash** (§2, Threat 20 says they do). Slice 1's format carries the run id,
   and the chain carries the genesis through `prev`. The verifier checks both.
+
+## Audit Trail slice 3: the frozen tamper bench and first published numbers (#75)
+
+This implements `specs/audit-trail.md` §4 as §5 slice 3: `evals/audit-trail/v1`, frozen, run, and published.
+**It measures the record and the verifier, and changes neither.**
+
+**The bench** is built in the SenseiBench and MCPShield bench pattern:
+- **The manifest** pins the corpus, the scenarios, the bench keys, the fixture server, the crash script, the harness,
+  and the bench key's fingerprint. A test pins the manifest's own hash.
+- **The corpus:** five scripted runs through the real writer:
+  - a core run on an API route;
+  - PermissionGate decisions;
+  - an MCPShield loop with a refused and a granted approval, taint and a memory proposal;
+  - a memory write;
+  - a real process that crashes inside a model call.
+- **Judging:** every export goes to the standalone verifier as its own process (`python -I verifier.py --json`),
+  pinned to the bench key and given the owner's receipts. Every scenario is judged again with neither, and that's
+  published as what the anchors add.
+- **Controls:** seven untampered exports are judged in the same run. Each scenario asserts that its tampering changed
+  the bytes it hands the verifier.
+- **Completeness:** checked against ground truth from outside the record: the script's counts, the trace, the egress
+  log and the fixture server's own log.
+- **Privacy:** a plaintext and plain-SHA-256 search for every planted value. The deleted memory fact's commitment is
+  tried against every salt-shaped string left.
+- **Overhead:** the core run with the record off and on, alternating.
+- **Results:** a committed results file, and a REPORT.md generated from it with no hand-typed number. There's a drift
+  check, and a CI job, `audit-trail bench (tamper)`, that re-runs the bench and fails on a hard-gate break or any
+  changed outcome. The workflow goes from 20 jobs to 21.
+
+**First numbers** (`evals/audit-trail/results/audit-trail-v1-20261202.json`, Apple M1 Pro,  s, $0; the
+generated report is the published source):
+- **Detection:**  of 16 scenarios detected,  by §4.1's expected check. The hard gate held.
+- **Controls:** 7 of 7 as expected.
+- **Completeness and privacy:** no completeness misses, and no private values found.
+- **Overhead:**  ms added at p95, against a budget of  ms. The record is x the trace, against 2x.
+- **The verdict is `fail`,** on two findings, published as such:
+  - **T5** is detected by the checkpoint-head check, but not by a receipt mismatch. The verifier compares a receipt
+    with the checkpoint's stated head, not the head it recomputes from the entries.
+  - **T10** is detected by binding, range and receipt, but not by the store chain. The store-chain checks are keyed
+    by run id, so a substituted copy's `store_prev` is never compared at its position.
+
+  Their fixes are proposed as a separate slice.

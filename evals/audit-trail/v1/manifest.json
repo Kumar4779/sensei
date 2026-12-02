@@ -1,0 +1,14 @@
+{
+  "bench": "audit-trail-v1",
+  "frozen": "2026-12-02",
+  "spec": "specs/audit-trail.md \u00a74 and \u00a75 slice 3",
+  "bench_key_fingerprint": "sha256:69c285dd1469bca1fc8f1957552eb751063a6d451849d7174bdc65f834b0f8f2",
+  "sources": {
+    "v1/corpus.json": "sha256:c59dd8decee432954e3be05e1bd15a4f5c0cca49064ed81f711a175853408e6f",
+    "v1/scenarios.json": "sha256:f64f4a932598198aa3c23d6f535f640c94905df4f7b332014467559790f8d718",
+    "v1/bench-keys.json": "sha256:89e96dbb3f7cc1482ad409730ac3e45428d38deb9a2835bb4e1edd9b4c6bef00",
+    "v1/notes_server.py": "sha256:f7d14b4fdce826aecb3c2da4e98c5adce4c202835721ec1a778de2dc74e3f10f",
+    "v1/crash_run.py": "sha256:b77ccecae32fcc4a04b23e499eb32e94e1675709f30d1aca7b7041361d7ee8a0",
+    "bench.py": "sha256:46d73cbb53484e6a60fc9926b0654f6d6f8aa82363ce607b4ea58a4c78a99693"
+  }
+}
