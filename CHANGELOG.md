@@ -2339,3 +2339,93 @@ run, against 2.6 KB of trace.
   gateway's memory confirm, and OIDC fetches. Records for those wait for a session scope.
 - **Replays:** a resumed run's replayed steps (served from its run record, with no model call) aren't recorded as
   model calls.
+
+## Audit Trail slice 2: the export and the independent verifier (#73)
+
+This implements `specs/audit-trail.md` §3.5 (the export, D4) and §3.6 (the verifier), finishing §5 slice 2.
+
+**The export** (`sensei_core/audit/export.py`, `python -m sensei_core.audit export`) is one self-contained
+`.sensei-audit.jsonl` file:
+- **What's in it:**
+  - a canonical-JSON header: the store id, the public key and its fingerprint, the run ids, the scope, the
+    store-chain span and the export time;
+  - every exported run's entries, exactly as stored (their signed `run.checkpoint` entries included);
+  - the store-chain links joining them, exactly as stored.
+- **One run, or chosen runs:** the export carries the links from the first run's `store_prev` to the last run's own
+  link, so its place in the store chain can be checked.
+- **A store range** (`--from`/`--to`, store-chain positions) carries every closed run in the range.
+- **Privacy:** stored lines are copied verbatim. The header adds only public fields: no salts, no content, no
+  private key. The file is written owner-only, and it needs no signing key to write.
+
+**The verifier** (`sensei_core/audit/verifier.py`, `python -m sensei_core.audit verify`, or the file on its own) reads
+only the export:
+- **Independence:** it imports nothing from Sensei, only the standard library and `cryptography`. A test runs a copy of
+  it with the store deleted and Sensei made unimportable.
+- **What it checks:**
+  - canonical form;
+  - each run's chain (seq and prev);
+  - binding to the run, store and key;
+  - checkpoint heads, counts and Ed25519 signatures;
+  - closure (`incomplete: crashed` or `unclosed: truncated`);
+  - pairing (results name a decision of the right type, and every write-ahead has its result);
+  - clocks (D8: monotonic within a pid, and the wall clock back at most 60 s);
+  - the store chain;
+  - the header's stated runs and range;
+  - receipts.
+- **How it fails:** unknown entry types, unknown versions and unknown line shapes are rejected, never ignored. Every
+  failure is a typed `Failure(check, why, run, seq, line)`. All of them are reported, not just the first.
+- **Exit codes:** `VALID` 0, `INVALID` 1, `INCOMPLETE` 3, unreadable input 2.
+- **Pinning (D2):** `--key-fingerprint` fails a header key that doesn't match. Without it, the report names the key it
+  found as unpinned.
+- **Receipts:** `--receipt` takes inline JSON, a file holding one receipt or a list of them, or a run record. A
+  receipt must match its run's final checkpoint: seq, head, signature and key.
+
+**Receipts leave the store:** the gateway's `/run` response now carries `audit_receipt` when the record is on.
+`Executor.last_receipt` is per thread, because the gateway runs requests concurrently, and it's reset at every run's
+open.
+
+**A writer fix the pairing check needs:** an MCPShield call whose server call raises (or whose egress is blocked) now
+writes an `mcp.result` with `outcome` `error` or `egress_blocked`, naming its `mcp.call`. Before, it left the
+write-ahead unanswered.
+
+**Tests:** core goes from 687 to 721 (`test_audit_verifier.py`, 34 tests).
+- **Round trips:** real runs from slice 1's writer (core runs, a permission run, memory writes, an MCPShield loop
+  with approvals and taint, and a failed MCP call), exported as a range, one run, non-adjacent runs and a partial
+  range, all verify `VALID`, pinned and with every receipt.
+- **Privacy:** no prompt, fact, reply or salt appears in an export.
+- **A crashed run** is `INCOMPLETE`, not tampered.
+- **Tampering, each named by its failure:**
+  - an edited entry is a chain break at the entry after it, or a canonical-form failure;
+  - a deleted middle entry is a seq gap and a broken prev;
+  - a reordered pair breaks seq and prev at both;
+  - a truncated export is unclosed, short of its range, and fails its receipt;
+  - entries spliced in from another run's export fail binding and the chain;
+  - a checkpoint signed by a different key fails its signature;
+  - a whole export re-signed under another key fails only the pin and the receipts;
+  - a rewrite re-signed with the store's own key fails only the receipts (its run's, and every later run's);
+  - a mismatched receipt names the fields that differ;
+  - a fingerprint that doesn't match the pin fails;
+  - a swapped header key fails the pin, the signatures and the binding;
+  - a run removed from a range breaks the store chain;
+  - a range missing a run's entries fails the range;
+  - a dropped decision fails pairing;
+  - unknown types and versions are rejected;
+  - clock regressions are reported;
+  - stray lines are rejected.
+- **The gateway** returns a receipt that verifies its run's export. Concurrent runs never swap receipts. The CLI
+  exports and verifies.
+
+SenseiBench's isolation check covers the two new modules (88 to 90). The MCPShield bench's CI check still reproduces
+every committed outcome.
+
+**Limits of this slice:**
+- **The header isn't signed,** and the store chain's head isn't anchored. A range export with its last runs cut
+  off, and its header edited to match, verifies as a shorter range. Only the dropped runs' receipts catch it.
+- **A lone unclosed run with no store-chain links** has a `store_prev` that can't be checked from the export. The
+  report says so in a note.
+- **Concurrent runs:** a run's `store_prev` is accepted if it's any earlier link in the export (or the export's
+  boundary), not only the link directly before it.
+- **Canonical form** is Python's `json` output (sorted keys, compact separators, UTF-8, Python's float formatting). A
+  verifier in another language must match it.
+- **Entries don't carry their run's genesis hash** (§2, Threat 20 says they do). Slice 1's format carries the run id,
+  and the chain carries the genesis through `prev`. The verifier checks both.
