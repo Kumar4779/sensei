@@ -61,6 +61,7 @@ from sensei_core.trace import TraceWriter
 
 TOKEN_ENV = "SENSEI_GATEWAY_TOKEN"
 ALLOW_LAN_ENV = "SENSEI_GATEWAY_ALLOW_LAN"
+AUDIT_ENV = "SENSEI_AUDIT"  # #70: on | off
 BACKENDS_ENV = "SENSEI_BACKENDS"  # #46: "real" (the default) or "fake" (every route a fake client: smoke checks)
 BACKENDS = ("real", "fake")
 UI_DIR = Path(__file__).with_name("ui")
@@ -469,6 +470,9 @@ def local_setup(home: Path, environ: dict[str, str] | None = None) -> tuple[Exec
     cheap_api (its key from SENSEI_KEY_SOURCE: the Keychain, or KIMI_API_KEY), a fake frontier_api.
     SENSEI_BACKENDS=fake: a fake client on every route, and keyword memory search (no embedding model): a smoke
     check with no model and no key. The posture probe names every fake client.
+    SENSEI_AUDIT=on (#70): every run also writes the tamper-evident audit record (<home>/audit/), signed with the
+    key SENSEI_KEY_SOURCE names (the Keychain's sensei-audit-signing-key, or SENSEI_AUDIT_SIGNING_KEY). Off (the
+    default) in this slice: turning it on is the owner's explicit choice, once a key exists.
     """
     from sensei_core.calibrated import CalibratedPolicy
     from sensei_core.clients import KimiClient, OllamaClient
@@ -501,6 +505,14 @@ def local_setup(home: Path, environ: dict[str, str] | None = None) -> tuple[Exec
             "frontier_api": FakeClient("fake frontier_api response"),
         }
         memory = RunMemory.for_root(home / "memory")
+    audit_mode = env.get(AUDIT_ENV, "off").strip() or "off"
+    if audit_mode not in ("on", "off"):
+        raise GatewayConfigError(f"{AUDIT_ENV} must be on or off, not {audit_mode!r}")
+    audit = None
+    if audit_mode == "on":
+        from sensei_core.audit import AuditStore, load_signer
+
+        audit = AuditStore(home, load_signer(env))  # a new store without its key refuses to start
     executor = Executor(
         Router(routes, trace=trace),
         clients,
@@ -511,6 +523,7 @@ def local_setup(home: Path, environ: dict[str, str] | None = None) -> tuple[Exec
         runs=RunStore(home / "runs"),
         calibrated=CalibratedPolicy.load(),  # #34: None unless routing.toml enables a graduated family
         memory=memory,  # #44: the store the /memory endpoints review
+        audit=audit,  # #70: the tamper-evident record, when SENSEI_AUDIT=on
     )
     return executor, trace, switch
 

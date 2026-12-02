@@ -105,6 +105,7 @@ class PermissionGate:
 
     def decide(self, tool_name: str, sensitivity_class: str) -> Decision:
         decision = self._decide(tool_name, sensitivity_class)
+        decision = self._audit(decision)
         if self._trace is not None:
             self._trace.write(
                 "permission_decision",
@@ -115,6 +116,24 @@ class PermissionGate:
                     "reason": decision.reason,
                 },
             )
+        return decision
+
+    def _audit(self, decision: Decision) -> Decision:
+        """#70: inside an audited run, the decision is written to the record before anyone acts on it. If the
+        append fails, the decision becomes a deny: no record, no action (specs/audit-trail.md §3.8)."""
+        from sensei_core import audit
+
+        if audit.current() is None:
+            return decision
+        spec = self._tools.get(decision.tool)
+        try:
+            audit.record("permission.decision", {
+                "tool": decision.tool, "sensitivity_class": decision.sensitivity_class,
+                "tier": spec.tier.value if spec is not None else None, "outcome": decision.outcome.value,
+                "reason": decision.reason}, durable=decision.outcome is not Outcome.ALLOW)
+        except audit.AuditError as e:
+            return Decision(decision.tool, decision.sensitivity_class, Outcome.DENY,
+                            f"audit record unavailable (no record, no action): {e}")
         return decision
 
     def _decide(self, tool_name: str, sensitivity_class: str) -> Decision:

@@ -223,6 +223,38 @@ Sensei's MCP tool use goes through MCPShield (`sensei_core/mcp_shield/`), design
 - **Later slices:**
   - the frozen adversarial bench (slice 6).
 
+## The Audit Trail: a record Sensei can't rewrite
+
+The tamper-evident record of what Sensei did (`sensei_core/audit/`), designed in
+[specs/audit-trail.md](../../specs/audit-trail.md). Slice 1 (#70) is built: the record and its writer, signing, and
+the wiring for core runs and MCPShield.
+
+- **Turning it on:**
+
+  ```
+  python -m sensei_core.audit init                 # creates the Ed25519 signing key in the Keychain
+  SENSEI_AUDIT=on python -m sensei_core.gateway    # every run also writes the record (off by default)
+  python -m sensei_core.audit key                  # the key's fingerprint: keep it somewhere else
+  ```
+
+  A host without a Keychain chooses `SENSEI_KEY_SOURCE=env` and sets `SENSEI_AUDIT_SIGNING_KEY`. `audit init --env`
+  prints one. There's never a silent fallback between the two sources.
+- **The store** is `<SENSEI_HOME>/audit/`, owner-only. Each run gets its own append-only hash chain, and a store-level
+  chain links the runs. Every entry commits to the one before it, so an edit, deletion or reorder breaks the chain.
+- **What it records**, tied to the run's own id:
+  - permission decisions;
+  - MCPShield decisions, approvals, calls, results and taint;
+  - model calls;
+  - egress exchanges;
+  - memory writes, proposals and changes;
+  - spend charges and halts.
+- **What it never records:** content. A prompt, an argument value, or a memory fact appears only as a salted
+  commitment. Its salt lives beside the content (a memory fact's in its entry file) and is deleted with it.
+- **No record, no action:** a decision is written before its action. If the append fails, the action is denied.
+- **Run close:** each run closes with a signed checkpoint, and returns a receipt (`Executor.last_receipt`, and the run
+  record's `audit_receipt`).
+- **What's next:** the export and the standalone verifier.
+
 ## Setup and tests
 
 ```

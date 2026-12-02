@@ -11,6 +11,13 @@ run re-executes its workflow, but each recorded step (same route, same prompt
 digest) is served from the record instead of calling the model again.
 Prompt and response text are never written to the trace, only their
 lengths (DESIGN.md Threat 4).
+
+Audit Trail (#70, specs/audit-trail.md): given an AuditStore, every top-level run scope also opens a run in the
+tamper-evident record (its id is the run's id), binds it for the run's duration so every decision point inside
+writes to it, and closes it with a signed checkpoint; the receipt is `last_receipt` (and the run record's
+`audit_receipt`). A model call writes `model.call` before the call (write-ahead) and `model.result` and
+`spend.charge` after it; a budget or cap halt writes `spend.halt`. An append that fails refuses the run: no record,
+no action. The trace, and the spend caps that read it, are unchanged.
 """
 
 from __future__ import annotations
@@ -26,6 +33,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Iterator
 
+from sensei_core import audit as audit_
 from sensei_core.config import Route, SpendCaps
 from sensei_core.egress import API_TIERS, EgressBlocked, EgressLog, bind_egress, destination_host, prompt_digest
 from sensei_core.killswitch import KillSwitch, KillSwitchEngaged
@@ -140,8 +148,11 @@ class Executor:
         runs: RunStore | None = None,
         calibrated: CalibratedPolicy | None = None,
         memory: RunMemory | None = None,
+        audit: "audit_.AuditStore | None" = None,
     ) -> None:
         self._router = router
+        self.audit = audit  # #70: the tamper-evident record, alongside the trace (D9)
+        self.last_receipt: dict | None = None
         self._clients = dict(clients)
         self._trace = trace
         self._egress = egress  # Slice 23: API-route calls are logged here (sizes + digest, never content)
@@ -237,6 +248,19 @@ class Executor:
             "route_models": {name: r.model for name, r in sorted(self._router.routes.items())},
         })
         status, error, crashed = "completed", None, True
+        arun = None
+        if self.audit is not None:
+            try:
+                arun = self.audit.open_run(s.run_id, {"task_family": task_family, "resumed": resume is not None})
+            except audit_.AuditError as e:  # §3.8: no record, no action
+                self._event("run_refused", {"reason": f"audit record unavailable: {e}"})
+                if record is not None:
+                    record["status"], record["error"] = "failed", f"AuditError: {e}"
+                    self.runs.save(record)
+                s.counts = s.family = s.record = s.replay = s.halt = s.run_id = None
+                raise
+        bind = audit_.bound(arun)
+        bind.__enter__()
         try:
             yield
             if s.cursor < len(s.replay):  # the workflow finished without reaching a recorded step
@@ -256,10 +280,18 @@ class Executor:
             if not crashed:
                 if status == "completed" and s.halt is not None:
                     status, error = s.halt  # a halt the caller caught still ends the run that way
+                if arun is not None:
+                    try:
+                        self.last_receipt = arun.close(status)
+                    except audit_.AuditError as e:
+                        self._event("audit_write_failed", {"stage": "run close", "error": str(e)})
                 if record is not None:
+                    if arun is not None:
+                        record["audit_receipt"] = self.last_receipt
                     record["status"], record["error"] = status, error
                     self.runs.save(record)
                 self._event("run_closed", {"run_id": s.run_id, "status": status, "error": error})
+            bind.__exit__(None, None, None)
             s.counts = s.family = s.record = s.replay = s.halt = s.run_id = None
 
     def note_checks(self, report: VerificationReport) -> None:
@@ -514,6 +546,16 @@ class Executor:
         return result
 
     def _halt_event(self, e: Exception, spent: float) -> None:
+        if isinstance(e, (SpendCapReached, BudgetExceeded, LoopDetected)):
+            body = {"halt": type(e).__name__, "spent_est_cost_usd": spent}
+            if isinstance(e, SpendCapReached):
+                body.update(cap=e.cap, period=e.period, cap_usd=e.limit_usd, next_call_est_cost_usd=e.next_call_est_usd)
+            elif isinstance(e, BudgetExceeded):
+                body.update(limit_usd=e.limit_usd, next_call_est_cost_usd=e.next_call_est_usd)
+            try:
+                audit_.record("spend.halt", body, durable=True)
+            except audit_.AuditError as err:  # the run is halting anyway; say the record missed it
+                self._event("audit_write_failed", {"stage": "spend.halt", "error": str(err)})
         if isinstance(e, SpendCapReached):
             self._event("spend_cap_reached", {
                 "cap": e.cap,
@@ -586,6 +628,16 @@ class Executor:
             self._check_spend_caps(estimate_cost(tokens_in, rate))
         egress = self._egress if route.tier in API_TIERS else None
         step = self._begin_step(decision, key[1], estimate_cost(tokens_in, rate))
+        call_seq = None
+        if audit_.current() is not None:  # #70: write-ahead; the prompt's salt lives in the run record (§3.4)
+            prompt_commitment, salt = audit_.commit(prompt)
+            if step is not None:
+                step["audit_prompt_salt"] = salt
+                self.runs.save(self._scope.record)
+            call_seq = audit_.record("model.call", {"route": decision.route, "model": decision.model,
+                                                    "tier": route.tier, "prompt": prompt_commitment,
+                                                    "est_cost_usd": estimate_cost(tokens_in, rate)},
+                                     durable=route.tier in API_TIERS)
         start = time.perf_counter()
         try:
             response = client.complete(prompt)
@@ -593,6 +645,9 @@ class Executor:
                 raise TypeError(f"client for route {decision.route!r} returned {type(response).__name__}, not str")
         except Exception as error:
             self._end_step(step, "error", error_class=type(error).__name__)
+            if call_seq is not None:
+                audit_.record("model.result", {"outcome": "error", "error_class": type(error).__name__},
+                              decision=call_seq)
             # #42: a refused call sent nothing, and its guard has already logged the refusal.
             if egress is not None and not isinstance(error, EgressBlocked):
                 egress.record(route=decision.route, model=decision.model, host=destination_host(client, route.provider),
@@ -607,6 +662,12 @@ class Executor:
         tokens_out = estimate_tokens(len(response))
         cost = estimate_cost(tokens_in + tokens_out, rate)
         self._end_step(step, "ok", cost=cost, response=response)
+        if call_seq is not None:
+            audit_.record("model.result", {"outcome": "ok", "response_bytes": len(response.encode("utf-8")),
+                                           "latency_ms": latency_ms}, decision=call_seq)
+            day = datetime.now(timezone.utc).date().isoformat()
+            audit_.record("spend.charge", {"route": decision.route, "tier": route.tier, "est_cost_usd": cost,
+                                           "day_utc": day, "month_utc": day[:7]}, decision=call_seq)
         self._event(
             "model_call",
             {

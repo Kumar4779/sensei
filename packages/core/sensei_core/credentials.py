@@ -24,9 +24,11 @@ from typing import Callable
 KEYCHAIN_ACCOUNT = "sensei"
 KIMI_KEY_SERVICE = "sensei-kimi-api-key"
 ANTHROPIC_KEY_SERVICE = "sensei-anthropic-api-key"  # SenseiBench Slice 2: the Claude reference backend
+AUDIT_KEY_SERVICE = "sensei-audit-signing-key"  # Audit Trail (#70, D2): the record's Ed25519 signing key
 KEY_SOURCE_ENV = "SENSEI_KEY_SOURCE"
 KEY_SOURCES = ("keychain", "env")
-KEY_ENV_NAMES = {KIMI_KEY_SERVICE: "KIMI_API_KEY", ANTHROPIC_KEY_SERVICE: "ANTHROPIC_API_KEY"}
+KEY_ENV_NAMES = {KIMI_KEY_SERVICE: "KIMI_API_KEY", ANTHROPIC_KEY_SERVICE: "ANTHROPIC_API_KEY",
+                 AUDIT_KEY_SERVICE: "SENSEI_AUDIT_SIGNING_KEY"}
 
 
 def key_source(environ: dict[str, str] | None = None) -> str:
