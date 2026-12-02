@@ -595,3 +595,44 @@ def test_the_receipt_is_per_thread_so_concurrent_runs_never_swap_receipts(tmp_pa
         t.join()
     assert len({r["run"] for r in got.values()}) == 4
     assert ex.last_receipt is None  # this thread closed no run
+
+
+# ---- the tamper bench's findings (#77): T5 and T10, now caught by the checks §4.1 names ------------------------------
+
+
+def test_t5_a_deleted_entry_renumbered_and_rehashed_fails_the_receipt_not_only_the_checkpoint_head(home, key, corpus):
+    """Delete a middle entry, renumber and rehash the rest, leave the checkpoint as it was. The checkpoint's stated
+    seq and head still match the receipt; the entries no longer do."""
+    run = corpus[0]["run"]
+    objs = lines_of(export(home)[0])
+    del objs[entry_index(objs, run, 2)]
+    prev = None
+    for n, i in enumerate(i for i, o in enumerate(objs) if o.get("run") == run and "type" in o):
+        objs[i]["seq"], objs[i]["prev"] = n, prev
+        prev = rec.digest(rec.canonical(objs[i]))
+    report = verifier.verify(to_bytes(objs), key_fingerprint=key.fingerprint, receipts=corpus)
+    assert any("checkpoint's head" in f.why for f in find(report, "chain", run=run))  # as before
+    [f] = find(report, "receipt", run=run)  # new: the receipt is checked against the entries themselves
+    assert "recomputed from the entries" in f.why and "seq and head" in f.why
+    assert not find(report, "receipt", run="gate-run")  # the other runs' receipts still match
+
+
+def test_t10_a_run_replaced_by_another_run_s_entries_breaks_the_store_chain(home, key, corpus):
+    """Replace a whole run with another run's entries, at the replaced run's place. The substitute's store_prev is
+    checked at that place, and the replaced run's link, with no entries left, is a store-chain break."""
+    objs = lines_of(export(home)[0])
+    gate = [i for i, o in enumerate(objs) if o.get("run") == "gate-run" and "type" in o]
+    donor = [dict(o) for o in objs if o.get("run") == corpus[2]["run"] and "type" in o]
+    objs[gate[0]:gate[-1] + 1] = donor
+    report = verifier.verify(to_bytes(objs), key_fingerprint=key.fingerprint, receipts=corpus)
+    breaks = find(report, "store-chain")
+    assert any("the place of run gate-run" in f.why and f.run == corpus[2]["run"] for f in breaks)
+    assert any("entries aren't in the export" in f.why and f.run == "gate-run" for f in breaks)
+
+
+def test_the_positional_store_prev_check_keeps_honest_exports_valid(home, key, corpus):
+    """Chosen non-adjacent runs, a single run and a partial range: each run is at its own place, and verifies."""
+    for kw in ({"runs": [corpus[0]["run"], corpus[2]["run"]]}, {"runs": ["gate-run"]}, {"start": 1, "end": 2}, {}):
+        data, header = export(home, **kw)
+        held = [r for r in corpus if r["run"] in header["runs"]]
+        assert verifier.verify(data, key_fingerprint=key.fingerprint, receipts=held).status == "VALID", kw

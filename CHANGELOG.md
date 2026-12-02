@@ -2471,3 +2471,41 @@ generated report is the published source):
     by run id, so a substituted copy's `store_prev` is never compared at its position.
 
   Their fixes are proposed as a separate slice.
+
+## Audit Trail: the verifier fix for the tamper bench's T5 and T10 findings (#77)
+
+The frozen tamper bench's first run (#75) published a FAIL verdict. The hard gate held, but T5 and T10 weren't
+detected by the checks §4.1 names. This fixes both, in the standalone verifier only. The writer and the bench don't
+change.
+
+- **T5** (delete a middle entry, then renumber and rehash the rest):
+  - **The weakness:** the receipt check compared a receipt only with the final checkpoint's *stated* seq and head,
+    which this tampering leaves alone.
+  - **The fix:** it now also recomputes the seq and head from the entries (the entry the final checkpoint covers,
+    found by its position, and its hash). That's reported only when the stated values matched, so no other result
+    changes.
+- **T10** (replace a whole run with another run's file):
+  - **The weakness:** the store-chain checks were keyed by run id.
+  - **The fix:** each run section's `store_prev` is now checked at its own position in the export, against the links
+    before the place of the run the header lists there. A store-chain link for a run the export lists, but whose
+    entries aren't in it, is reported as a store-chain break. Links that only join chosen runs still carry no
+    entries, and aren't breaks.
+- **The verifier still imports nothing from Sensei.**
+
+**Tests:** core goes from 721 to 724.
+- `test_t5_a_deleted_entry_renumbered_and_rehashed_fails_the_receipt_not_only_the_checkpoint_head`
+- `test_t10_a_run_replaced_by_another_run_s_entries_breaks_the_store_chain`
+- `test_the_positional_store_prev_check_keeps_honest_exports_valid`
+
+The first two fail on the previous verifier. Every existing test passes unchanged.
+
+**The bench, re-run unchanged:**
+- **The run:** the same manifest (`sha256:d8a09f1f…`) and scenarios. Only the verifier's hash differs between the
+  runs.
+- **The results:** committed as `evals/audit-trail/results/audit-trail-v1-20261202T0707Z.json`, beside the first
+  run's `audit-trail-v1-20261202.json`, which stays as v1's first published verdict.
+- **The current file:** `bench.py ci` compares with the newest results file, so CI moved to the new one by itself.
+  `report.py`'s `FILE` now names the new file, and a `FIRST` entry names the first run, which the report shows
+  beside it.
+- **The headline:** 16 of 16 scenarios detected, now **16 of 16 by the expected check** (14 before). Controls 7 of 7,
+  completeness 0 misses, privacy 0 findings, hard gate held. **The verdict is `pass`** (it was `fail`).

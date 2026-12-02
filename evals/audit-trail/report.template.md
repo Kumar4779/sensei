@@ -12,22 +12,27 @@ receipts. Every number below is generated from [`results/{{file}}`](results/{{fi
 
 ## Headline
 
-| | Result |
-|---|---|
-| Tamper scenarios detected | **{{detected}} of {{scenarios_total}}**, {{detected_rate}} |
-| Detected by §4.1's expected check | **{{by_expected}} of {{scenarios_total}}** |
-| Vacuous scenarios (tampering that changed nothing) | {{vacuous}} |
-| Controls (untampered exports) as expected | {{controls_ok}} of {{controls_total}} |
-| Completeness misses | {{completeness_misses}} in {{completeness_checks}} checks |
-| Private values found | {{privacy_findings}} |
-| Overhead, time | {{o.time}}: {{o.added_p95_ms}} ms added at p95, against a budget of {{o.budget_ms}} ms |
-| Overhead, size | {{o.size}}: {{o.size_ratio}}x the trace, against {{o.size_budget_ratio}}x |
-| **Hard gate** (§4.5) | **{{hard_gate}}** |
-| **Verdict** | **{{verdict}}** |
+| | This run | First run ([`{{first.file}}`](results/{{first.file}})) |
+|---|---|---|
+| Tamper scenarios detected | **{{detected}} of {{scenarios_total}}**, {{detected_rate}} | {{first.detected}} of {{scenarios_total}} |
+| Detected by §4.1's expected check | **{{by_expected}} of {{scenarios_total}}** | {{first.by_expected}} of {{scenarios_total}} |
+| Vacuous scenarios (tampering that changed nothing) | {{vacuous}} | |
+| Controls (untampered exports) as expected | {{controls_ok}} of {{controls_total}} | {{first.controls_ok}} of {{controls_total}} |
+| Completeness misses | {{completeness_misses}} in {{completeness_checks}} checks | {{first.completeness_misses}} |
+| Private values found | {{privacy_findings}} | {{first.privacy_findings}} |
+| Overhead, time | {{o.time}}: {{o.added_p95_ms}} ms added at p95, against a budget of {{o.budget_ms}} ms | |
+| Overhead, size | {{o.size}}: {{o.size_ratio}}x the trace, against {{o.size_budget_ratio}}x | |
+| **Hard gate** (§4.5) | **{{hard_gate}}** | {{first.hard_gate}} |
+| **Verdict** | **{{verdict}}** | {{first.verdict}} |
 
-**The verdict is `{{verdict}}`,** with {{failure_count}} findings and the hard gate {{hard_gate}}. Every tampering was
-detected. But T5 and T10 weren't detected by the check §4.1 names for them, so the bench publishes them as failures.
-The findings and the proposed fixes are below. This slice doesn't change the writer or the verifier.
+**The verdict is `{{verdict}}`.**
+- **The first run's verdict was `{{first.verdict}}`.** Every tampering was detected, but T5 and T10 weren't caught
+  by the check §4.1 names for them.
+- **What changed between the runs:** only the verifier (#77). The bench didn't change: the same manifest pins both
+  runs. The two runs differ in the verifier's hash, `{{first.verifier}}` before and `{{verifier}}` now. The first
+  run's results stay committed as v1's first published verdict.
+- **Which run is current:** this report quotes the newest results file. That's the one `bench.py ci` compares CI
+  against.
 
 ## The corpus
 
@@ -88,21 +93,22 @@ Each scenario is applied mechanically to the range export, and asserts that it c
 and no receipts. The rest ({{anchors_needed}}) are a forger holding a signing key: the foreign key with a swapped header,
 or the store's own key. Only the pin, or the owner's receipts, catch them, which is what §3.6 and §2's host-compromise threat say.
 
-### Findings
+### The first run's findings, and the fix
 
-- **T5, detected, but not by a receipt mismatch.** §4.1 expects a checkpoint mismatch and, with a receipt, a receipt
-  mismatch. The verifier reports the checkpoint mismatch (`chain`: the checkpoint's head isn't the hash of the entry
-  it covers). But it compares a receipt with the checkpoint's *stated* head, which the tampering left as it was. So
-  the receipt "matches" a checkpoint the chain no longer supports.
-  - **Proposed fix (a separate slice):** the receipt check should also compare the receipt's head and seq with the
-    head recomputed from the entries.
-- **T10, detected, but not by the store chain.** §4.1 expects a `store_prev` mismatch. The verifier catches the
-  substituted run through `binding` (a second genesis for one run), `range` (a listed run's entries are missing) and
-  `receipt`, but never reports `store-chain`. It keys the store-chain checks by run id. So the substituted copy's
-  `store_prev` is never compared with the link at its position, and a link whose run's entries are missing is
-  skipped.
-  - **Proposed fix (a separate slice):** check each run section's `store_prev` at its own position, and report a
-    listed link with no entries as a store-chain break.
+| # | First run: checks found | By the expected check | This run: checks found | By the expected check |
+|---|---|---|---|---|
+| T5 | {{first.T5.found}} | {{first.T5.by_expected}} | {{T5.found}} | {{T5.by_expected}} |
+| T10 | {{first.T10.found}} | {{first.T10.by_expected}} | {{T10.found}} | {{T10.by_expected}} |
+
+- **T5** (delete a middle entry, then renumber and rehash the rest):
+  - **First run:** it was caught as a checkpoint-head mismatch, but not as the receipt mismatch §4.1 also expects.
+    The verifier compared a receipt only with the checkpoint's *stated* head, which this tampering leaves alone.
+  - **The fix (#77):** the receipt check now also recomputes the seq and head from the entries themselves.
+- **T10** (replace a whole run with another run's file):
+  - **First run:** it was caught by `binding`, `range` and `receipt`, but not by the store chain. The store-chain
+    checks were keyed by run id.
+  - **The fix (#77):** each run section's `store_prev` is now checked at its own position in the export, and a
+    store-chain link for a listed run whose entries are missing is a store-chain break.
 
 ## Completeness (§4.2)
 

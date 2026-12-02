@@ -231,6 +231,7 @@ The tamper-evident record of what Sensei did (`sensei_core/audit/`), designed in
 - **Slice 2 (#73):** the export and the independent verifier.
 - **Slice 3 (#75):** the frozen tamper bench, [`evals/audit-trail/`](../../evals/audit-trail/), with its numbers in
   [REPORT.md](../../evals/audit-trail/REPORT.md).
+- **The verifier fix (#77):** fixes the first run's two findings (T5, T10). The bench's current run passes.
 
 - **Turning it on:**
 
@@ -286,7 +287,7 @@ The tamper-evident record of what Sensei did (`sensei_core/audit/`), designed in
   - **Exit codes:** 0 is `VALID`, 1 is `INVALID`, and 3 is `INCOMPLETE` (a run that crashed). 2 means the input
     couldn't be read.
   - **Without `--key-fingerprint`:** it prints the key it found, for you to compare with the fingerprint you hold.
-- **What's next:** fixes for the bench's two findings (T5, T10), then MacPilot.
+- **What's next:** MacPilot.
 
 ## Setup and tests
 
