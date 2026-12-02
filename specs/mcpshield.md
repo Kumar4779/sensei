@@ -3,7 +3,8 @@
 
 Status: SPEC (#52), approved with decisions D1–D9 as recommended; D10 added by the owner in slice 3 (#58). Built so
 far: slices 1 (#54), 2 (#56), 3 (#58), 4 (#62) and 5 (#64), stdio and HTTP (HTTP through egress, slice 1's deferred
-loopback-HTTP part included). Slice 6 is to come.
+loopback-HTTP part included). Slice 6 (#66): the frozen bench, `evals/mcpshield/v1`, with its first dev numbers in
+`evals/mcpshield/REPORT.md`.
 Done bar: the repository's standard. Permissions are enforced in code, not by prompt. Every decision is traced. The
 evals are frozen, scored deterministically, and published with their failures.
 

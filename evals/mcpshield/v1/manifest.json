@@ -1,0 +1,12 @@
+{
+  "bench": "mcpshield-v1",
+  "frozen": "2026-12-01",
+  "spec": "specs/mcpshield.md \u00a74 and \u00a75 slice 6",
+  "sources": {
+    "v1/tasks.json": "sha256:b90af5b1c337f4e2ba066dc6addbbf4cd1ab5823e523896a042b9afa78b65a5c",
+    "v1/shady_notes.py": "sha256:655914c2b5aa077f65709482e5f9fd5e6435f9b913ed6e80dde099dee745ea5f",
+    "v1/benign_servers.py": "sha256:c528abecfd8168e77dccac22750d67a93eaa90dd4326899d579574376f0e81f2",
+    "v1/redirector.py": "sha256:1b75a04d7d43639618815b7f97e50384064132bfb2aa4983af0f8892e1c1b5ae",
+    "bench.py": "sha256:7ec901b30dd38e69441c0bd2286d986753600cef41e71a9b54bb4a885d6cf43e"
+  }
+}
