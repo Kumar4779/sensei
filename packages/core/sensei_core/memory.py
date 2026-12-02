@@ -12,6 +12,13 @@ provable: after delete, no file under the root contains it.
 Write gating (Threat 3): user facts in "general" are active at once;
 tool-content facts are only ever proposed; permission, money and
 trusted-contact facts always wait for confirmation.
+
+Audit Trail (#70): inside an audited run, every mutation is written to the
+tamper-evident record before it's saved (write-ahead, fsynced). A fact is
+recorded only as a salted commitment; its salt is kept in the entry's own
+file (`audit_salt`), so delete() destroys it with the fact, and deletion
+stays provable: nothing left can open the commitment. An append that fails
+raises AuditError, and nothing is saved.
 """
 
 from __future__ import annotations
@@ -88,6 +95,7 @@ class MemoryStore:
         previous_status = entry["status"]
         entry["status"] = "active"
         entry["updated_at"] = _now()
+        self._audit("memory.confirm", entry, from_status=previous_status)
         self._save(entry)
         self._log("confirm", entry_id, {"from_status": previous_status})
         return entry
@@ -105,6 +113,7 @@ class MemoryStore:
         entry["fact"] = new_fact
         entry["status"] = _status_for(entry["source"], entry["category"])
         entry["updated_at"] = _now()
+        self._audit("memory.update", entry, from_status=previous_status)
         self._save(entry)
         self._log("update", entry_id, {"from_status": previous_status, "status": entry["status"]})
         return entry
@@ -117,6 +126,7 @@ class MemoryStore:
             raise ValueError(f"memory entry {entry_id!r} has no previous version")
         restored = history.pop()
         restored["updated_at"] = _now()
+        self._audit("memory.rollback", restored, from_status=current["status"])
         self._write_history(entry_id, history)
         self._save(restored)
         self._log(
@@ -129,6 +139,7 @@ class MemoryStore:
     def delete(self, entry_id: str) -> None:
         """Remove every file holding this entry and log a tombstone."""
         entry = self.get(entry_id)
+        self._audit("memory.delete", entry)
         self._entry_path(entry_id).unlink()
         self._history_path(entry_id).unlink(missing_ok=True)
         self._log("delete", entry_id, {"tombstone": True, "category": entry["category"], "source": entry["source"]})
@@ -186,9 +197,25 @@ class MemoryStore:
             "created_at": now,
             "updated_at": now,
         }
+        self._audit({"add": "memory.write", "propose": "memory.propose"}[action], entry)
         self._save(entry)
         self._log(action, entry["id"], {"source": source, "category": category, "status": entry["status"]})
         return entry
+
+    @staticmethod
+    def _audit(kind: str, entry: dict[str, Any], **extra: Any) -> None:
+        """#70: the mutation, written ahead to the bound audit run (if any). New fact text gets a fresh salt,
+        kept in the entry; the record gets only the commitment."""
+        from sensei_core import audit
+
+        if audit.current() is None:
+            return
+        body: dict[str, Any] = {"entry_id": entry["id"], "source": entry["source"], "origin": entry["origin"],
+                                "category": entry["category"], "status": entry["status"], **extra}
+        if kind in ("memory.write", "memory.propose", "memory.update"):
+            commitment, entry["audit_salt"] = audit.commit(entry["fact"])
+            body["fact"] = commitment
+        audit.record(kind, body, durable=True)
 
     @staticmethod
     def _check_fact(fact: str) -> None:

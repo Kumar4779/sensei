@@ -2243,3 +2243,99 @@ recommended.
   simply be chained.
 - **Tamper evidence rests on receipts that leave the store,** not on file permissions, because same-user code
   (stdio MCP servers included) can write any of Sensei's files.
+
+## Audit Trail slice 1: the record and its writer (#70)
+
+This implements `specs/audit-trail.md` §3, with D1–D9 as approved. **It's sliced differently from the spec's §5, by
+the owner's choice:** besides §5 slice 1, it brings forward the signing, checkpoints and receipts of slice 2, and the
+core and MCPShield wiring of slice 4. The export and the standalone verifier (the rest of slice 2), the tamper bench
+(slice 3) and MacPilot (slice 5) remain. The spec's status line records this.
+
+**The record** (`sensei_core/audit/chain.py`, store `<SENSEI_HOME>/audit/`, owner-only):
+- **Chains (D1):** a linear hash chain per run (`runs/<run>.jsonl`), plus a store-level chain linking runs in the
+  order they close (`store-chain.jsonl`, with a file lock across processes).
+- **Entries:** canonical JSON, each carrying the SHA-256 of the entry before it, its run id and seq, and wall-clock
+  and monotonic times with the pid (D8).
+- **Bodies:** identifiers, sizes, outcomes and **salted commitments** (D6), never content, and never a plain digest of
+  content. The trace's secret redaction runs over every body.
+- **Genesis:** each run's genesis names the store, the key, and the store chain's head when it opened.
+
+**Signing** (`sensei_core/audit/keys.py`, D2):
+- **The key:** one Ed25519 key per store, from `cryptography`, which `PyJWT[crypto]` already installs, so no new
+  dependency.
+- **Where it lives:** read through `credentials.py`'s broker: the Keychain's `sensei-audit-signing-key` by default,
+  or `SENSEI_AUDIT_SIGNING_KEY` with `SENSEI_KEY_SOURCE=env`, chosen explicitly. Nothing falls back from one to the
+  other.
+- **Creating it:** `python -m sensei_core.audit init` creates it. The key reaches the Keychain over `security -i`'s
+  stdin, never in a process's arguments. `audit key` prints the fingerprint.
+
+**Checkpoints and durability (D7):**
+- **Signed checkpoints** cover the last seq, its head hash and the entry count. There's one at least every 256
+  entries, and a final one at close.
+- **Receipts:** a run's close returns its receipt (run, seq, head, signature, key).
+- **Durability:** the genesis, every checkpoint, the store-chain link, and every write-ahead entry for an
+  approval-gated or irreversible action are fsynced. Other entries are buffered.
+- **The store checks itself:** a store whose chain is broken refuses to open. A store whose key is missing refuses
+  every run at open (§3.8).
+
+**Wiring (D3, D9):** decision points write to the run bound to the current context. The Executor binds it for each
+run scope, and MCPShield binds it to its event-loop thread while a call is in flight, so an HTTP server's egress
+exchanges land in the right run.
+
+| Entry types | Emitted by | Written ahead |
+|---|---|---|
+| `run.genesis`, `run.closed`, `run.checkpoint` | the record, at `Executor.run_scope` open and close | genesis: yes |
+| `model.call`, `model.result`, `spend.charge` | `Executor._call` | `model.call` (fsynced on API routes) |
+| `spend.halt` | `Executor._halt_event` (budget, spend cap, loop) | yes |
+| `permission.decision` | `PermissionGate.decide` | yes; a failed append turns the decision into a deny |
+| `mcp.decision`, `approval.request`, `approval.answer`, `mcp.taint`, `mcp.server_request_refused` | `MCPShield._event` | `approval.request` (fsynced before the approver is asked) |
+| `mcp.call`, `mcp.result` | `MCPShield._call`, `MCPShield._result` | `mcp.call` (argument names and commitments; fsynced when gated or irreversible) |
+| `egress.call`, `egress.exchange`, `egress.transfer`, `egress.blocked`, `egress.unlisted` | `EgressLog._append` (every egress-log line, without its plain digests) | `egress.blocked` is fsynced |
+| `memory.write`, `memory.propose`, `memory.update`, `memory.confirm`, `memory.rollback`, `memory.delete` | `MemoryStore` | yes, before the entry is saved |
+
+**Salts:**
+- **A prompt's salt** goes into its run record's step (`audit_prompt_salt`).
+- **A memory fact's salt** goes into its entry file (`audit_salt`), so `delete()` destroys it, and memory's provable
+  deletion holds.
+- **Arguments, results and egress bodies** aren't kept, so their salts are discarded with them.
+
+**What doesn't change:** the trace's events are identical with the record on or off (a test checks), and the spend
+caps still read the trace.
+
+**The gateway records only with `SENSEI_AUDIT=on`.** Off is the default in this slice. A new store without its key
+refuses to start.
+
+**Tests:**
+- **Core:** 653 to 687 (`test_audit.py`), all in temp homes with test keys. An autouse fixture pins
+  `SENSEI_KEY_SOURCE=env`, and fails any test that reads the real Keychain.
+- **The chain:** a hand-edited, non-canonical, deleted, reordered or truncated entry fails its run's verification,
+  and so does a rehashed forgery.
+- **Signing:** checkpoints verify under the store's key, and fail under any other. A mismatched receipt is caught.
+- **Checkpoints and durability:** checkpoints come every 256 entries, and fsyncs happen where D7 says.
+- **The store:** the store chain links runs, and a broken one refuses to open. The wrong or a missing key is
+  refused. Redaction applies.
+- **Commitments:** they open only with their salt, and are never a plain digest.
+- **The key:** the environment is used only when chosen, the Keychain path goes through the broker, and the key is
+  kept out of argv and out of the signer's repr. The CLI works.
+- **Core runs:** a run writes its model call, result, spend and egress under its own run id, and the receipt matches.
+  The trace is unchanged. A failed append stops the model call before it's made. A missing key refuses the run. A
+  spend halt is recorded.
+- **Permissions:** a failed append turns the decision into a deny.
+- **Memory:** a fact's commitment opens with its salt, and after delete no salt is left anywhere.
+- **MCPShield:** a loop records decisions, approvals, calls (no argument values), results and taint, all linked. A
+  call whose record fails never reaches the server. An HTTP server's egress exchanges land in the run.
+- **The gateway** records only when told to.
+
+SenseiBench's isolation check covers the new modules (84 to 88). The MCPShield bench's CI check still reproduces
+every committed outcome.
+
+**Overhead, measured:** over 300 core runs with a fake backend on an API route (7 entries per run), the writer adds
+about 1.1 ms a run. The median goes from 1.59 to 2.71 ms, and p95 from 1.91 to 3.27 ms. That's about 0.16 ms an entry,
+well inside §4.4's budget of 5% of the run or 5 ms an entry at p95, whichever is larger. The record is about 2.7 KB a
+run, against 2.6 KB of trace.
+
+**Limits of this slice:**
+- **Outside a run:** nothing is recorded outside an Executor run scope. That covers MCP discovery from the CLI, the
+  gateway's memory confirm, and OIDC fetches. Records for those wait for a session scope.
+- **Replays:** a resumed run's replayed steps (served from its run record, with no model call) aren't recorded as
+  model calls.

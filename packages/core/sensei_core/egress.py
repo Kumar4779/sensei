@@ -261,6 +261,7 @@ class EgressLog:
         line.setdefault("egress_mode", self.mode)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         append_private(self.path, json.dumps(line, sort_keys=True) + "\n")  # Slice 33: 0600
+        _audit(line)
         return line
 
     def record(
@@ -379,6 +380,21 @@ class EgressLog:
             d["total_bytes"] += line["request_bytes"] + line["response_bytes"]
         return {"day_utc": day, "by_destination": dict(sorted(by_dest.items())),
                 "blocked_by_destination": dict(sorted(blocked.items()))}
+
+
+def _audit(line: dict[str, Any]) -> None:
+    """#70: inside an audited run, every egress-log line goes to the tamper-evident record too, tied to the run's
+    id (the egress log itself carries none). The log's plain SHA-256 digests aren't copied: the record never holds a
+    plain digest of content (specs/audit-trail.md §3.4). An append that fails raises AuditError."""
+    from sensei_core import audit
+
+    if audit.current() is None:
+        return
+    kind = ("egress.blocked" if line.get("decision") == "blocked" else "egress.unlisted" if "decision" in line
+            else "egress.exchange" if "method" in line else "egress.transfer" if "content_type" in line
+            else "egress.call")
+    body = {k: v for k, v in line.items() if not k.endswith("_sha256") and k != "timestamp"}
+    audit.record(kind, body, durable=kind == "egress.blocked")
 
 
 def destination_host(client: object, provider: str) -> str:

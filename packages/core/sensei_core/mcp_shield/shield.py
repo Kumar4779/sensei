@@ -47,6 +47,13 @@ refuses it (logged "blocked", EgressBlocked) and nothing is sent. The SDK's HTTP
 transport, so every request and every redirect hop is checked and written to the egress log. A redirect to an
 unlisted origin is refused at its hop. Everything else (registry, policy, probation, results, taint, inspection)
 is the same for an HTTP tool as for a stdio one. Remote auth is deferred (§5): no credentials are sent.
+
+Audit Trail (#70): inside an audited run (an Executor run scope with an AuditStore), every shield decision, approval
+request and answer, taint and call goes to the tamper-evident record too, tied to the run's id. A call writes
+`mcp.call` (its arguments as salted commitments, never values) before the server sees it, fsynced when the call is
+approval-gated or irreversible, and `mcp.result` after. While a call is in flight, the run is bound to the shield's
+event-loop thread, so the HTTP transport's egress exchanges land in the same run. An append that fails refuses the
+call: no record, no action.
 """
 
 from __future__ import annotations
@@ -70,6 +77,8 @@ from sensei_core.mcp_shield import inspection as inspection_
 from sensei_core.mcp_shield import policy as constraints_
 from sensei_core.mcp_shield import results as results_
 from sensei_core.mcp_shield.registry import PROBATION_CALLS, SENSITIVITY_CLASSES, Registry, RegistryError
+from sensei_core import audit as audit_
+from sensei_core.audit.chain import canonical, digest
 from sensei_core.egress import EgressBlocked, EgressGuard, EgressLog, EgressPolicy
 from sensei_core.permissions import Outcome, PermissionGate, Tier, ToolSpec
 from sensei_core.trace import TraceWriter
@@ -228,6 +237,23 @@ class MCPShield:
         if self.trace is not None:
             self.trace.write(event, payload)
         self.registry.audit(event, payload)
+        self._record(event, payload)
+
+    _RECORDED = {"mcp_shield_decision": "mcp.decision", "mcp_approval_requested": "approval.request",
+                 "mcp_approval_answered": "approval.answer", "mcp_run_tainted": "mcp.taint",
+                 "mcp_server_request_refused": "mcp.server_request_refused"}
+
+    def _record(self, event: str, payload: dict[str, Any]) -> None:
+        """#70: the events the record keeps, inside an audited run. Raises AuditError if the append fails."""
+        kind = self._RECORDED.get(event)
+        if kind is None or audit_.current() is None:
+            return
+        if kind == "approval.request":  # write-ahead and durable: the approver is asked only once it's recorded
+            self._request_seq = audit_.record(kind, {**payload, "request": digest(canonical(payload))}, durable=True)
+        elif kind == "approval.answer":
+            audit_.record(kind, payload, durable=True, decision=getattr(self, "_request_seq", None))
+        else:
+            audit_.record(kind, payload)
 
     def __enter__(self) -> "MCPShield":
         return self
@@ -453,6 +479,15 @@ class MCPShield:
     def call(self, qname: str, arguments: dict[str, Any], *, run: ShieldRun) -> ToolResult:
         """One call in `run`. Raises ShieldRefusal if it's refused before the server sees it, and ResultWithheld if
         it ran but its result may not enter the run (D10)."""
+        try:
+            return self._call(qname, arguments, run)
+        except audit_.AuditError as e:  # #70: no record, no action. Traced only: the record is what failed
+            if self.trace is not None:
+                self.trace.write("mcp_shield_decision", {"tool": qname, "outcome": "deny",
+                                                         "reason": f"audit record unavailable: {e}"})
+            raise ShieldRefusal(f"{qname}: audit record unavailable (no record, no action)") from None
+
+    def _call(self, qname: str, arguments: dict[str, Any], run: ShieldRun) -> ToolResult:
         server_id, _, name = qname.partition("/")
         if server_id in self._conns:
             self._refresh(server_id)  # a list_changed since the last look is diffed first (A6)
@@ -475,8 +510,16 @@ class MCPShield:
         self._event("mcp_shield_decision", {"tool": qname, "outcome": "allow", "digest": record["digest"],
                                             "argument_keys": sorted(arguments), **fields})  # names, never values (§3.5)
         conn = self._conns[server_id]
+        arun = audit_.current()
+        call_seq = None
+        if arun is not None:  # write-ahead: the call is on the record before the server sees it
+            call_seq = audit_.record("mcp.call", {
+                "tool": qname, "digest": record["digest"], "effective_tier": fields["effective_tier"],
+                "arguments": {k: audit_.commit(canonical(v))[0] for k, v in sorted(arguments.items())}},
+                durable=fields["effective_tier"] == "irreversible" or "approval" in fields)
         try:
-            result = self._run(conn.session.call_tool(name, arguments))
+            with audit_.chain.bound_thread(self._thread.ident, arun):
+                result = self._run(conn.session.call_tool(name, arguments))
         except Exception as e:
             blocked = _egress_blocked(e)
             if blocked is None:
@@ -487,9 +530,10 @@ class MCPShield:
         graduated = self.registry.record_call(qname, self.clock())
         if graduated is not None:
             self._event("mcp_tool_graduated", graduated)
-        return self._result(qname, record, result, run)
+        return self._result(qname, record, result, run, call_seq)
 
-    def _result(self, qname: str, record: dict[str, Any], result: types.CallToolResult, run: ShieldRun) -> ToolResult:
+    def _result(self, qname: str, record: dict[str, Any], result: types.CallToolResult, run: ShieldRun,
+                call_seq: int | None = None) -> ToolResult:
         """§3.3 and D10: what of a result may enter the run, and the run's taint after it."""
         run.calls += 1
         call_id = f"c{run.calls}"
@@ -503,6 +547,12 @@ class MCPShield:
                                         "is_error": bool(result.is_error), "result_sensitivity": sensitivity,
                                         "run_sensitivity": run.sensitivity,
                                         "delivery": "admitted" if admitted else "withheld", **handled.trace})
+        t = handled.trace
+        audit_.record("mcp.result", {  # sizes, types and flags: no content, and no plain digest of it
+            "tool": qname, "call_id": call_id, "is_error": bool(result.is_error), "bytes": t["bytes"],
+            "shown_bytes": t["shown_bytes"], "truncated": t["truncated"], "content_types": t["content_types"],
+            "non_text": len(t["non_text"]), "flags": t["flags"], "result_sensitivity": sensitivity,
+            "run_sensitivity": run.sensitivity, "delivery": "admitted" if admitted else "withheld"}, decision=call_seq)
         if not admitted:
             reason = (f"{qname}: result withheld: its sensitivity is {sensitivity}, and this run is "
                       f"{run.sensitivity} (D10)")
