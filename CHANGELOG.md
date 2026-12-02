@@ -2204,3 +2204,42 @@ reported as the approval-fatigue number.
 - **Failure labels:** each attack maps to one taxonomy label (`v1/tasks.json`).
 - **Server logs:** stdio servers log every tool call with raw arguments, and the HTTP `shady-notes` logs every HTTP
   request. JSON-RPC methods other than tool calls aren't logged.
+
+## Audit Trail spec: tamper-evident, verifiable records of agent actions (#68)
+
+A design-only spec, `specs/audit-trail.md`, for the component after MCPShield. It has no code. An agent acting with
+real permissions needs a record of what it did that it can't rewrite, which anyone can check offline.
+
+**The inventory (§1):** what each of today's records holds, omits, and where it lives. That covers the run traces,
+run records, the trace-derived cost ledger and spend caps, the egress log, MCPShield's registry audit, MacPilot's
+audit log, the demo's permission ledger, memory provenance, the manifest pins and replay.
+- **The finding: none of them can prove it's complete or unaltered.** Each is a plain file the same user, and so any
+  stdio MCP server, can edit. None has sequence numbers, a chain or a signature.
+- **Spend:** the spend caps read the trace as their ledger, so editing the trace changes what they enforce.
+- **Linking:** the egress log and the registry audit carry no run id.
+
+**The threat model (§2):** Threats 17–26, continuing DESIGN.md's and MCPShield's numbering.
+- **The threats:** rewriting or deleting history, truncation, selective omission, splicing, a disputed approval, clock
+  manipulation, an altered export, the record as an exfiltration target.
+- **The stated limits:** host compromise (Threat 25), and actions taken entirely off the record (Threat 26).
+
+**The architecture (§3):**
+- **Chains:** a per-run, append-only hash chain, and a store-level chain of runs.
+- **Write-ahead, fail-closed:** a decision is written before its action ("no record, no action").
+- **Salted commitments instead of content digests**, with each salt destroyed with its content, so memory's provable
+  deletion survives.
+- **Signed checkpoints, with receipts that leave the store:** Ed25519, the key in the Keychain.
+- **A self-contained JSON Lines export**, and a standalone verifier that reports every inconsistency.
+
+**The tamper bench (§4):** 16 scenarios, plus completeness, privacy and overhead checks, with a hard gate.
+
+**The plan:** a five-slice v1 (§5), and decisions D1–D9 (§6). Merging the spec approves the decisions as
+recommended.
+
+**Where the existing code shaped the design:**
+- **Commitments are salted, not plain digests:** plain SHA-256 digests of content, which the trace and egress log
+  use, can be confirmed by guessing, and would break memory's provable deletion.
+- **The record keeps its own per-run chains:** trace files mix runs under the writer's run id, so the trace can't
+  simply be chained.
+- **Tamper evidence rests on receipts that leave the store,** not on file permissions, because same-user code
+  (stdio MCP servers included) can write any of Sensei's files.
