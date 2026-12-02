@@ -280,6 +280,8 @@ def create_app(
             raise
         except Exception as e:
             return _error(502, f"run failed: {type(e).__name__}: {e}")
+        if executor.audit is not None:  # #73 (§5 slice 2): the run's receipt leaves the store with the response
+            return {**dataclasses.asdict(result), "audit_receipt": executor.last_receipt}
         return dataclasses.asdict(result)
 
     @app.get("/posture", dependencies=admin_auth)

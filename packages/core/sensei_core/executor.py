@@ -152,7 +152,7 @@ class Executor:
     ) -> None:
         self._router = router
         self.audit = audit  # #70: the tamper-evident record, alongside the trace (D9)
-        self.last_receipt: dict | None = None
+        self._receipts = threading.local()  # #73: last_receipt is per thread, like the run scope
         self._clients = dict(clients)
         self._trace = trace
         self._egress = egress  # Slice 23: API-route calls are logged here (sizes + digest, never content)
@@ -249,6 +249,7 @@ class Executor:
         })
         status, error, crashed = "completed", None, True
         arun = None
+        self.last_receipt = None  # never a previous run's
         if self.audit is not None:
             try:
                 arun = self.audit.open_run(s.run_id, {"task_family": task_family, "resumed": resume is not None})
@@ -293,6 +294,15 @@ class Executor:
                 self._event("run_closed", {"run_id": s.run_id, "status": status, "error": error})
             bind.__exit__(None, None, None)
             s.counts = s.family = s.record = s.replay = s.halt = s.run_id = None
+
+    @property
+    def last_receipt(self) -> dict | None:
+        """The receipt of the last audited run this thread closed (#70), or None."""
+        return getattr(self._receipts, "value", None)
+
+    @last_receipt.setter
+    def last_receipt(self, value: dict | None) -> None:
+        self._receipts.value = value
 
     def note_checks(self, report: VerificationReport) -> None:
         """Add a verifier report to the current run's record (Slice 31)."""

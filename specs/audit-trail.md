@@ -2,8 +2,8 @@
 ## Spec: inventory, threat model, architecture, eval design and v1 build plan (design only, no code)
 
 Status: SPEC (#68), D1–D9 approved as recommended. Built: #70 covers §5 slice 1, the signing, checkpoints and
-receipts of slice 2, and slice 4's core and MCPShield wiring. Still to come: the export and the standalone verifier
-(the rest of slice 2), the tamper bench (slice 3) and MacPilot (slice 5).
+receipts of slice 2, and slice 4's core and MCPShield wiring. #73 covers the rest of slice 2: the export and the
+standalone verifier. Still to come: the tamper bench (slice 3) and MacPilot (slice 5).
 Done bar: the repository's standard. Every guarantee is enforced in code and tested. Every limit is stated here, not
 discovered later. The bench that measures it is frozen, scored deterministically, and published with its failures.
 

@@ -226,8 +226,9 @@ Sensei's MCP tool use goes through MCPShield (`sensei_core/mcp_shield/`), design
 ## The Audit Trail: a record Sensei can't rewrite
 
 The tamper-evident record of what Sensei did (`sensei_core/audit/`), designed in
-[specs/audit-trail.md](../../specs/audit-trail.md). Slice 1 (#70) is built: the record and its writer, signing, and
-the wiring for core runs and MCPShield.
+[specs/audit-trail.md](../../specs/audit-trail.md). Built so far:
+- **Slice 1 (#70):** the record and its writer, signing, and the wiring for core runs and MCPShield.
+- **Slice 2 (#73):** the export and the independent verifier.
 
 - **Turning it on:**
 
@@ -251,9 +252,39 @@ the wiring for core runs and MCPShield.
 - **What it never records:** content. A prompt, an argument value, or a memory fact appears only as a salted
   commitment. Its salt lives beside the content (a memory fact's in its entry file) and is deleted with it.
 - **No record, no action:** a decision is written before its action. If the append fails, the action is denied.
-- **Run close:** each run closes with a signed checkpoint, and returns a receipt (`Executor.last_receipt`, and the run
-  record's `audit_receipt`).
-- **What's next:** the export and the standalone verifier.
+- **Run close:** each run closes with a signed checkpoint, and returns a receipt. It's in the gateway's `/run`
+  response (`audit_receipt`), the run record's `audit_receipt`, and `Executor.last_receipt`. Keep receipts
+  somewhere other than this machine: a receipt is what exposes a rewrite by someone holding the signing key.
+- **Exporting and verifying:**
+
+  ```
+  python -m sensei_core.audit export --run RUN_ID                   # one run: RUN_ID.sensei-audit.jsonl
+  python -m sensei_core.audit export --from 0 --to 9                # a store range (store-chain positions)
+  python -m sensei_core.audit verify RUN_ID.sensei-audit.jsonl \
+      --key-fingerprint sha256:… --receipt receipt.json             # VALID, or every failed check
+  ```
+
+  - **The export** is one self-contained JSON Lines file. It holds a header with the store's public key and its
+    fingerprint, the runs' entries exactly as stored (their signed checkpoints included), and the store-chain links
+    that join them. It's commitments and identifiers only, like the record, and it's written owner-only.
+  - **The verifier** is `sensei_core/audit/verifier.py`. It imports nothing from Sensei and needs only the export,
+    so it can be copied out and run anywhere `cryptography` is installed: `python verifier.py EXPORT …`.
+  - **What it checks:**
+    - canonical form;
+    - each run's chain;
+    - binding to the run and store;
+    - checkpoint signatures;
+    - closure;
+    - write-ahead pairing;
+    - clocks;
+    - the store chain;
+    - the export's stated range;
+    - receipts.
+  - **How it reports:** every failure is named, with its check, run, seq and line.
+  - **Exit codes:** 0 is `VALID`, 1 is `INVALID`, and 3 is `INCOMPLETE` (a run that crashed). 2 means the input
+    couldn't be read.
+  - **Without `--key-fingerprint`:** it prints the key it found, for you to compare with the fingerprint you hold.
+- **What's next:** the frozen tamper bench.
 
 ## Setup and tests
 

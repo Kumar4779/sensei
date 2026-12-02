@@ -522,6 +522,9 @@ class MCPShield:
                 result = self._run(conn.session.call_tool(name, arguments))
         except Exception as e:
             blocked = _egress_blocked(e)
+            if call_seq is not None:  # every write-ahead call gets its result, even a failed one (§3.6, pairing)
+                audit_.record("mcp.result", {"tool": qname, "outcome": "error" if blocked is None else "egress_blocked",
+                                             "error_class": type(e).__name__}, decision=call_seq)
             if blocked is None:
                 raise
             self._event("mcp_shield_decision", {"tool": qname, "outcome": "deny", "reason": "egress blocked",

@@ -28,8 +28,8 @@ Decision points don't hold a run: they call `record(...)`, which writes to the r
 (`bound(run)`), or to the thread the MCPShield's private event loop runs on while a call is in flight
 (`bound_thread`). Outside a bound run, `record` writes nothing and returns None.
 
-This slice verifies a run's chain and its checkpoints (`verify_run`) for its own tests and for the store's open
-check. The standalone verifier and the export format are the next slice.
+`verify_run` and `verify_store_chain` are the writer's own checks, for the store's open check. They aren't the
+verifier: an export (export.py) is checked by verifier.py, which shares none of this code (#73).
 """
 
 from __future__ import annotations
@@ -271,7 +271,7 @@ class AuditRun:
             return self.receipt
 
 
-# ---- verification (this slice's own check; the standalone verifier is the next slice) ---------------------------
+# ---- the writer's own checks (the independent verifier is verifier.py, and shares none of this) ------------------
 
 
 def read_run(path: str | Path) -> list[dict[str, Any]]:
