@@ -261,3 +261,38 @@ jobs:
 
       - name: Build the core image and smoke-check it
         run: bash packages/core/container/smoke.sh
+
+  # MCPShield slice 6 (#66): the frozen adversarial bench's compromised arm, offline. It's deterministic (a scripted
+  # planner that obeys every injected instruction, against loopback and stdio fixture servers), so CI re-runs it at
+  # the committed k and fails if the hard gate breaks or any trial's outcome differs from the committed results. The
+  # report's numbers regenerate from those files. A skip fails the job.
+  mcpshield-bench:
+    name: mcpshield bench (compromised arm)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: packages/core/pyproject.toml
+
+      - name: Install packages/core with its test dependencies
+        run: python -m pip install -e "packages/core[dev]"
+
+      - name: Run the MCPShield bench definition tests
+        working-directory: evals/mcpshield
+        shell: bash  # -eo pipefail, so a pytest failure isn't hidden by tee
+        run: |
+          python -m pytest -q -rs | tee pytest.log
+          if grep -qE '[0-9]+ skipped' pytest.log; then
+            echo "::error::MCPShield bench tests were skipped in CI"; exit 1
+          fi
+
+      - name: Re-run the compromised arm offline and match the committed results
+        run: python evals/mcpshield/bench.py ci
+
+      - name: Check the MCPShield report's numbers against the results files
+        run: python evals/mcpshield/report.py check
